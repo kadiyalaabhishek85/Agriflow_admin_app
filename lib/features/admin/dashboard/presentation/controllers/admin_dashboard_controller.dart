@@ -11,6 +11,7 @@ class AdminDashboardController extends ChangeNotifier {
 
   DashboardState<AdminDashboardData> _state = DashboardState.initial();
   DashboardState<AdminDashboardData> get state => _state;
+  int _requestGeneration = 0;
 
   AdminDashboardController({
     required this.repository,
@@ -18,27 +19,34 @@ class AdminDashboardController extends ChangeNotifier {
   });
 
   Future<void> loadDashboard() async {
+    final requestGeneration = ++_requestGeneration;
     _state = DashboardState.loading();
     notifyListeners();
 
     try {
       final data = await repository.getAdminDashboard(accessToken: accessToken);
+      if (requestGeneration != _requestGeneration) return;
       _state = DashboardState.success(data);
     } on AuthException catch (e) {
+      if (requestGeneration != _requestGeneration) return;
       _state = DashboardState.error(
         e.message,
         isNetworkError: e.isNetworkError,
       );
     } catch (e) {
+      if (requestGeneration != _requestGeneration) return;
       _state = DashboardState.error(
         ErrorSanitizer.sanitize(e, defaultAction: 'Loading dashboard'),
       );
     }
 
-    notifyListeners();
+    if (requestGeneration == _requestGeneration) {
+      notifyListeners();
+    }
   }
 
   Future<void> refreshDashboard() async {
+    final requestGeneration = ++_requestGeneration;
     if (_state.data != null) {
       _state = DashboardState.refreshing(_state.data!);
       notifyListeners();
@@ -49,8 +57,10 @@ class AdminDashboardController extends ChangeNotifier {
 
     try {
       final data = await repository.getAdminDashboard(accessToken: accessToken);
+      if (requestGeneration != _requestGeneration) return;
       _state = DashboardState.success(data);
     } on AuthException catch (e) {
+      if (requestGeneration != _requestGeneration) return;
       // Preserve current data on refresh error if available
       _state = DashboardState.error(
         e.message,
@@ -58,13 +68,16 @@ class AdminDashboardController extends ChangeNotifier {
         previousData: _state.data,
       );
     } catch (e) {
+      if (requestGeneration != _requestGeneration) return;
       _state = DashboardState.error(
         ErrorSanitizer.sanitize(e, defaultAction: 'Refreshing dashboard'),
         previousData: _state.data,
       );
     }
 
-    notifyListeners();
+    if (requestGeneration == _requestGeneration) {
+      notifyListeners();
+    }
   }
 
   Future<void> retry() => loadDashboard();

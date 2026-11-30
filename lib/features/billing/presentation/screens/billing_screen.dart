@@ -17,12 +17,14 @@ class BillingScreen extends StatefulWidget {
   final BillingController controller;
   final VoidCallback onBack;
   final bool isManagerRole;
+  final bool isCreditLedger;
 
   const BillingScreen({
     super.key,
     required this.controller,
     required this.onBack,
     this.isManagerRole = false,
+    this.isCreditLedger = false,
   });
 
   @override
@@ -88,14 +90,23 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: [
-              const Icon(Icons.check_circle_outline_rounded, color: AppColors.good, size: 24),
+              const Icon(
+                Icons.check_circle_outline_rounded,
+                color: AppColors.good,
+                size: 24,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Settle Payment',
-                style: GoogleFonts.manrope(fontWeight: FontWeight.w800, fontSize: 16),
+                style: GoogleFonts.manrope(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ],
           ),
@@ -127,7 +138,10 @@ class _BillingScreenState extends State<BillingScreen> {
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.line),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
               ),
             ],
@@ -137,7 +151,10 @@ class _BillingScreenState extends State<BillingScreen> {
               onPressed: () => Navigator.of(ctx).pop(),
               child: Text(
                 'Cancel',
-                style: GoogleFonts.manrope(fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                style: GoogleFonts.manrope(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
             ElevatedButton(
@@ -154,11 +171,17 @@ class _BillingScreenState extends State<BillingScreen> {
                       SnackBar(
                         content: Row(
                           children: [
-                            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               'Transaction marked as paid successfully',
-                              style: GoogleFonts.manrope(fontWeight: FontWeight.w600),
+                              style: GoogleFonts.manrope(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
@@ -180,7 +203,9 @@ class _BillingScreenState extends State<BillingScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.canopy,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: Text(
                 'Confirm Settle',
@@ -210,23 +235,26 @@ class _BillingScreenState extends State<BillingScreen> {
     final created = await LogTransactionSheet.show(
       context,
       farmers: widget.controller.farmers,
-      onSubmit: ({
-        required farmerId,
-        required amount,
-        required direction,
-        required referenceType,
-        description,
-      }) async {
-        final success = await widget.controller.createTransaction(
-          farmerId: farmerId,
-          amount: amount,
-          direction: direction,
-          referenceType: referenceType,
-          description: description,
-        );
-        if (success) return null;
-        return widget.controller.errorMessage ?? 'Failed to record transaction';
-      },
+      onSubmit:
+          ({
+            required farmerId,
+            required amount,
+            required direction,
+            required referenceType,
+            description,
+          }) async {
+            final success = await widget.controller.createTransaction(
+              farmerId: farmerId,
+              amount: amount,
+              direction: direction,
+              referenceType: referenceType,
+              description: description,
+            );
+            if (success) return null;
+            return widget.controller.errorMessage ??
+                'Failed to record transaction';
+          },
+      fixedDirection: widget.isCreditLedger ? 'credit' : null,
     );
 
     if (created == true && mounted) {
@@ -234,7 +262,11 @@ class _BillingScreenState extends State<BillingScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -256,8 +288,12 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDateRange: widget.controller.fromDate != null && widget.controller.toDate != null
-          ? DateTimeRange(start: widget.controller.fromDate!, end: widget.controller.toDate!)
+      initialDateRange:
+          widget.controller.fromDate != null && widget.controller.toDate != null
+          ? DateTimeRange(
+              start: widget.controller.fromDate!,
+              end: widget.controller.toDate!,
+            )
           : null,
       helpText: 'Filter by date range',
     );
@@ -291,7 +327,10 @@ class _BillingScreenState extends State<BillingScreen> {
                       Row(
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: AppColors.text,
+                            ),
                             onPressed: widget.onBack,
                             splashRadius: 24,
                           ),
@@ -301,7 +340,9 @@ class _BillingScreenState extends State<BillingScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Payments Desk',
+                                  widget.isCreditLedger
+                                      ? 'Credits'
+                                      : 'Payments Desk',
                                   style: GoogleFonts.manrope(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
@@ -311,7 +352,9 @@ class _BillingScreenState extends State<BillingScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
-                                  'Billing, Invoices & Settlements',
+                                  widget.isCreditLedger
+                                      ? 'Credit ledger entries'
+                                      : 'Billing, Invoices & Settlements',
                                   style: GoogleFonts.manrope(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
@@ -328,14 +371,22 @@ class _BillingScreenState extends State<BillingScreen> {
                             onPressed: _showAddBillSheet,
                             icon: const Icon(Icons.add_rounded, size: 16),
                             label: Text(
-                              'Add Bill',
-                              style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 12),
+                              widget.isCreditLedger ? 'Add Credit' : 'Add Bill',
+                              style: GoogleFonts.manrope(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.canopy,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                               visualDensity: VisualDensity.compact,
                             ),
                           ),
@@ -346,7 +397,9 @@ class _BillingScreenState extends State<BillingScreen> {
                       // Metrics Grid
                       BillingMetricsGrid(
                         metrics: controller.metrics,
-                        isLoading: controller.isLoading && controller.transactions.isEmpty,
+                        isLoading:
+                            controller.isLoading &&
+                            controller.transactions.isEmpty,
                       ),
                       const SizedBox(height: 14),
 
@@ -367,11 +420,22 @@ class _BillingScreenState extends State<BillingScreen> {
                           },
                           decoration: InputDecoration(
                             hintText: 'Search by invoice #, memo, farmer ID...',
-                            hintStyle: GoogleFonts.manrope(fontSize: 13, color: AppColors.textFaint),
-                            prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textMuted),
+                            hintStyle: GoogleFonts.manrope(
+                              fontSize: 13,
+                              color: AppColors.textFaint,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: AppColors.textMuted,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                                    icon: const Icon(
+                                      Icons.clear_rounded,
+                                      size: 18,
+                                      color: AppColors.textMuted,
+                                    ),
                                     onPressed: () {
                                       _searchDebounce?.cancel();
                                       _searchController.clear();
@@ -381,7 +445,10 @@ class _BillingScreenState extends State<BillingScreen> {
                                   )
                                 : null,
                             border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                           ),
                         ),
                       ),
@@ -406,22 +473,27 @@ class _BillingScreenState extends State<BillingScreen> {
                               _FilterChip(
                                 key: const ValueKey('billing-filter-completed'),
                                 label: 'Completed (Paid)',
-                                isSelected: controller.statusFilter == 'completed',
-                                onTap: () => controller.setStatusFilter('completed'),
+                                isSelected:
+                                    controller.statusFilter == 'completed',
+                                onTap: () =>
+                                    controller.setStatusFilter('completed'),
                               ),
                               const SizedBox(width: 6),
                               _FilterChip(
                                 key: const ValueKey('billing-filter-pending'),
                                 label: 'Pending',
-                                isSelected: controller.statusFilter == 'pending',
-                                onTap: () => controller.setStatusFilter('pending'),
+                                isSelected:
+                                    controller.statusFilter == 'pending',
+                                onTap: () =>
+                                    controller.setStatusFilter('pending'),
                               ),
                               const SizedBox(width: 6),
                               _FilterChip(
                                 key: const ValueKey('billing-filter-failed'),
                                 label: 'Failed',
                                 isSelected: controller.statusFilter == 'failed',
-                                onTap: () => controller.setStatusFilter('failed'),
+                                onTap: () =>
+                                    controller.setStatusFilter('failed'),
                               ),
                             ],
                           ),
@@ -436,7 +508,9 @@ class _BillingScreenState extends State<BillingScreen> {
                           Expanded(
                             flex: 3,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 borderRadius: BorderRadius.circular(10),
@@ -446,57 +520,123 @@ class _BillingScreenState extends State<BillingScreen> {
                                 child: DropdownButton<String?>(
                                   isExpanded: true,
                                   value: controller.referenceTypeFilter,
-                                  style: GoogleFonts.manrope(fontSize: 11.5, color: AppColors.text),
+                                  style: GoogleFonts.manrope(
+                                    fontSize: 11.5,
+                                    color: AppColors.text,
+                                  ),
                                   hint: Text(
                                     'Type: All',
-                                    style: GoogleFonts.manrope(fontSize: 11.5, color: AppColors.textMuted),
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 11.5,
+                                      color: AppColors.textMuted,
+                                    ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   items: const [
-                                    DropdownMenuItem(value: null, child: Text('Type: All', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'seed_purchase', child: Text('Seed Sale', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'grain_sale', child: Text('Grain Payout', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'billing', child: Text('Service Bill', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'other', child: Text('Other', overflow: TextOverflow.ellipsis)),
+                                    DropdownMenuItem(
+                                      value: null,
+                                      child: Text(
+                                        'Type: All',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'seed_purchase',
+                                      child: Text(
+                                        'Seed Sale',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'grain_sale',
+                                      child: Text(
+                                        'Grain Payout',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'billing',
+                                      child: Text(
+                                        'Service Bill',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'other',
+                                      child: Text(
+                                        'Other',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
                                   ],
-                                  onChanged: (val) => controller.setReferenceTypeFilter(val),
+                                  onChanged: (val) =>
+                                      controller.setReferenceTypeFilter(val),
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
 
-                          // Direction filter
-                          Expanded(
-                            flex: 3,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.line),
-                              ),
-                              child: DropdownButtonHideUnderline(
-                                child: DropdownButton<String?>(
-                                  isExpanded: true,
-                                  value: controller.directionFilter,
-                                  style: GoogleFonts.manrope(fontSize: 11.5, color: AppColors.text),
-                                  hint: Text(
-                                    'Flow: All',
-                                    style: GoogleFonts.manrope(fontSize: 11.5, color: AppColors.textMuted),
-                                    overflow: TextOverflow.ellipsis,
+                          if (!widget.isCreditLedger) ...[
+                            // Direction filter
+                            Expanded(
+                              flex: 3,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String?>(
+                                    isExpanded: true,
+                                    value: controller.directionFilter,
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 11.5,
+                                      color: AppColors.text,
+                                    ),
+                                    hint: Text(
+                                      'Flow: All',
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 11.5,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    items: const [
+                                      DropdownMenuItem(
+                                        value: null,
+                                        child: Text(
+                                          'Flow: All',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'credit',
+                                        child: Text(
+                                          'Credits (In)',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'debit',
+                                        child: Text(
+                                          'Debits (Out)',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (val) =>
+                                        controller.setDirectionFilter(val),
                                   ),
-                                  items: const [
-                                    DropdownMenuItem(value: null, child: Text('Flow: All', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'credit', child: Text('Credits (In)', overflow: TextOverflow.ellipsis)),
-                                    DropdownMenuItem(value: 'debit', child: Text('Debits (Out)', overflow: TextOverflow.ellipsis)),
-                                  ],
-                                  onChanged: (val) => controller.setDirectionFilter(val),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
+                            const SizedBox(width: 8),
+                          ],
 
                           // Date Range Filter Button
                           Flexible(
@@ -507,7 +647,9 @@ class _BillingScreenState extends State<BillingScreen> {
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 height: 48,
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: controller.fromDate != null
                                       ? AppColors.canopyLight
@@ -533,13 +675,15 @@ class _BillingScreenState extends State<BillingScreen> {
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        (controller.fromDate != null && controller.toDate != null)
+                                        (controller.fromDate != null &&
+                                                controller.toDate != null)
                                             ? '${DateFormat('dd/MM').format(controller.fromDate!)}-${DateFormat('dd/MM').format(controller.toDate!)}'
                                             : 'Dates',
                                         maxLines: 1,
                                         style: GoogleFonts.manrope(
                                           fontSize: 11.5,
-                                          fontWeight: controller.fromDate != null
+                                          fontWeight:
+                                              controller.fromDate != null
                                               ? FontWeight.w700
                                               : FontWeight.w500,
                                           color: controller.fromDate != null
@@ -556,18 +700,28 @@ class _BillingScreenState extends State<BillingScreen> {
 
                           if (controller.fromDate != null ||
                               controller.referenceTypeFilter != null ||
-                              controller.directionFilter != null ||
+                              (!widget.isCreditLedger &&
+                                  controller.directionFilter != null) ||
                               controller.statusFilter != 'all') ...[
                             const SizedBox(width: 4),
                             IconButton(
-                              icon: const Icon(Icons.refresh_rounded, size: 18, color: AppColors.textMuted),
+                              icon: const Icon(
+                                Icons.refresh_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
                               onPressed: () {
                                 _searchController.clear();
-                                controller.clearFilters();
+                                controller.clearFilters(
+                                  preserveDirection: widget.isCreditLedger,
+                                );
                               },
                               tooltip: 'Reset Filters',
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
                               splashRadius: 18,
                             ),
                           ],
@@ -583,10 +737,13 @@ class _BillingScreenState extends State<BillingScreen> {
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: AppLoadingView(message: 'Loading transactions & invoices...'),
+                    child: AppLoadingView(
+                      message: 'Loading transactions & invoices...',
+                    ),
                   ),
                 )
-              else if (controller.errorMessage != null && controller.transactions.isEmpty)
+              else if (controller.errorMessage != null &&
+                  controller.transactions.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
@@ -597,19 +754,30 @@ class _BillingScreenState extends State<BillingScreen> {
                   ),
                 )
               else if (controller.transactions.isEmpty)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
                     child: EmptyStateView(
-                      title: 'No Transactions Found',
-                      description: 'No billing or payment records match your active search or filter criteria.',
-                      icon: Icon(Icons.receipt_long_outlined, size: 28, color: AppColors.textFaint),
+                      title: widget.isCreditLedger
+                          ? 'No Credits Found'
+                          : 'No Transactions Found',
+                      description: widget.isCreditLedger
+                          ? 'No credit entries match your active search or filter criteria.'
+                          : 'No billing or payment records match your active search or filter criteria.',
+                      icon: Icon(
+                        Icons.receipt_long_outlined,
+                        size: 28,
+                        color: AppColors.textFaint,
+                      ),
                     ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -635,10 +803,14 @@ class _BillingScreenState extends State<BillingScreen> {
                         return BillingCard(
                           item: item,
                           onTap: () => _showReceipt(item),
-                          onPay: item.isPending ? () => _showSettleDialog(item) : null,
+                          onPay: item.isPending
+                              ? () => _showSettleDialog(item)
+                              : null,
                         );
                       },
-                      childCount: controller.transactions.length + (controller.pagination.hasMore ? 1 : 0),
+                      childCount:
+                          controller.transactions.length +
+                          (controller.pagination.hasMore ? 1 : 0),
                     ),
                   ),
                 ),

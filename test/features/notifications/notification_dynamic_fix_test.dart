@@ -513,6 +513,7 @@ void main() {
 
     test('dashboard.changed frame triggers a refresh', () async {
       var getCount = 0;
+      var dashboardChangedCount = 0;
       final httpMock = http_testing.MockClient((request) async {
         if (request.url.path.endsWith('/notifications')) {
           getCount++;
@@ -527,6 +528,7 @@ void main() {
           remoteDataSource: FastApiNotificationRemoteDataSource(client: httpMock),
         ),
         accessToken: 'static-token',
+        onDashboardChanged: () => dashboardChangedCount++,
       );
       await controller.refresh();
       expect(getCount, 1);
@@ -537,6 +539,7 @@ void main() {
       ));
       await pumpEventQueue();
       expect(getCount, 2);
+      expect(dashboardChangedCount, 1);
 
       controller.dispose();
     });

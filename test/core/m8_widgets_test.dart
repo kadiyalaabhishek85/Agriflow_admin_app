@@ -216,5 +216,37 @@ void main() {
       await tester.pump();
       expect(picked, isNotNull);
     });
+
+    testWidgets('Custom date chip opens calendar and applies selected date', (tester) async {
+      DateTime? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DateSelectorStrip(
+              selectedDate: null,
+              onDateSelected: (date) => picked = date,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Pick'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+
+      final today = DateTime.now();
+      final targetDate = DateTime(today.year, today.month, today.day)
+          .add(const Duration(days: 10));
+      if (targetDate.month != today.month) {
+        await tester.tap(find.byTooltip('Next month'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(targetDate.day.toString()).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(picked, DateTime(targetDate.year, targetDate.month, targetDate.day));
+    });
   });
 }

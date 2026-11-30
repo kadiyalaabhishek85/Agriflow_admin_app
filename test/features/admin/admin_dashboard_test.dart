@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
@@ -30,6 +32,19 @@ class _MockAdminDashboardRepository implements AdminDashboardRepository {
       throw errorToThrow!;
     }
     return dataToReturn!;
+  }
+}
+
+class _QueuedAdminDashboardRepository implements AdminDashboardRepository {
+  final List<Completer<AdminDashboardData>> requests = [];
+
+  @override
+  Future<AdminDashboardData> getAdminDashboard({
+    required String accessToken,
+  }) {
+    final request = Completer<AdminDashboardData>();
+    requests.add(request);
+    return request.future;
   }
 }
 
@@ -213,6 +228,23 @@ void main() {
 
       expect(controller.state.isSuccess, isTrue);
 
+      mockRepo.dataToReturn = const AdminDashboardData(
+        totalFarmers: 10,
+        activeFarmers: 9,
+        pendingFarmerApprovals: 1,
+        totalManagers: 5,
+        activeBookings: 15,
+        pendingGrainSales: 2,
+        totalSeedStockKg: 170000,
+        warehouseInventoryKg: 16000,
+        procurementMtdKg: 2000,
+        revenueMtd: 250,
+        procurementCostMtd: 100,
+        profitMtd: 150,
+        pendingPayments: 1,
+        activeCrops: 23,
+        visitsToday: 3,
+      );
       final refreshFuture = controller.refreshDashboard();
       expect(controller.state.isRefreshing, isTrue);
       expect(controller.state.data, isNotNull);
@@ -221,6 +253,47 @@ void main() {
 
       expect(controller.state.isSuccess, isTrue);
       expect(mockRepo.getDashboardDataCallCount, 2);
+      expect(controller.state.data!.totalFarmers, 10);
+      expect(controller.state.data!.revenueMtd, 250);
+      expect(controller.state.data!.activeBookings, 15);
+    });
+
+    test('newer dashboard refresh wins when requests finish out of order', () async {
+      final repository = _QueuedAdminDashboardRepository();
+      final dashboardController = AdminDashboardController(
+        repository: repository,
+        accessToken: testSession.accessToken,
+      );
+
+      final initialRequest = dashboardController.loadDashboard();
+      final newerRequest = dashboardController.refreshDashboard();
+      final newestData = _createSampleAdminData();
+      final staleData = const AdminDashboardData(
+        totalFarmers: 1,
+        activeFarmers: 1,
+        pendingFarmerApprovals: 0,
+        totalManagers: 1,
+        activeBookings: 1,
+        pendingGrainSales: 0,
+        totalSeedStockKg: 1,
+        warehouseInventoryKg: 1,
+        procurementMtdKg: 1,
+        revenueMtd: 1,
+        procurementCostMtd: 0,
+        profitMtd: 1,
+        pendingPayments: 0,
+        activeCrops: 1,
+        visitsToday: 1,
+      );
+
+      repository.requests[1].complete(newestData);
+      await newerRequest;
+      repository.requests[0].complete(staleData);
+      await initialRequest;
+
+      expect(dashboardController.state.data!.totalFarmers, newestData.totalFarmers);
+      expect(dashboardController.state.data!.revenueMtd, newestData.revenueMtd);
+      dashboardController.dispose();
     });
   });
 
@@ -308,6 +381,7 @@ void main() {
       expect(find.text('Warehouse Stock'), findsOneWidget);
       expect(find.text('Pending Sales'), findsOneWidget);
       expect(find.text('Pending Payments'), findsOneWidget);
+      expect(find.text('● Needs Attention'), findsOneWidget);
 
       // 4. Mandi Rates Strip
       expect(find.byType(DashboardMandiStrip), findsOneWidget);
@@ -409,10 +483,35 @@ void main() {
       expect(find.text('—'), findsOneWidget);
       expect(find.text('Hub count unavailable'), findsOneWidget);
       expect(find.text('150 kg procured · 4 active bookings · 1 pending sales'), findsOneWidget);
+      expect(find.text('● Data Incomplete'), findsOneWidget);
 
       await tester.ensureVisible(find.text('View all'));
       await tester.tap(find.text('View all'));
       expect(navigatedRoute, NavDestination.marketRates.id);
+    });
+
+    testWidgets('Tapping Total Seed Stock opens Seeds Inventory', (tester) async {
+      mockRepo.dataToReturn = _createSampleAdminData();
+      await controller.loadDashboard();
+
+      String? navigatedRoute;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdminDashboardView(
+              session: testSession,
+              controller: controller,
+              onTabSelected: (_) {},
+              onNavigate: (route) => navigatedRoute = route,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Total Seed Stock'));
+
+      expect(navigatedRoute, NavDestination.seedsInventory.id);
     });
   });
 

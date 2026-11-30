@@ -3,29 +3,34 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
-typedef SubmitTransactionCallback = Future<String?> Function({
-  required String farmerId,
-  required double amount,
-  required String direction,
-  required String referenceType,
-  String? description,
-});
+typedef SubmitTransactionCallback =
+    Future<String?> Function({
+      required String farmerId,
+      required double amount,
+      required String direction,
+      required String referenceType,
+      String? description,
+    });
 
 /// Modal bottom sheet for "+ Add Bill / Record Transaction".
 class LogTransactionSheet extends StatefulWidget {
   final Map<String, ({String name, String phone, String? village})> farmers;
   final SubmitTransactionCallback? onSubmit;
+  final String? fixedDirection;
 
   const LogTransactionSheet({
     super.key,
     required this.farmers,
     this.onSubmit,
+    this.fixedDirection,
   });
 
   static Future<bool?> show(
     BuildContext context, {
-    required Map<String, ({String name, String phone, String? village})> farmers,
+    required Map<String, ({String name, String phone, String? village})>
+    farmers,
     SubmitTransactionCallback? onSubmit,
+    String? fixedDirection,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -34,6 +39,7 @@ class LogTransactionSheet extends StatefulWidget {
       builder: (ctx) => LogTransactionSheet(
         farmers: farmers,
         onSubmit: onSubmit,
+        fixedDirection: fixedDirection,
       ),
     );
   }
@@ -69,7 +75,9 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
 
     final parsedAmount = double.tryParse(_amountController.text.trim());
     if (parsedAmount == null || parsedAmount <= 0) {
-      setState(() => _errorText = 'Please enter a valid amount greater than ₹0.');
+      setState(
+        () => _errorText = 'Please enter a valid amount greater than ₹0.',
+      );
       return;
     }
 
@@ -88,7 +96,7 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
     final err = await onSubmit(
       farmerId: farmerId,
       amount: parsedAmount,
-      direction: _direction,
+      direction: widget.fixedDirection ?? _direction,
       referenceType: _referenceType,
       description: desc.isEmpty ? null : desc,
     );
@@ -151,7 +159,9 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Record Transaction',
+                          widget.fixedDirection == 'credit'
+                              ? 'Record Credit'
+                              : 'Record Transaction',
                           style: GoogleFonts.manrope(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -171,7 +181,11 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
                   onPressed: () => Navigator.of(context).pop(),
                   splashRadius: 20,
                 ),
@@ -199,12 +213,17 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   isExpanded: true,
-                  value: widget.farmers.containsKey(_selectedFarmerId) ? _selectedFarmerId : null,
+                  value: widget.farmers.containsKey(_selectedFarmerId)
+                      ? _selectedFarmerId
+                      : null,
                   hint: Text(
                     widget.farmers.isEmpty
                         ? 'No farmer accounts available'
                         : 'Choose farmer account...',
-                    style: GoogleFonts.manrope(fontSize: 13, color: AppColors.textFaint),
+                    style: GoogleFonts.manrope(
+                      fontSize: 13,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   items: widget.farmers.entries.map((e) {
                     return DropdownMenuItem<String>(
@@ -214,7 +233,10 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                             ? '${e.value.name} (${e.value.phone})'
                             : e.value.name,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(fontSize: 13, color: AppColors.text),
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          color: AppColors.text,
+                        ),
                       ),
                     );
                   }).toList(),
@@ -257,14 +279,24 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             isExpanded: true,
-                            value: _direction,
+                            value: widget.fixedDirection ?? _direction,
                             items: const [
-                              DropdownMenuItem(value: 'credit', child: Text('Credit (Inflow)')),
-                              DropdownMenuItem(value: 'debit', child: Text('Debit (Payout)')),
+                              DropdownMenuItem(
+                                value: 'credit',
+                                child: Text('Credit (Inflow)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'debit',
+                                child: Text('Debit (Payout)'),
+                              ),
                             ],
-                            onChanged: (val) {
-                              if (val != null) setState(() => _direction = val);
-                            },
+                            onChanged: widget.fixedDirection == null
+                                ? (val) {
+                                    if (val != null) {
+                                      setState(() => _direction = val);
+                                    }
+                                  }
+                                : null,
                           ),
                         ),
                       ),
@@ -297,13 +329,27 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                             isExpanded: true,
                             value: _referenceType,
                             items: const [
-                              DropdownMenuItem(value: 'billing', child: Text('Service Bill')),
-                              DropdownMenuItem(value: 'seed_purchase', child: Text('Seed Sale')),
-                              DropdownMenuItem(value: 'grain_sale', child: Text('Grain Purchase')),
-                              DropdownMenuItem(value: 'other', child: Text('Other')),
+                              DropdownMenuItem(
+                                value: 'billing',
+                                child: Text('Service Bill'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'seed_purchase',
+                                child: Text('Seed Sale'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'grain_sale',
+                                child: Text('Grain Purchase'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'other',
+                                child: Text('Other'),
+                              ),
                             ],
                             onChanged: (val) {
-                              if (val != null) setState(() => _referenceType = val);
+                              if (val != null) {
+                                setState(() => _referenceType = val);
+                              }
                             },
                           ),
                         ),
@@ -327,7 +373,9 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
             const SizedBox(height: 6),
             TextField(
               controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 hintText: 'e.g. 5000',
                 prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
@@ -337,7 +385,10 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: AppColors.line),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -362,22 +413,34 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: AppColors.line),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
               ),
             ),
             const SizedBox(height: 20),
 
             if (_errorText != null) ...[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.badBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.bad.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.bad.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.bad),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColors.bad,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -402,7 +465,9 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                 backgroundColor: AppColors.canopy,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: _isSubmitting
                   ? const SizedBox(

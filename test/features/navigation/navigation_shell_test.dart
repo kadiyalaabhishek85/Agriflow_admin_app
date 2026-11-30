@@ -117,7 +117,9 @@ void main() {
       expect(find.byType(ManagerDashboardView), findsOneWidget);
     });
 
-    testWidgets('farmer / unauthorized role routes to UnsupportedRoleScreen', (tester) async {
+    testWidgets('farmer / unauthorized role routes to UnsupportedRoleScreen', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -138,7 +140,9 @@ void main() {
   });
 
   group('Milestone 3 — Admin Navigation Shell Tests', () {
-    testWidgets('AdminShell renders 4 bottom tabs matching HTML specification', (tester) async {
+    testWidgets('AdminShell renders 4 bottom tabs matching HTML specification', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -161,7 +165,9 @@ void main() {
       expect(find.text('Account'), findsNothing);
     });
 
-    testWidgets('Tapping Admin bottom tab switches to GrainSaleScreen', (tester) async {
+    testWidgets('Tapping Admin bottom tab switches to GrainSaleScreen', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -181,7 +187,53 @@ void main() {
       expect(find.byType(GrainSaleScreen), findsOneWidget);
     });
 
-    testWidgets('Tapping Event Logs in Admin drawer switches to EventLogScreen', (tester) async {
+    testWidgets(
+      'Tapping Event Logs in Admin drawer switches to EventLogScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Open drawer using hamburger icon
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
+
+        final drawerFinder = find.byType(CustomDrawer);
+        final eventLogsItem = find.descendant(
+          of: drawerFinder,
+          matching: find.text('Event Logs'),
+        );
+        await tester.ensureVisible(eventLogsItem);
+        await tester.pumpAndSettle();
+        await tester.tap(eventLogsItem);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EventLogScreen), findsOneWidget);
+        expect(find.byType(ModulePlaceholderScreen), findsNothing);
+
+        // Tap the back chevron in the Event Logs header
+        await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EventLogScreen), findsNothing);
+        expect(find.byType(AdminDashboardView), findsOneWidget);
+      },
+    );
+
+    testWidgets('Tapping Managers in Admin drawer switches to ManagerScreen', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -194,48 +246,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Open drawer using hamburger icon
       final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
       scaffoldState.openDrawer();
       await tester.pumpAndSettle();
 
       final drawerFinder = find.byType(CustomDrawer);
-      final eventLogsItem = find.descendant(of: drawerFinder, matching: find.text('Event Logs'));
-      await tester.ensureVisible(eventLogsItem);
-      await tester.pumpAndSettle();
-      await tester.tap(eventLogsItem);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(EventLogScreen), findsOneWidget);
-      expect(find.byType(ModulePlaceholderScreen), findsNothing);
-
-      // Tap the back chevron in the Event Logs header
-      await tester.tap(find.byIcon(Icons.chevron_left_rounded));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(EventLogScreen), findsNothing);
-      expect(find.byType(AdminDashboardView), findsOneWidget);
-    });
-
-    testWidgets('Tapping Managers in Admin drawer switches to ManagerScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
+      final managersItem = find.descendant(
+        of: drawerFinder,
+        matching: find.text('Managers'),
       );
-      await tester.pumpAndSettle();
-
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
-
-      final drawerFinder = find.byType(CustomDrawer);
-      final managersItem = find.descendant(of: drawerFinder, matching: find.text('Managers'));
       await tester.ensureVisible(managersItem);
       await tester.pumpAndSettle();
       await tester.tap(managersItem);
@@ -251,117 +270,157 @@ void main() {
       expect(find.byType(AdminDashboardView), findsOneWidget);
     });
 
-    testWidgets('Tapping Reports & Analytics in Admin drawer switches to ReportScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Reports & Analytics in Admin drawer switches to ReportScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      final reportsItem = find.descendant(of: drawerFinder, matching: find.text('Reports & Analytics'));
-      await tester.ensureVisible(reportsItem);
-      await tester.pumpAndSettle();
-      await tester.tap(reportsItem);
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        final reportsItem = find.descendant(
+          of: drawerFinder,
+          matching: find.text('Reports & Analytics'),
+        );
+        await tester.ensureVisible(reportsItem);
+        await tester.pumpAndSettle();
+        await tester.tap(reportsItem);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(ReportScreen), findsOneWidget);
-      expect(find.byType(ModulePlaceholderScreen), findsNothing);
+        expect(find.byType(ReportScreen), findsOneWidget);
+        expect(find.byType(ModulePlaceholderScreen), findsNothing);
 
-      // Use the explicit back key — the month navigator has its own
-      // chevron_left icon, so find.byIcon would be ambiguous.
-      await tester.tap(find.byKey(const Key('report_back_btn')));
-      await tester.pumpAndSettle();
+        // Use the explicit back key — the month navigator has its own
+        // chevron_left icon, so find.byIcon would be ambiguous.
+        await tester.tap(find.byKey(const Key('report_back_btn')));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(ReportScreen), findsNothing);
-      expect(find.byType(AdminDashboardView), findsOneWidget);
-    });
+        expect(find.byType(ReportScreen), findsNothing);
+        expect(find.byType(AdminDashboardView), findsOneWidget);
+      },
+    );
 
-    testWidgets('Tapping Billing & Invoices in Admin drawer switches to BillingScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Billing & Invoices in Admin drawer switches to BillingScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Billing & Invoices')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Billing & Invoices'),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(BillingScreen), findsOneWidget);
-    });
+        expect(find.byType(BillingScreen), findsOneWidget);
+      },
+    );
 
-    testWidgets('Tapping Market Rates in Admin drawer switches to MarketRatesScreen with Set Rate action', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Market Rates in Admin drawer switches to MarketRatesScreen with Set Rate action',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Market Rates')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Market Rates'),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MarketRatesScreen), findsOneWidget);
-      // Admin role may create rates — Set Rate action is present.
-      expect(find.byKey(const ValueKey('market-rates-set-rate')), findsOneWidget);
-    });
+        expect(find.byType(MarketRatesScreen), findsOneWidget);
+        // Admin role may create rates — Set Rate action is present.
+        expect(
+          find.byKey(const ValueKey('market-rates-set-rate')),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('Tapping Warehouse in Admin drawer switches to WarehouseScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Warehouse in Admin drawer switches to WarehouseScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Warehouse')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(of: drawerFinder, matching: find.text('Warehouse')),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(WarehouseScreen), findsOneWidget);
-    });
+        expect(find.byType(WarehouseScreen), findsOneWidget);
+      },
+    );
 
-    testWidgets('Admin Drawer contains Administration section and items', (tester) async {
+    testWidgets('Admin Drawer contains Administration section and items', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -382,240 +441,355 @@ void main() {
       final drawerFinder = find.byType(CustomDrawer);
       expect(drawerFinder, findsOneWidget);
 
-      expect(find.descendant(of: drawerFinder, matching: find.text('ADMINISTRATION')), findsOneWidget);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Managers')), findsOneWidget);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Credits')), findsOneWidget);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Cache Management')), findsOneWidget);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Reports & Analytics')), findsOneWidget);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Log out')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: drawerFinder,
+          matching: find.text('ADMINISTRATION'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawerFinder, matching: find.text('Managers')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawerFinder, matching: find.text('Credits')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: drawerFinder,
+          matching: find.text('Cache Management'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: drawerFinder,
+          matching: find.text('Reports & Analytics'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawerFinder, matching: find.text('Log out')),
+        findsOneWidget,
+      );
     });
   });
 
   group('Milestone 3 — Manager Navigation Shell Tests', () {
-    testWidgets('ManagerShell renders 5 bottom tabs matching HTML specification', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'ManagerShell renders 5 bottom tabs matching HTML specification',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify the 5 bottom tabs
-      expect(find.text('Seed Purchase'), findsWidgets);
-      expect(find.text('Booking Slot'), findsWidgets);
-      expect(find.text('Farm Visits'), findsWidgets);
-      expect(find.text('Grain Sales'), findsWidgets);
-      expect(find.text('Account'), findsWidgets);
-    });
+        // Verify the 5 bottom tabs
+        expect(find.text('Seed Purchase'), findsWidgets);
+        expect(find.text('Booking Slot'), findsWidgets);
+        expect(find.text('Farm Visits'), findsWidgets);
+        expect(find.text('Grain Sales'), findsWidgets);
+        expect(find.text('Account'), findsWidgets);
+      },
+    );
 
-    testWidgets('Manager Drawer does NOT contain Administration section (Role Isolation)', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Manager Drawer does NOT contain Administration section (Role Isolation)',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Open drawer
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        // Open drawer
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      expect(drawerFinder, findsOneWidget);
+        final drawerFinder = find.byType(CustomDrawer);
+        expect(drawerFinder, findsOneWidget);
 
-      // Confirm Administration section and Admin-only items are absent in Drawer
-      expect(find.descendant(of: drawerFinder, matching: find.text('ADMINISTRATION')), findsNothing);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Managers')), findsNothing);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Credits')), findsNothing);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Cache Management')), findsNothing);
-      expect(find.descendant(of: drawerFinder, matching: find.text('Reports & Analytics')), findsNothing);
-    });
+        // Confirm Administration section and Admin-only items are absent in Drawer
+        expect(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('ADMINISTRATION'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: drawerFinder, matching: find.text('Managers')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: drawerFinder, matching: find.text('Credits')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Cache Management'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Reports & Analytics'),
+          ),
+          findsNothing,
+        );
+      },
+    );
 
-    testWidgets('Tapping Settings in Manager drawer shows the real SettingsScreen (M10)', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Settings in Manager drawer shows the real SettingsScreen (M10)',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Open drawer
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        // Open drawer
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      // Tap on Settings in Drawer
-      final drawerFinder = find.byType(CustomDrawer);
-      final settingsItem = find.descendant(of: drawerFinder, matching: find.text('Settings'));
-      await tester.ensureVisible(settingsItem);
-      await tester.pumpAndSettle();
-      await tester.tap(settingsItem);
-      await tester.pumpAndSettle();
+        // Tap on Settings in Drawer
+        final drawerFinder = find.byType(CustomDrawer);
+        final settingsItem = find.descendant(
+          of: drawerFinder,
+          matching: find.text('Settings'),
+        );
+        await tester.ensureVisible(settingsItem);
+        await tester.pumpAndSettle();
+        await tester.tap(settingsItem);
+        await tester.pumpAndSettle();
 
-      // M10: real Settings screen (not the old placeholder)
-      expect(find.byType(SettingsScreen), findsOneWidget);
-      expect(find.byType(ModulePlaceholderScreen), findsNothing);
-      expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Push notifications'), findsOneWidget);
-      expect(find.text('Terms of service'), findsOneWidget);
-    });
+        // M10: real Settings screen (not the old placeholder)
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(find.byType(ModulePlaceholderScreen), findsNothing);
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Push notifications'), findsOneWidget);
+        expect(find.text('Terms of service'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Tapping Settings in Admin drawer shows the real SettingsScreen (M10)', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Settings in Admin drawer shows the real SettingsScreen (M10)',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      final settingsItem = find.descendant(of: drawerFinder, matching: find.text('Settings'));
-      await tester.ensureVisible(settingsItem);
-      await tester.pumpAndSettle();
-      await tester.tap(settingsItem);
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        final settingsItem = find.descendant(
+          of: drawerFinder,
+          matching: find.text('Settings'),
+        );
+        await tester.ensureVisible(settingsItem);
+        await tester.pumpAndSettle();
+        await tester.tap(settingsItem);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(SettingsScreen), findsOneWidget);
-      expect(find.byType(ModulePlaceholderScreen), findsNothing);
-      expect(find.text('Privacy policy'), findsOneWidget);
-      expect(
-        find.text('Sri Siva Sai Seeds Admin Console v1.0.0'),
-        findsOneWidget,
-      );
-    });
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(find.byType(ModulePlaceholderScreen), findsNothing);
+        expect(find.text('Privacy policy'), findsOneWidget);
+        expect(
+          find.text('Sri Siva Sai Seeds Admin Console v1.0.0'),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('Tapping Help in Manager drawer shows the real HelpScreen (M10)', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Help in Manager drawer shows the real HelpScreen (M10)',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      final helpItem = find.descendant(of: drawerFinder, matching: find.text('Help & Support'));
-      await tester.ensureVisible(helpItem);
-      await tester.pumpAndSettle();
-      await tester.tap(helpItem);
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        final helpItem = find.descendant(
+          of: drawerFinder,
+          matching: find.text('Help & Support'),
+        );
+        await tester.ensureVisible(helpItem);
+        await tester.pumpAndSettle();
+        await tester.tap(helpItem);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(HelpScreen), findsOneWidget);
-      expect(find.byType(ModulePlaceholderScreen), findsNothing);
-      expect(find.text('Contact Support'), findsOneWidget);
-      expect(find.textContaining('+91 9502662924'), findsOneWidget);
-    });
+        expect(find.byType(HelpScreen), findsOneWidget);
+        expect(find.byType(ModulePlaceholderScreen), findsNothing);
+        expect(find.text('Contact Support'), findsOneWidget);
+        expect(find.textContaining('+91 9502662924'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Tapping Billing & Invoices in Manager drawer switches to BillingScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Billing & Invoices in Manager drawer switches to BillingScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Billing & Invoices')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Billing & Invoices'),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(BillingScreen), findsOneWidget);
-    });
+        expect(find.byType(BillingScreen), findsOneWidget);
+      },
+    );
 
-    testWidgets('Tapping Market Rates in Manager drawer shows MarketRatesScreen without Set Rate action', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Market Rates in Manager drawer shows MarketRatesScreen without Set Rate action',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Market Rates')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(
+            of: drawerFinder,
+            matching: find.text('Market Rates'),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MarketRatesScreen), findsOneWidget);
-      // Manager is read-only — no Set Rate action is rendered.
-      expect(find.byKey(const ValueKey('market-rates-set-rate')), findsNothing);
-    });
+        expect(find.byType(MarketRatesScreen), findsOneWidget);
+        // Manager is read-only — no Set Rate action is rendered.
+        expect(
+          find.byKey(const ValueKey('market-rates-set-rate')),
+          findsNothing,
+        );
+      },
+    );
 
-    testWidgets('Tapping Warehouse in Manager drawer switches to WarehouseScreen', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Tapping Warehouse in Manager drawer switches to WarehouseScreen',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.manager);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ManagerShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerFinder = find.byType(CustomDrawer);
-      await tester.tap(find.descendant(of: drawerFinder, matching: find.text('Warehouse')));
-      await tester.pumpAndSettle();
+        final drawerFinder = find.byType(CustomDrawer);
+        await tester.tap(
+          find.descendant(of: drawerFinder, matching: find.text('Warehouse')),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(WarehouseScreen), findsOneWidget);
-    });
+        expect(find.byType(WarehouseScreen), findsOneWidget);
+      },
+    );
   });
 
   group('Milestone 3 — Logout Integration Tests', () {
-    testWidgets('Tapping Logout in Drawer triggers logout callback', (tester) async {
+    testWidgets('Tapping Logout in Drawer triggers logout callback', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -647,47 +821,52 @@ void main() {
       expect(logoutTriggered, isTrue);
     });
 
-    testWidgets('AdminShell back navigation returns to previously opened screen before Home', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'AdminShell back navigation returns to previously opened screen before Home',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final session = _createSession(UserRole.superAdmin);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(session: session, onLogout: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        final session = _createSession(UserRole.superAdmin);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Open Reports & Analytics via drawer
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
-      final reportsItem = find.descendant(
-        of: find.byType(CustomDrawer),
-        matching: find.text('Reports & Analytics'),
-      );
-      await tester.ensureVisible(reportsItem);
-      await tester.pumpAndSettle();
-      await tester.tap(reportsItem);
-      await tester.pumpAndSettle();
-      expect(find.byType(ReportScreen), findsOneWidget);
+        // Open Reports & Analytics via drawer
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
+        final reportsItem = find.descendant(
+          of: find.byType(CustomDrawer),
+          matching: find.text('Reports & Analytics'),
+        );
+        await tester.ensureVisible(reportsItem);
+        await tester.pumpAndSettle();
+        await tester.tap(reportsItem);
+        await tester.pumpAndSettle();
+        expect(find.byType(ReportScreen), findsOneWidget);
 
-      // Navigate from Reports to Grain Sales bottom tab
-      await tester.tap(find.text('Grain Sales').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(GrainSaleScreen), findsOneWidget);
+        // Navigate from Reports to Grain Sales bottom tab
+        await tester.tap(find.text('Grain Sales').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(GrainSaleScreen), findsOneWidget);
 
-      // Back from Grain Sales returns to Reports & Analytics (not Home!)
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
-      await tester.pumpAndSettle();
-      expect(find.byType(ReportScreen), findsOneWidget);
+        // Back from Grain Sales returns to Reports & Analytics (not Home!)
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(ReportScreen), findsOneWidget);
 
-      // Back from Reports & Analytics returns to Home Dashboard
-      await tester.tap(find.byKey(const Key('report_back_btn')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AdminDashboardView), findsOneWidget);
-    });
+        // Back from Reports & Analytics returns to Home Dashboard
+        await tester.tap(find.byKey(const Key('report_back_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byType(AdminDashboardView), findsOneWidget);
+      },
+    );
   });
 }

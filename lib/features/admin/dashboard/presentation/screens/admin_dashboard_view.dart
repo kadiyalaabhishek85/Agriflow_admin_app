@@ -63,6 +63,18 @@ class AdminDashboardView extends StatelessWidget {
               activeCrops: 0,
               visitsToday: 0,
             );
+        final hasIncompleteData = data.sectionWarnings.isNotEmpty;
+        final hasPendingWork = data.pendingFarmerApprovals > 0 ||
+            data.pendingPayments > 0 ||
+            data.pendingGrainSales > 0;
+        final systemStatus = hasIncompleteData
+            ? 'Data Incomplete'
+            : hasPendingWork
+                ? 'Needs Attention'
+                : 'All Systems Operational';
+        final systemStatusType = hasIncompleteData || hasPendingWork
+            ? PillType.warn
+            : PillType.good;
 
         return RefreshIndicator(
           onRefresh: controller.refreshDashboard,
@@ -97,7 +109,11 @@ class AdminDashboardView extends StatelessWidget {
                 const SizedBox(height: 24),
 
                 // System Overview (Super Admin Oversight)
-                _buildSystemOverview(data),
+                _buildSystemOverview(
+                  data,
+                  status: systemStatus,
+                  statusType: systemStatusType,
+                ),
                 const SizedBox(height: 24),
 
                 // Monthly Financial Trend Chart
@@ -209,7 +225,7 @@ class AdminDashboardView extends StatelessWidget {
           iconBgColor: const Color(0xFFECF5FD),
           deltaText: '▲ ${(data.totalSeedStockKg / 1000).toStringAsFixed(1)} T total',
           deltaColor: AppColors.canopyDeep,
-          onTap: () => onTabSelected(0),
+          onTap: () => onNavigate(NavDestination.seedsInventory.id),
         ),
         DashboardMetricCard(
           label: 'Active Bookings',
@@ -247,7 +263,11 @@ class AdminDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildSystemOverview(AdminDashboardData data) {
+  Widget _buildSystemOverview(
+    AdminDashboardData data, {
+    required String status,
+    required PillType statusType,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -263,9 +283,9 @@ class AdminDashboardView extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const StatusPill(
-              label: '● All Systems Operational',
-              type: PillType.good,
+            StatusPill(
+              label: '● $status',
+              type: statusType,
             ),
           ],
         ),

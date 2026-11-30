@@ -15,7 +15,8 @@ class BillingController extends ChangeNotifier {
   BillingController({
     required this.repository,
     required this.accessToken,
-  });
+    String? initialDirection,
+  }) : _directionFilter = initialDirection;
 
   List<BillingTransactionItem> _transactions = [];
   BillingPagination _pagination = const BillingPagination(
@@ -41,7 +42,8 @@ class BillingController extends ChangeNotifier {
   String _searchQuery = '';
   String _liveQuery = '';
   String _statusFilter = 'all'; // 'all', 'completed', 'pending', 'failed'
-  String? _referenceTypeFilter; // 'seed_purchase', 'grain_sale', 'billing', 'other'
+  String?
+  _referenceTypeFilter; // 'seed_purchase', 'grain_sale', 'billing', 'other'
   String? _directionFilter; // 'credit', 'debit'
   DateTime? _fromDate;
   DateTime? _toDate;
@@ -78,6 +80,7 @@ class BillingController extends ChangeNotifier {
       _transactions.where((item) => _matchesQuery(item, activeQuery)),
     );
   }
+
   BillingPagination get pagination => _pagination;
   BillingMetrics get metrics => _metrics;
 
@@ -93,7 +96,8 @@ class BillingController extends ChangeNotifier {
   String? get directionFilter => _directionFilter;
   DateTime? get fromDate => _fromDate;
   DateTime? get toDate => _toDate;
-  Map<String, ({String name, String phone, String? village})> get farmers => _farmers;
+  Map<String, ({String name, String phone, String? village})> get farmers =>
+      _farmers;
 
   /// Loads initial page of transactions with active filters.
   ///
@@ -112,15 +116,21 @@ class BillingController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fromStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
-      final toStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
+      final fromStr = _fromDate != null
+          ? DateFormat('yyyy-MM-dd').format(_fromDate!)
+          : null;
+      final toStr = _toDate != null
+          ? DateFormat('yyyy-MM-dd').format(_toDate!)
+          : null;
 
       final result = await repository.getTransactions(
         accessToken: accessToken,
         page: 1,
         pageSize: _pagination.pageSize,
         search: _searchQuery.isNotEmpty ? _searchQuery : null,
-        referenceType: _referenceTypeFilter != 'all' ? _referenceTypeFilter : null,
+        referenceType: _referenceTypeFilter != 'all'
+            ? _referenceTypeFilter
+            : null,
         direction: _directionFilter != 'all' ? _directionFilter : null,
         status: _statusFilter != 'all' ? _statusFilter : null,
         fromDate: fromStr,
@@ -130,7 +140,9 @@ class BillingController extends ChangeNotifier {
       // Stale response: a newer load superseded this one — discard it.
       if (generation != _requestGeneration) return;
 
-      final allItems = List<BillingTransactionItem>.from(_enrichList(result.items));
+      final allItems = List<BillingTransactionItem>.from(
+        _enrichList(result.items),
+      );
       var latestPagination = result.pagination;
 
       if (_searchQuery.isNotEmpty &&
@@ -142,7 +154,9 @@ class BillingController extends ChangeNotifier {
             page: p,
             pageSize: _pagination.pageSize,
             search: _searchQuery,
-            referenceType: _referenceTypeFilter != 'all' ? _referenceTypeFilter : null,
+            referenceType: _referenceTypeFilter != 'all'
+                ? _referenceTypeFilter
+                : null,
             direction: _directionFilter != 'all' ? _directionFilter : null,
             status: _statusFilter != 'all' ? _statusFilter : null,
             fromDate: fromStr,
@@ -165,7 +179,10 @@ class BillingController extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (e) {
       if (generation != _requestGeneration) return;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading transactions');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading transactions',
+      );
     } finally {
       // Only the still-current request owns the loading flags.
       if (generation == _requestGeneration) {
@@ -193,15 +210,21 @@ class BillingController extends ChangeNotifier {
     final generation = _requestGeneration;
     try {
       final nextPage = _pagination.page + 1;
-      final fromStr = _fromDate != null ? DateFormat('yyyy-MM-dd').format(_fromDate!) : null;
-      final toStr = _toDate != null ? DateFormat('yyyy-MM-dd').format(_toDate!) : null;
+      final fromStr = _fromDate != null
+          ? DateFormat('yyyy-MM-dd').format(_fromDate!)
+          : null;
+      final toStr = _toDate != null
+          ? DateFormat('yyyy-MM-dd').format(_toDate!)
+          : null;
 
       final result = await repository.getTransactions(
         accessToken: accessToken,
         page: nextPage,
         pageSize: _pagination.pageSize,
         search: _searchQuery.isNotEmpty ? _searchQuery : null,
-        referenceType: _referenceTypeFilter != 'all' ? _referenceTypeFilter : null,
+        referenceType: _referenceTypeFilter != 'all'
+            ? _referenceTypeFilter
+            : null,
         direction: _directionFilter != 'all' ? _directionFilter : null,
         status: _statusFilter != 'all' ? _statusFilter : null,
         fromDate: fromStr,
@@ -215,7 +238,10 @@ class BillingController extends ChangeNotifier {
       _transactions.addAll(_enrichList(result.items));
       _pagination = result.pagination;
       // Re-compute combined metrics
-      _metrics = BillingMetrics.fromTransactions(_transactions, totalCount: _pagination.total);
+      _metrics = BillingMetrics.fromTransactions(
+        _transactions,
+        totalCount: _pagination.total,
+      );
     } catch (_) {
       // Retain existing items on pagination failure
     } finally {
@@ -265,11 +291,12 @@ class BillingController extends ChangeNotifier {
   }
 
   /// Reset all filters to default
-  void clearFilters() {
+  void clearFilters({bool preserveDirection = false}) {
+    final direction = preserveDirection ? _directionFilter : null;
     _searchQuery = '';
     _statusFilter = 'all';
     _referenceTypeFilter = null;
-    _directionFilter = null;
+    _directionFilter = direction;
     _fromDate = null;
     _toDate = null;
     loadTransactions();
@@ -311,11 +338,15 @@ class BillingController extends ChangeNotifier {
 
       final enriched = _enrichItem(created);
       final matchesStatus =
-          _statusFilter == 'all' || enriched.status.toLowerCase() == _statusFilter.toLowerCase();
-      final matchesType = _referenceTypeFilter == null ||
+          _statusFilter == 'all' ||
+          enriched.status.toLowerCase() == _statusFilter.toLowerCase();
+      final matchesType =
+          _referenceTypeFilter == null ||
           _referenceTypeFilter == 'all' ||
-          enriched.referenceType.toLowerCase() == _referenceTypeFilter!.toLowerCase();
-      final matchesDirection = _directionFilter == null ||
+          enriched.referenceType.toLowerCase() ==
+              _referenceTypeFilter!.toLowerCase();
+      final matchesDirection =
+          _directionFilter == null ||
           _directionFilter == 'all' ||
           enriched.direction.toLowerCase() == _directionFilter!.toLowerCase();
       final activeQuery = _liveQuery.isNotEmpty ? _liveQuery : _searchQuery;
@@ -339,7 +370,10 @@ class BillingController extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Recording transaction');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Recording transaction',
+      );
       notifyListeners();
       return false;
     } finally {
@@ -349,7 +383,10 @@ class BillingController extends ChangeNotifier {
   }
 
   /// Authoritatively settles a transaction via PATCH /api/v1/transactions/{id}/pay
-  Future<bool> payTransaction(String transactionId, {String? description}) async {
+  Future<bool> payTransaction(
+    String transactionId, {
+    String? description,
+  }) async {
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
@@ -364,7 +401,10 @@ class BillingController extends ChangeNotifier {
       final index = _transactions.indexWhere((t) => t.id == transactionId);
       if (index != -1) {
         _transactions[index] = _enrichItem(updated);
-        _metrics = BillingMetrics.fromTransactions(_transactions, totalCount: _pagination.total);
+        _metrics = BillingMetrics.fromTransactions(
+          _transactions,
+          totalCount: _pagination.total,
+        );
       }
       _errorMessage = null;
       notifyListeners();
@@ -374,7 +414,10 @@ class BillingController extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Processing payment');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Processing payment',
+      );
       notifyListeners();
       return false;
     } finally {

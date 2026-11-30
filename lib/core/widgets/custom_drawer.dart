@@ -80,7 +80,10 @@ class CustomDrawer extends StatelessWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(100),
@@ -134,10 +137,7 @@ class CustomDrawer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildSectionHeader('Overview'),
-                  _buildDrawerItem(
-                    context,
-                    destination: NavDestination.home,
-                  ),
+                  _buildDrawerItem(context, destination: NavDestination.home),
                   const SizedBox(height: 8),
 
                   _buildSectionHeader('Operations'),
@@ -146,19 +146,49 @@ class CustomDrawer extends StatelessWidget {
                     destination: NavDestination.seedPurchase,
                     badge: pendingOrders > 0 ? '$pendingOrders' : null,
                   ),
-                  _buildDrawerItem(context, destination: NavDestination.seedsInventory),
-                  _buildDrawerItem(context, destination: NavDestination.warehouse),
-                  _buildDrawerItem(context, destination: NavDestination.bookingSlot),
-                  _buildDrawerItem(context, destination: NavDestination.billing),
-                  _buildDrawerItem(context, destination: NavDestination.farmVisits),
-                  _buildDrawerItem(context, destination: NavDestination.grainSales),
-                  _buildDrawerItem(context, destination: NavDestination.marketRates),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.seedsInventory,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.warehouse,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.bookingSlot,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.billing,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.farmVisits,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.grainSales,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.marketRates,
+                  ),
 
                   if (role.isAdmin) ...[
-                    _buildDrawerItem(context, destination: NavDestination.reports),
-                    _buildDrawerItem(context, destination: NavDestination.eventLogs),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.reports,
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.eventLogs,
+                    ),
                   ] else ...[
-                    _buildDrawerItem(context, destination: NavDestination.allFarmers),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.allFarmers,
+                    ),
                   ],
 
                   const SizedBox(height: 8),
@@ -166,10 +196,18 @@ class CustomDrawer extends StatelessWidget {
                   // Administration section only for Admin
                   if (role.isAdmin) ...[
                     _buildSectionHeader('Administration'),
-                    _buildDrawerItem(context, destination: NavDestination.managers),
-                    _buildDrawerItem(context, destination: NavDestination.allFarmers),
-                    _buildDrawerItem(context, destination: NavDestination.credits),
-                    _buildDrawerItem(context, destination: NavDestination.cacheManagement),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.managers,
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.allFarmers,
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.credits,
+                    ),
                     const SizedBox(height: 8),
                   ],
 
@@ -178,10 +216,18 @@ class CustomDrawer extends StatelessWidget {
                     _buildDrawerItem(
                       context,
                       destination: NavDestination.notifications,
-                      badge: unreadNotifications > 0 ? '$unreadNotifications' : null,
+                      badge: unreadNotifications > 0
+                          ? '$unreadNotifications'
+                          : null,
                     ),
-                  _buildDrawerItem(context, destination: NavDestination.account),
-                  _buildDrawerItem(context, destination: NavDestination.settings),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.account,
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    destination: NavDestination.settings,
+                  ),
                   if (!role.isAdmin)
                     _buildDrawerItem(context, destination: NavDestination.help),
                 ],
@@ -209,7 +255,11 @@ class CustomDrawer extends StatelessWidget {
                   Navigator.pop(context);
                   onLogout();
                 },
-                icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.bad),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 16,
+                  color: AppColors.bad,
+                ),
                 label: Text(
                   'Log out',
                   style: GoogleFonts.manrope(
@@ -284,7 +334,9 @@ class CustomDrawer extends StatelessWidget {
                   child: Icon(
                     destination.icon,
                     size: 17,
-                    color: isSelected ? AppColors.adminNavy : AppColors.adminNavyDeep,
+                    color: isSelected
+                        ? AppColors.adminNavy
+                        : AppColors.adminNavyDeep,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -293,14 +345,19 @@ class CustomDrawer extends StatelessWidget {
                     destination.title,
                     style: GoogleFonts.manrope(
                       fontSize: 13.5,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w700,
                       color: isSelected ? AppColors.adminNavy : AppColors.text,
                     ),
                   ),
                 ),
                 if (badge != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.alert,
                       borderRadius: BorderRadius.circular(100),

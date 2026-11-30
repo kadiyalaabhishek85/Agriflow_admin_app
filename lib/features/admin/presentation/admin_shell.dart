@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
@@ -95,6 +97,7 @@ class AdminShell extends StatefulWidget {
   final SeedsInventoryController? seedsInventoryController;
   final WarehouseController? warehouseController;
   final BillingController? billingController;
+  final BillingController? creditsController;
   final NotificationController? notificationController;
   final MarketRatesController? marketRatesController;
   final ManagerController? managerController;
@@ -127,6 +130,7 @@ class AdminShell extends StatefulWidget {
     this.seedsInventoryController,
     this.warehouseController,
     this.billingController,
+    this.creditsController,
     this.notificationController,
     this.marketRatesController,
     this.managerController,
@@ -154,6 +158,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   late final SeedsInventoryController _seedsInventoryController;
   late final WarehouseController _warehouseController;
   late final BillingController _billingController;
+  late final BillingController _creditsController;
   late final NotificationController _notificationController;
   late final MarketRatesController _marketRatesController;
   late final ManagerController _managerController;
@@ -161,6 +166,9 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   late final EventLogController _eventLogController;
   late final SystemNotificationService _systemNotifications;
   bool _resolvingNotificationTap = false;
+  Timer? _dashboardRefreshTimer;
+  VoidCallback? _previousDashboardChangedHandler;
+  VoidCallback? _dashboardChangedHandler;
 
   @override
   void initState() {
@@ -171,10 +179,12 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     _systemNotifications.setTapHandler((id) {
       NotificationTapBridge.pendingNotificationId.value = id;
     });
-    NotificationTapBridge.pendingNotificationId
-        .addListener(_onPendingNotificationTap);
+    NotificationTapBridge.pendingNotificationId.addListener(
+      _onPendingNotificationTap,
+    );
     _initSystemNotifications();
-    _dashboardController = widget.dashboardController ??
+    _dashboardController =
+        widget.dashboardController ??
         AdminDashboardController(
           repository: AdminDashboardRepositoryImpl(
             remoteDataSource: FastApiAdminDashboardRemoteDataSource(
@@ -185,7 +195,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
         );
     _dashboardController.loadDashboard();
 
-    _seedPurchaseController = widget.seedPurchaseController ??
+    _seedPurchaseController =
+        widget.seedPurchaseController ??
         SeedPurchaseController(
           repository: SeedPurchaseRepositoryImpl(
             remoteDataSource: SeedPurchaseRemoteDataSourceImpl(
@@ -195,7 +206,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _bookingController = widget.bookingController ??
+    _bookingController =
+        widget.bookingController ??
         BookingController(
           repository: BookingRepositoryImpl(
             remoteDataSource: BookingRemoteDataSourceImpl(
@@ -205,7 +217,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _farmVisitsController = widget.farmVisitsController ??
+    _farmVisitsController =
+        widget.farmVisitsController ??
         FarmVisitController(
           repository: FarmVisitRepositoryImpl(
             remoteDataSource: FarmVisitRemoteDataSourceImpl(
@@ -215,7 +228,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _grainSalesController = widget.grainSalesController ??
+    _grainSalesController =
+        widget.grainSalesController ??
         GrainSaleController(
           repository: GrainSaleRepositoryImpl(
             remoteDataSource: GrainSaleRemoteDataSourceImpl(
@@ -228,7 +242,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _farmerController = widget.farmerController ??
+    _farmerController =
+        widget.farmerController ??
         FarmerController(
           repository: FarmerRepositoryImpl(
             remoteDataSource: FastApiFarmerRemoteDataSource(
@@ -238,7 +253,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _seedsInventoryController = widget.seedsInventoryController ??
+    _seedsInventoryController =
+        widget.seedsInventoryController ??
         SeedsInventoryController(
           repository: SeedsInventoryRepositoryImpl(
             remoteDataSource: FastApiSeedsInventoryRemoteDataSource(
@@ -248,7 +264,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _warehouseController = widget.warehouseController ??
+    _warehouseController =
+        widget.warehouseController ??
         WarehouseController(
           repository: WarehouseRepositoryImpl(
             remoteDataSource: FastApiWarehouseRemoteDataSource(
@@ -259,7 +276,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           isAdmin: true,
         );
 
-    _billingController = widget.billingController ??
+    _billingController =
+        widget.billingController ??
         BillingController(
           repository: BillingRepositoryImpl(
             remoteDataSource: FastApiBillingRemoteDataSource(
@@ -269,7 +287,20 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _notificationController = widget.notificationController ??
+    _creditsController =
+        widget.creditsController ??
+        BillingController(
+          repository: BillingRepositoryImpl(
+            remoteDataSource: FastApiBillingRemoteDataSource(
+              apiClient: widget.apiClient,
+            ),
+          ),
+          accessToken: widget.session.accessToken,
+          initialDirection: 'credit',
+        );
+
+    _notificationController =
+        widget.notificationController ??
         NotificationController(
           repository: NotificationRepository(
             remoteDataSource: FastApiNotificationRemoteDataSource(
@@ -277,9 +308,16 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
             ),
           ),
           accessToken: widget.session.accessToken,
-          systemNotifications: widget.systemNotifications ??
-              _systemNotifications,
+          systemNotifications:
+              widget.systemNotifications ?? _systemNotifications,
         );
+    _previousDashboardChangedHandler =
+        _notificationController.onDashboardChanged;
+    _dashboardChangedHandler = () {
+      _previousDashboardChangedHandler?.call();
+      _scheduleDashboardRefresh();
+    };
+    _notificationController.onDashboardChanged = _dashboardChangedHandler;
     _notificationController.startPolling();
     _notificationController.startRealtime();
     _initMarketRates();
@@ -339,8 +377,9 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
 
   NotificationItem? _findNotification(String id) {
     try {
-      return _notificationController.notifications
-          .firstWhere((n) => n.id == id);
+      return _notificationController.notifications.firstWhere(
+        (n) => n.id == id,
+      );
     } catch (_) {
       return null;
     }
@@ -352,11 +391,25 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       // Timers are throttled while backgrounded — refresh immediately and
       // revive the SSE connection so the badge catches up at once.
       _notificationController.handleAppResumed();
+      _scheduleDashboardRefresh();
     }
   }
 
+  void _scheduleDashboardRefresh() {
+    if (!mounted || _currentRoute != NavDestination.home.id) return;
+
+    _dashboardRefreshTimer?.cancel();
+    _dashboardRefreshTimer = Timer(const Duration(milliseconds: 350), () {
+      _dashboardRefreshTimer = null;
+      if (mounted && _currentRoute == NavDestination.home.id) {
+        unawaited(_dashboardController.refreshDashboard());
+      }
+    });
+  }
+
   void _initMarketRates() {
-    _marketRatesController = widget.marketRatesController ??
+    _marketRatesController =
+        widget.marketRatesController ??
         MarketRatesController(
           repository: MarketRatesRepositoryImpl(
             remoteDataSource: FastApiMarketRatesRemoteDataSource(
@@ -369,7 +422,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   }
 
   void _initManagersReportsEventLogs() {
-    _managerController = widget.managerController ??
+    _managerController =
+        widget.managerController ??
         ManagerController(
           repository: ManagerRepositoryImpl(
             remoteDataSource: FastApiManagerRemoteDataSource(
@@ -379,7 +433,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _reportController = widget.reportController ??
+    _reportController =
+        widget.reportController ??
         ReportController(
           repository: ReportRepositoryImpl(
             remoteDataSource: FastApiReportRemoteDataSource(
@@ -389,7 +444,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           accessToken: widget.session.accessToken,
         );
 
-    _eventLogController = widget.eventLogController ??
+    _eventLogController =
+        widget.eventLogController ??
         EventLogController(
           repository: EventLogRepositoryImpl(
             remoteDataSource: FastApiEventLogRemoteDataSource(
@@ -441,6 +497,9 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       final destination = NavDestination.fromId(route);
       _selectedTabIndex = destination.adminTabIndex ?? -1;
     });
+    if (route == NavDestination.home.id) {
+      unawaited(_dashboardController.refreshDashboard());
+    }
   }
 
   void _goBack() {
@@ -452,13 +511,24 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       final destination = NavDestination.fromId(previous);
       _selectedTabIndex = destination.adminTabIndex ?? -1;
     });
+    if (_currentRoute == NavDestination.home.id) {
+      unawaited(_dashboardController.refreshDashboard());
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    NotificationTapBridge.pendingNotificationId
-        .removeListener(_onPendingNotificationTap);
+    _dashboardRefreshTimer?.cancel();
+    _dashboardRefreshTimer = null;
+    if (_notificationController.onDashboardChanged ==
+        _dashboardChangedHandler) {
+      _notificationController.onDashboardChanged =
+          _previousDashboardChangedHandler;
+    }
+    NotificationTapBridge.pendingNotificationId.removeListener(
+      _onPendingNotificationTap,
+    );
     if (widget.dashboardController == null) {
       _dashboardController.dispose();
     }
@@ -485,6 +555,9 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
     if (widget.billingController == null) {
       _billingController.dispose();
+    }
+    if (widget.creditsController == null) {
+      _creditsController.dispose();
     }
     if (widget.notificationController == null) {
       _notificationController.dispose();
@@ -513,7 +586,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       listenable: _notificationController,
       builder: (context, _) {
         return PopScope(
-          canPop: _currentRoute == NavDestination.home.id && _routeHistory.isEmpty,
+          canPop:
+              _currentRoute == NavDestination.home.id && _routeHistory.isEmpty,
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop) {
               _goBack();
@@ -563,10 +637,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
 
     if (_currentRoute == NavDestination.bookingSlot.id) {
-      return BookingSlotScreen(
-        controller: _bookingController,
-        onBack: _goBack,
-      );
+      return BookingSlotScreen(controller: _bookingController, onBack: _goBack);
     }
 
     if (_currentRoute == NavDestination.farmVisits.id) {
@@ -608,6 +679,15 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       );
     }
 
+    if (_currentRoute == NavDestination.credits.id) {
+      return BillingScreen(
+        controller: _creditsController,
+        onBack: _goBack,
+        isManagerRole: false,
+        isCreditLedger: true,
+      );
+    }
+
     if (_currentRoute == NavDestination.marketRates.id) {
       return MarketRatesScreen(
         controller: _marketRatesController,
@@ -623,24 +703,15 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
 
     if (_currentRoute == NavDestination.managers.id) {
-      return ManagerScreen(
-        controller: _managerController,
-        onBack: _goBack,
-      );
+      return ManagerScreen(controller: _managerController, onBack: _goBack);
     }
 
     if (_currentRoute == NavDestination.reports.id) {
-      return ReportScreen(
-        controller: _reportController,
-        onBack: _goBack,
-      );
+      return ReportScreen(controller: _reportController, onBack: _goBack);
     }
 
     if (_currentRoute == NavDestination.eventLogs.id) {
-      return EventLogScreen(
-        controller: _eventLogController,
-        onBack: _goBack,
-      );
+      return EventLogScreen(controller: _eventLogController, onBack: _goBack);
     }
 
     if (_currentRoute == NavDestination.account.id) {
@@ -654,15 +725,11 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
 
     if (_currentRoute == NavDestination.settings.id) {
-      return SettingsScreen(
-        onBack: _goBack,
-      );
+      return SettingsScreen(onBack: _goBack);
     }
 
     if (_currentRoute == NavDestination.help.id) {
-      return HelpScreen(
-        onBack: _goBack,
-      );
+      return HelpScreen(onBack: _goBack);
     }
 
     final destination = NavDestination.fromId(_currentRoute);

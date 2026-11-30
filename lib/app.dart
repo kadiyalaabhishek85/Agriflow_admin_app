@@ -58,11 +58,7 @@ class AuthRouter extends StatefulWidget {
   final AuthController? authController;
   final AuthLocalDataSource? localDataSource;
 
-  const AuthRouter({
-    super.key,
-    this.authController,
-    this.localDataSource,
-  });
+  const AuthRouter({super.key, this.authController, this.localDataSource});
 
   @override
   State<AuthRouter> createState() => _AuthRouterState();
@@ -75,10 +71,9 @@ class _AuthRouterState extends State<AuthRouter> {
   @override
   void initState() {
     super.initState();
-    _controller = widget.authController ??
-        AuthController(
-          repository: _UnconfiguredAuthRepository(),
-        );
+    _controller =
+        widget.authController ??
+        AuthController(repository: _UnconfiguredAuthRepository());
     if (widget.localDataSource != null) {
       _apiClient = ApiClient(
         localDataSource: widget.localDataSource!,
@@ -182,18 +177,26 @@ class AuthenticatedAppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (session.role.isAdmin) {
-      return AdminShell(session: session, onLogout: onLogout, apiClient: apiClient);
+      return AdminShell(
+        session: session,
+        onLogout: onLogout,
+        apiClient: apiClient,
+      );
     }
-    return ManagerShell(session: session, onLogout: onLogout, apiClient: apiClient);
+    return ManagerShell(
+      session: session,
+      onLogout: onLogout,
+      apiClient: apiClient,
+    );
   }
 }
-
 
 class FoundationShowcaseScreen extends StatefulWidget {
   const FoundationShowcaseScreen({super.key});
 
   @override
-  State<FoundationShowcaseScreen> createState() => _FoundationShowcaseScreenState();
+  State<FoundationShowcaseScreen> createState() =>
+      _FoundationShowcaseScreenState();
 }
 
 class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
@@ -312,7 +315,10 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.canopy,
                   borderRadius: BorderRadius.circular(100),
@@ -323,7 +329,11 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.check_circle_rounded, color: AppColors.canopyLight, size: 20),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.canopyLight,
+                size: 20,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -350,7 +360,11 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.swap_horiz_rounded, color: AppColors.adminNavy, size: 20),
+              const Icon(
+                Icons.swap_horiz_rounded,
+                color: AppColors.adminNavy,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -363,7 +377,7 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
           const SizedBox(height: 4),
           Text(
             'Switch roles to observe dynamic bottom navigation (Admin: 4 tabs vs. Manager: 5 tabs) '
-            'and drawer menu filtering (Managers, Reports, Logs, Credits, Cache).',
+            'and drawer menu filtering (Managers, Reports, Logs, Credits).',
             style: AppTypography.bodySmall(color: AppColors.textMuted),
           ),
           const SizedBox(height: 14),
@@ -381,7 +395,7 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
                 child: _buildRoleButton(
                   role: UserRole.admin,
                   label: 'Admin Role',
-                  subtitle: '4 Tabs · 17 Drawer Items',
+                  subtitle: '4 Tabs · 16 Drawer Items',
                 ),
               ),
             ],
@@ -418,7 +432,9 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
               Text(
                 subtitle,
                 style: AppTypography.bodySmall(
-                  color: isSelected ? const Color(0xFFD6E2EE) : AppColors.textMuted,
+                  color: isSelected
+                      ? const Color(0xFFD6E2EE)
+                      : AppColors.textMuted,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -440,11 +456,20 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Fraunces Serif Display', style: AppTypography.displayLarge()),
+              Text(
+                'Fraunces Serif Display',
+                style: AppTypography.displayLarge(),
+              ),
               const SizedBox(height: 6),
-              Text('Manrope Primary Sans-Serif Body', style: AppTypography.bodyMedium()),
+              Text(
+                'Manrope Primary Sans-Serif Body',
+                style: AppTypography.bodyMedium(),
+              ),
               const SizedBox(height: 6),
-              Text('JetBrains Mono · ₹1,24,800 · SR-2041', style: AppTypography.monoLarge()),
+              Text(
+                'JetBrains Mono · ₹1,24,800 · SR-2041',
+                style: AppTypography.monoLarge(),
+              ),
             ],
           ),
         ),
@@ -482,7 +507,9 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
               child: Text(
                 t['name'] as String,
                 style: AppTypography.bodySmall(
-                  color: color.computeLuminance() > 0.5 ? AppColors.text : Colors.white,
+                  color: color.computeLuminance() > 0.5
+                      ? AppColors.text
+                      : Colors.white,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -527,24 +554,34 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
           children: [
             Expanded(
               child: StatCard(
-                icon: const Icon(Icons.shopping_cart_outlined, size: 18, color: Color(0xFF0369A1)),
+                icon: const Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 18,
+                  color: Color(0xFF0369A1),
+                ),
                 iconBackgroundColor: const Color(0xFFECF5FD),
                 value: '4',
                 label: 'Pending Orders',
                 deltaText: '▲ 2 new today',
-                onTap: () => AppToast.show(context, 'Seed requests shortcut tapped'),
+                onTap: () =>
+                    AppToast.show(context, 'Seed requests shortcut tapped'),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: StatCard(
-                icon: const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.canopyDeep),
+                icon: const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 18,
+                  color: AppColors.canopyDeep,
+                ),
                 iconBackgroundColor: const Color(0xFFF0F8EC),
                 value: '9',
                 label: 'Bookings Today',
                 deltaText: '3 slots remaining',
                 deltaColor: AppColors.textMuted,
-                onTap: () => AppToast.show(context, 'Booking slots shortcut tapped'),
+                onTap: () =>
+                    AppToast.show(context, 'Booking slots shortcut tapped'),
               ),
             ),
           ],
@@ -557,7 +594,10 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('FORM INPUTS (.field-input-wrap in HTML)', style: AppTypography.eyebrow()),
+        Text(
+          'FORM INPUTS (.field-input-wrap in HTML)',
+          style: AppTypography.eyebrow(),
+        ),
         const SizedBox(height: 10),
         AppCard(
           padding: const EdgeInsets.all(16),
@@ -569,12 +609,17 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
                 hint: '+91 98765 43210',
                 controller: _samplePhoneController,
                 keyboardType: TextInputType.phone,
-                prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: AppColors.textFaint),
+                prefixIcon: const Icon(
+                  Icons.phone_outlined,
+                  size: 18,
+                  color: AppColors.textFaint,
+                ),
                 errorText: _sampleErrorText,
                 onChanged: (val) {
                   setState(() {
                     if (val.isNotEmpty && val.length < 10) {
-                      _sampleErrorText = 'Phone number must be at least 10 digits';
+                      _sampleErrorText =
+                          'Phone number must be at least 10 digits';
                     } else {
                       _sampleErrorText = null;
                     }
@@ -586,7 +631,11 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
                 label: 'Password',
                 hint: 'Enter secure password',
                 isPassword: true,
-                prefixIcon: Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textFaint),
+                prefixIcon: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 18,
+                  color: AppColors.textFaint,
+                ),
               ),
             ],
           ),
@@ -599,7 +648,10 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('TACTILE BUTTONS & TOAST TRIGGERS', style: AppTypography.eyebrow()),
+        Text(
+          'TACTILE BUTTONS & TOAST TRIGGERS',
+          style: AppTypography.eyebrow(),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -616,7 +668,11 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () {
-                  AppToast.show(context, 'Validation alert triggered', isError: true);
+                  AppToast.show(
+                    context,
+                    'Validation alert triggered',
+                    isError: true,
+                  );
                 },
                 icon: const Icon(Icons.info_outline_rounded, size: 16),
                 label: const Text('Error toast'),
@@ -629,12 +685,20 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             SquircleIconButton(
-              icon: const Icon(Icons.search_rounded, size: 18, color: AppColors.forest),
+              icon: const Icon(
+                Icons.search_rounded,
+                size: 18,
+                color: AppColors.forest,
+              ),
               tooltip: 'Search button',
               onTap: () => AppToast.show(context, 'Search tapped'),
             ),
             SquircleIconButton(
-              icon: const Icon(Icons.notifications_none_rounded, size: 18, color: AppColors.forest),
+              icon: const Icon(
+                Icons.notifications_none_rounded,
+                size: 18,
+                color: AppColors.forest,
+              ),
               hasBadge: true,
               tooltip: 'Badge button',
               onTap: () => AppToast.show(context, 'Notifications tapped'),
@@ -652,13 +716,19 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('STATE VIEWS (Empty, Skeleton, Loading, Error)', style: AppTypography.eyebrow()),
+        Text(
+          'STATE VIEWS (Empty, Skeleton, Loading, Error)',
+          style: AppTypography.eyebrow(),
+        ),
         const SizedBox(height: 10),
         AppCard(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Text('Animated Shimmer Skeleton (.skel in HTML)', style: AppTypography.bodySmall()),
+              Text(
+                'Animated Shimmer Skeleton (.skel in HTML)',
+                style: AppTypography.bodySmall(),
+              ),
               const SizedBox(height: 10),
               const AppSkeleton(width: double.infinity, height: 16),
               const SizedBox(height: 8),
@@ -667,7 +737,8 @@ class _FoundationShowcaseScreenState extends State<FoundationShowcaseScreen> {
               const Divider(),
               const EmptyStateView(
                 title: 'No records pending',
-                description: 'This is the standardized empty state view matching the HTML prototype.',
+                description:
+                    'This is the standardized empty state view matching the HTML prototype.',
               ),
             ],
           ),

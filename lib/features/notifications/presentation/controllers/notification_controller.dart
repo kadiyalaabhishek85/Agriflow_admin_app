@@ -36,6 +36,9 @@ class NotificationController extends ChangeNotifier {
   /// Android system popup layer. Null = in-app only (tests/showcase).
   final SystemNotificationService? systemNotifications;
 
+  /// Called when the backend reports that dashboard data has changed.
+  VoidCallback? onDashboardChanged;
+
   /// Backend notification ids already shown as a system popup this session —
   /// guarantees one backend id = one user-visible popup even if the same
   /// frame is ever delivered twice.
@@ -45,6 +48,7 @@ class NotificationController extends ChangeNotifier {
     required this.repository,
     required this.accessToken,
     this.systemNotifications,
+    this.onDashboardChanged,
   });
 
   List<NotificationItem> get notifications => List.unmodifiable(_notifications);
@@ -136,6 +140,7 @@ class NotificationController extends ChangeNotifier {
       }
       // A duplicate frame is a no-op — the row is already present.
     } else if (event.type == 'dashboard.changed') {
+      onDashboardChanged?.call();
       unawaited(refresh());
     }
   }

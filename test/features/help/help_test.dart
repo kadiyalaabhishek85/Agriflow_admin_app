@@ -15,6 +15,7 @@ void main() {
         find.text('Call us at +91 9502662924 for any assistance.'),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('help-call-support')), findsOneWidget);
     });
 
     testWidgets('Renders all three FAQ questions', (tester) async {
@@ -26,6 +27,19 @@ void main() {
       expect(find.textContaining('How do I create a new visit slot?'), findsOneWidget);
       expect(find.textContaining('How do I mark a grain sale as paid?'), findsOneWidget);
       expect(HelpScreen.faqQuestions, hasLength(3));
+    });
+
+    testWidgets('Tapping a FAQ expands its instructions', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: HelpScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('help-faq-1')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Open Farm Visits and tap Schedule a visit.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Back button pops a pushed help route', (tester) async {

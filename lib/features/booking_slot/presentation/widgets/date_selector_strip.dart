@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/widgets/app_date_picker.dart';
 
 class DateSelectorStrip extends StatelessWidget {
   final DateTime? selectedDate;
@@ -24,6 +25,8 @@ class DateSelectorStrip extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
 
     final days = List.generate(7, (i) => today.add(Duration(days: i)));
+    final isCustomDate = selectedDate != null &&
+        !days.any((date) => _isSameDay(date, selectedDate!));
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -38,6 +41,38 @@ class DateSelectorStrip extends StatelessWidget {
               onTap: () => onDateSelected(null),
               topLabel: 'Show',
               mainLabel: 'All',
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _buildChip(
+              isSelected: isCustomDate,
+              onTap: () async {
+                final firstDate = DateTime(2020);
+                final lastDate = today.add(const Duration(days: 365));
+                final currentDate = selectedDate;
+                final initialDate = currentDate == null ||
+                        currentDate.isBefore(firstDate) ||
+                        currentDate.isAfter(lastDate)
+                    ? today
+                    : DateTime(
+                        currentDate.year,
+                        currentDate.month,
+                        currentDate.day,
+                      );
+                final pickedDate = await showAppDatePicker(
+                  context: context,
+                  initialDate: initialDate,
+                  firstDate: firstDate,
+                  lastDate: lastDate,
+                  helpText: 'Select booking date',
+                );
+                if (pickedDate != null) onDateSelected(pickedDate);
+              },
+              topLabel: 'Custom',
+              mainLabel: isCustomDate
+                  ? '${selectedDate!.month}/${selectedDate!.day}'
+                  : 'Pick',
             ),
           ),
           ...days.map((date) {
