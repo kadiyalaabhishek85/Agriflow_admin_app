@@ -13,10 +13,7 @@ import '../../../../core/widgets/sheet_drag_handle.dart';
 class WarehouseDetailSheet extends StatefulWidget {
   final WarehouseController controller;
 
-  const WarehouseDetailSheet({
-    super.key,
-    required this.controller,
-  });
+  const WarehouseDetailSheet({super.key, required this.controller});
 
   @override
   State<WarehouseDetailSheet> createState() => _WarehouseDetailSheetState();
@@ -51,24 +48,25 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
         warehouseName: wh.name,
         availableCapacityKg: wh.availableCapacityKg,
         errorMessage: () => widget.controller.errorMessage,
-        onAdd: ({
-          required warehouseId,
-          required grainType,
-          required quantityKg,
-        }) async {
-          final ok = await widget.controller.addInventory(
-            warehouseId: warehouseId,
-            grainType: grainType,
-            quantityKg: quantityKg,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Grain stock added.',
-            );
-          }
-          return ok;
-        },
+        onAdd:
+            ({
+              required warehouseId,
+              required grainType,
+              required quantityKg,
+            }) async {
+              final ok = await widget.controller.addInventory(
+                warehouseId: warehouseId,
+                grainType: grainType,
+                quantityKg: quantityKg,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ?? 'Grain stock added.',
+                );
+              }
+              return ok;
+            },
       ),
     );
   }
@@ -85,28 +83,29 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
         warehouseId: wh.id,
         warehouseName: wh.name,
         errorMessage: () => widget.controller.errorMessage,
-        onCreate: ({
-          required warehouseId,
-          required slotDate,
-          required startTime,
-          required endTime,
-          required capacityKg,
-        }) async {
-          final ok = await widget.controller.createSlot(
-            warehouseId: warehouseId,
-            slotDate: slotDate,
-            startTime: startTime,
-            endTime: endTime,
-            capacityKg: capacityKg,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Booking slot created.',
-            );
-          }
-          return ok;
-        },
+        onCreate:
+            ({
+              required warehouseId,
+              required slotDate,
+              required startTime,
+              required endTime,
+              required capacityKg,
+            }) async {
+              final ok = await widget.controller.createSlot(
+                warehouseId: warehouseId,
+                slotDate: slotDate,
+                startTime: startTime,
+                endTime: endTime,
+                capacityKg: capacityKg,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ?? 'Booking slot created.',
+                );
+              }
+              return ok;
+            },
       ),
     );
   }
@@ -159,14 +158,22 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
           return const SizedBox.shrink();
         }
 
-        final barColor = _getBarColor(warehouse.occupancyPercent, warehouse.isOverCapacity);
-        final fillFraction = (warehouse.occupancyPercent / 100.0).clamp(0.0, 1.0);
+        final barColor = _getBarColor(
+          warehouse.occupancyPercent,
+          warehouse.isOverCapacity,
+        );
+        final fillFraction = (warehouse.occupancyPercent / 100.0).clamp(
+          0.0,
+          1.0,
+        );
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
           decoration: const BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppColors.radiusLg),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +220,9 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                           const SizedBox(height: 2),
                           Text(
                             warehouse.address,
-                            style: AppTypography.caption(color: AppColors.textMuted),
+                            style: AppTypography.caption(
+                              color: AppColors.textMuted,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -250,14 +259,16 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                             children: [
                               Text(
                                 'Current Load',
-                                style: AppTypography.caption(color: AppColors.textMuted),
+                                style: AppTypography.caption(
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${warehouse.currentLoadQtl.toStringAsFixed(1)} Qtl',
-                                style: AppTypography.titleSmall(color: AppColors.text).copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: AppTypography.titleSmall(
+                                  color: AppColors.text,
+                                ).copyWith(fontWeight: FontWeight.w800),
                               ),
                             ],
                           ),
@@ -266,14 +277,16 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                             children: [
                               Text(
                                 'Total Capacity',
-                                style: AppTypography.caption(color: AppColors.textMuted),
+                                style: AppTypography.caption(
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${warehouse.totalCapacityQtl.toStringAsFixed(1)} Qtl',
-                                style: AppTypography.titleSmall(color: AppColors.text).copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: AppTypography.titleSmall(
+                                  color: AppColors.text,
+                                ).copyWith(fontWeight: FontWeight.w800),
                               ),
                             ],
                           ),
@@ -305,9 +318,9 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                           Expanded(
                             child: Text(
                               'Available: ${warehouse.availableCapacityQtl.toStringAsFixed(1)} Qtl (${(warehouse.availableCapacityKg).toStringAsFixed(0)} kg)',
-                              style: AppTypography.caption(color: AppColors.textFaint).copyWith(
-                                fontSize: 10.5,
-                              ),
+                              style: AppTypography.caption(
+                                color: AppColors.textFaint,
+                              ).copyWith(fontSize: 10.5),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -315,10 +328,11 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                           const SizedBox(width: 8),
                           Text(
                             '${warehouse.occupancyPercent.toStringAsFixed(1)}% occupied',
-                            style: AppTypography.caption(color: barColor).copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
+                            style: AppTypography.caption(color: barColor)
+                                .copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11,
+                                ),
                           ),
                         ],
                       ),
@@ -336,7 +350,10 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                 indicatorWeight: 3,
                 labelColor: AppColors.canopyDeep,
                 unselectedLabelColor: AppColors.textMuted,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
                 tabs: const [
                   Tab(text: 'Grain Stock'),
                   Tab(text: 'Booking Slots'),
@@ -347,7 +364,9 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
               Expanded(
                 child: widget.controller.isLoadingDetails
                     ? const Center(
-                        child: CircularProgressIndicator(color: AppColors.canopy),
+                        child: CircularProgressIndicator(
+                          color: AppColors.canopy,
+                        ),
                       )
                     : TabBarView(
                         controller: _tabController,
@@ -375,44 +394,50 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
         .where((item) => item.quantityKg > 0)
         .toList();
     final warehouse = widget.controller.selectedWarehouse!;
-    final storedKg = storedInventory.fold<double>(0.0, (s, i) => s + i.quantityKg);
+    final storedKg = storedInventory.fold<double>(
+      0.0,
+      (s, i) => s + i.quantityKg,
+    );
     final bookedKg = bookedStock.fold<double>(0.0, (s, i) => s + i.quantityKg);
     final unallocatedKg = (warehouse.currentLoadKg - storedKg - bookedKg);
 
-    final displayEntries = <({
-      String grainType,
-      double quantityKg,
-      double quantityQtl,
-      String badge,
-      bool isBooked,
-    })>[
-      ...storedInventory.map(
-        (i) => (
-          grainType: i.grainType,
-          quantityKg: i.quantityKg,
-          quantityQtl: i.quantityQtl,
-          badge: '${i.quantityKg.toStringAsFixed(0)} kg stored',
-          isBooked: false,
-        ),
-      ),
-      ...bookedStock.map(
-        (b) => (
-          grainType: b.grainType,
-          quantityKg: b.quantityKg,
-          quantityQtl: b.quantityQtl,
-          badge: '${b.quantityKg.toStringAsFixed(0)} kg · Booked Intake',
-          isBooked: true,
-        ),
-      ),
-      if (bookedStock.isEmpty && unallocatedKg > 0.01)
-        (
-          grainType: 'Booked / Reserved Grain',
-          quantityKg: unallocatedKg,
-          quantityQtl: unallocatedKg / 100.0,
-          badge: '${unallocatedKg.toStringAsFixed(0)} kg · Active Load',
-          isBooked: true,
-        ),
-    ];
+    final displayEntries =
+        <
+          ({
+            String grainType,
+            double quantityKg,
+            double quantityQtl,
+            String badge,
+            bool isBooked,
+          })
+        >[
+          ...storedInventory.map(
+            (i) => (
+              grainType: i.grainType,
+              quantityKg: i.quantityKg,
+              quantityQtl: i.quantityQtl,
+              badge: '${i.quantityKg.toStringAsFixed(0)} kg stored',
+              isBooked: false,
+            ),
+          ),
+          ...bookedStock.map(
+            (b) => (
+              grainType: b.grainType,
+              quantityKg: b.quantityKg,
+              quantityQtl: b.quantityQtl,
+              badge: '${b.quantityKg.toStringAsFixed(0)} kg · Booked Intake',
+              isBooked: true,
+            ),
+          ),
+          if (bookedStock.isEmpty && unallocatedKg > 0.01)
+            (
+              grainType: 'Booked / Reserved Grain',
+              quantityKg: unallocatedKg,
+              quantityQtl: unallocatedKg / 100.0,
+              badge: '${unallocatedKg.toStringAsFixed(0)} kg · Active Load',
+              isBooked: true,
+            ),
+        ];
 
     final loadError = widget.controller.errorMessage;
 
@@ -427,18 +452,26 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
               Expanded(
                 child: Text(
                   'Stored Commodities (${displayEntries.length})',
-                  style: AppTypography.caption(color: AppColors.text).copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.caption(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopy,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Inventory'),
@@ -455,7 +488,11 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline_rounded, size: 36, color: AppColors.bad),
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          size: 36,
+                          color: AppColors.bad,
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           loadError,
@@ -464,7 +501,8 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                         ),
                         const SizedBox(height: 8),
                         TextButton.icon(
-                          onPressed: () => widget.controller.selectWarehouse(warehouse),
+                          onPressed: () =>
+                              widget.controller.selectWarehouse(warehouse),
                           icon: const Icon(Icons.refresh_rounded, size: 16),
                           label: const Text('Retry'),
                         ),
@@ -472,119 +510,133 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                     ),
                   )
                 : displayEntries.isEmpty
-                    ? Center(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.inventory_2_outlined, size: 40, color: AppColors.textFaint),
-                              const SizedBox(height: 8),
-                              Text(
-                                'No grain stock recorded.',
-                                style: AppTypography.bodySmall(color: AppColors.textMuted),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Tap "+ Add Inventory" to log incoming harvested crops.',
-                                style: AppTypography.caption(color: AppColors.textFaint),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
+                ? Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.inventory_2_outlined,
+                            size: 40,
+                            color: AppColors.textFaint,
                           ),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: displayEntries.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final item = displayEntries[index];
-                          final pctOfCap = warehouse.totalCapacityKg > 0
-                              ? (item.quantityKg / warehouse.totalCapacityKg * 100).toStringAsFixed(1)
-                              : '0.0';
-
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.line),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No grain stock recorded.',
+                            style: AppTypography.bodySmall(
+                              color: AppColors.textMuted,
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 32,
-                                        height: 32,
-                                        decoration: BoxDecoration(
-                                          color: item.isBooked
-                                              ? AppColors.infoBg
-                                              : AppColors.surfaceAlt,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Icon(
-                                          item.isBooked
-                                              ? Icons.event_available_outlined
-                                              : Icons.grain,
-                                          size: 18,
-                                          color: item.isBooked
-                                              ? AppColors.adminNavyLight
-                                              : AppColors.canopy,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              item.grainType,
-                                              style: AppTypography.bodySmall(color: AppColors.text).copyWith(
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap "+ Add Inventory" to log incoming harvested crops.',
+                            style: AppTypography.caption(
+                              color: AppColors.textFaint,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: displayEntries.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final item = displayEntries[index];
+                      final pctOfCap = warehouse.totalCapacityKg > 0
+                          ? (item.quantityKg / warehouse.totalCapacityKg * 100)
+                                .toStringAsFixed(1)
+                          : '0.0';
+
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: item.isBooked
+                                          ? AppColors.infoBg
+                                          : AppColors.surfaceAlt,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      item.isBooked
+                                          ? Icons.event_available_outlined
+                                          : Icons.grain,
+                                      size: 18,
+                                      color: item.isBooked
+                                          ? AppColors.adminNavyLight
+                                          : AppColors.canopy,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.grainType,
+                                          style:
+                                              AppTypography.bodySmall(
+                                                color: AppColors.text,
+                                              ).copyWith(
                                                 fontWeight: FontWeight.w700,
                                               ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            Text(
-                                              item.badge,
-                                              style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-                                                fontSize: 10.5,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          item.badge,
+                                          style: AppTypography.caption(
+                                            color: AppColors.textMuted,
+                                          ).copyWith(fontSize: 10.5),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${item.quantityQtl.toStringAsFixed(1)} Qtl',
+                                  style: AppTypography.bodySmall(
+                                    color: AppColors.canopyDeep,
+                                  ).copyWith(fontWeight: FontWeight.w800),
                                 ),
-                                const SizedBox(width: 8),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      '${item.quantityQtl.toStringAsFixed(1)} Qtl',
-                                      style: AppTypography.bodySmall(color: AppColors.canopyDeep).copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    Text(
-                                      '$pctOfCap% of total cap',
-                                      style: AppTypography.caption(color: AppColors.textFaint).copyWith(
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
+                                Text(
+                                  '$pctOfCap% of total cap',
+                                  style: AppTypography.caption(
+                                    color: AppColors.textFaint,
+                                  ).copyWith(fontSize: 10),
                                 ),
                               ],
                             ),
-                          );
-                        },
-                      ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -605,9 +657,9 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
               Expanded(
                 child: Text(
                   'Intake Windows (${slots.length})',
-                  style: AppTypography.caption(color: AppColors.text).copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.caption(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w800),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -616,9 +668,17 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopy,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('Add Slot'),
@@ -637,16 +697,24 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.calendar_today_outlined, size: 40, color: AppColors.textFaint),
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 40,
+                            color: AppColors.textFaint,
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             'No intake booking slots created.',
-                            style: AppTypography.bodySmall(color: AppColors.textMuted),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Tap "+ Add Slot" to open a delivery window for farmers.',
-                            style: AppTypography.caption(color: AppColors.textFaint),
+                            style: AppTypography.caption(
+                              color: AppColors.textFaint,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -655,7 +723,8 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                   )
                 : ListView.separated(
                     itemCount: slots.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 8),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final slot = slots[index];
 
@@ -675,19 +744,22 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         slot.slotDate,
-                                        style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        style: AppTypography.bodySmall(
+                                          color: AppColors.text,
+                                        ).copyWith(fontWeight: FontWeight.w700),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       Text(
                                         slot.timeRangeLabel,
-                                        style: AppTypography.caption(color: AppColors.textMuted),
+                                        style: AppTypography.caption(
+                                          color: AppColors.textMuted,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -707,9 +779,9 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                                 Expanded(
                                   child: Text(
                                     'Booked: ${slot.bookedQtl.toStringAsFixed(1)} / ${slot.capacityQtl.toStringAsFixed(1)} Qtl (${slot.occupancyPercent.toStringAsFixed(0)}%)',
-                                    style: AppTypography.caption(color: AppColors.textFaint).copyWith(
-                                      fontSize: 11,
-                                    ),
+                                    style: AppTypography.caption(
+                                      color: AppColors.textFaint,
+                                    ).copyWith(fontSize: 11),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -720,10 +792,13 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                                     if (slot.isActive) ...[
                                       TextButton(
                                         style: TextButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
                                           visualDensity: VisualDensity.compact,
                                         ),
-                                        onPressed: () => widget.controller.cancelSlot(slot.id),
+                                        onPressed: () => widget.controller
+                                            .cancelSlot(slot.id),
                                         child: const Text(
                                           'Cancel',
                                           style: TextStyle(
@@ -735,10 +810,18 @@ class _WarehouseDetailSheetState extends State<WarehouseDetailSheet>
                                       ),
                                     ],
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.alert),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 16,
+                                        color: AppColors.alert,
+                                      ),
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                      onPressed: () => _confirmDeleteSlot(slot.id),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      onPressed: () =>
+                                          _confirmDeleteSlot(slot.id),
                                     ),
                                   ],
                                 ),

@@ -29,10 +29,7 @@ class AppCard extends StatelessWidget {
     final BoxDecoration decoration = BoxDecoration(
       color: color ?? AppColors.surface,
       borderRadius: BorderRadius.circular(borderRadius),
-      border: Border.all(
-        color: borderColor ?? AppColors.line,
-        width: 1.0,
-      ),
+      border: Border.all(color: borderColor ?? AppColors.line, width: 1.0),
       boxShadow: boxShadow,
     );
 
@@ -46,11 +43,7 @@ class AppCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(borderRadius),
           splashColor: AppColors.surfaceAlt,
-          child: Ink(
-            padding: padding,
-            decoration: decoration,
-            child: child,
-          ),
+          child: Ink(padding: padding, decoration: decoration, child: child),
         ),
       );
     } else {

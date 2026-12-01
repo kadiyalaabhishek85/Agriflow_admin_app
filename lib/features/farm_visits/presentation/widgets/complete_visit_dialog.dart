@@ -13,12 +13,14 @@ class CompleteVisitDialog extends StatefulWidget {
     required String report,
     String? diagnosis,
     String? recommendation,
-  }) onConfirm;
+  })
+  onConfirm;
   final Future<String?> Function({
     required List<int> fileBytes,
     required String fileName,
     required String contentType,
-  })? onUploadPhoto;
+  })?
+  onUploadPhoto;
   final VisitCameraPicker? cameraPicker;
   final FarmVisitGeoService? geoService;
   final String? Function()? errorMessage;
@@ -41,12 +43,14 @@ class CompleteVisitDialog extends StatefulWidget {
       required String report,
       String? diagnosis,
       String? recommendation,
-    }) onConfirm,
+    })
+    onConfirm,
     Future<String?> Function({
       required List<int> fileBytes,
       required String fileName,
       required String contentType,
-    })? onUploadPhoto,
+    })?
+    onUploadPhoto,
     VisitCameraPicker? cameraPicker,
     FarmVisitGeoService? geoService,
     String? Function()? errorMessage,
@@ -90,7 +94,8 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
   void initState() {
     super.initState();
     _geoService = widget.geoService ?? const FarmVisitGeoService();
-    _cameraPicker = widget.cameraPicker ?? VisitCameraPicker(geoService: _geoService);
+    _cameraPicker =
+        widget.cameraPicker ?? VisitCameraPicker(geoService: _geoService);
     if (widget.item.verifiedAcres != null) {
       _acresController.text = widget.item.verifiedAcres!;
     } else if (widget.item.enrichedCropAcres != null) {
@@ -152,7 +157,8 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _photoError = 'Could not access camera or GPS. Please check permissions.';
+          _photoError =
+              'Could not access camera or GPS. Please check permissions.';
           _isFetchingGps = false;
         });
       }
@@ -215,7 +221,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
     String reportText = _reportController.text.trim();
 
     // If a photo was captured, upload it and link to visit findings
-    if (_capturedPhoto != null && widget.onUploadPhoto != null && _uploadedPhotoUrl == null) {
+    if (_capturedPhoto != null &&
+        widget.onUploadPhoto != null &&
+        _uploadedPhotoUrl == null) {
       try {
         setState(() => _isUploadingPhoto = true);
         final url = await widget.onUploadPhoto!(
@@ -229,7 +237,8 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
         }
       } catch (e) {
         // Log error but proceed if photo is optional
-        _photoError = 'Photo upload failed. Proceeding with visit completion notes.';
+        _photoError =
+            'Photo upload failed. Proceeding with visit completion notes.';
       } finally {
         if (mounted) setState(() => _isUploadingPhoto = false);
       }
@@ -240,9 +249,12 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
     final success = await widget.onConfirm(
       verifiedAcres: _acresController.text.trim(),
       report: reportText,
-      diagnosis: _diagnosisController.text.trim().isEmpty ? null : _diagnosisController.text.trim(),
-      recommendation:
-          _recommendationController.text.trim().isEmpty ? null : _recommendationController.text.trim(),
+      diagnosis: _diagnosisController.text.trim().isEmpty
+          ? null
+          : _diagnosisController.text.trim(),
+      recommendation: _recommendationController.text.trim().isEmpty
+          ? null
+          : _recommendationController.text.trim(),
     );
 
     if (mounted) {
@@ -250,7 +262,8 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
         _isSubmitting = false;
         if (!success) {
           _localError =
-              widget.errorMessage?.call() ?? 'Could not mark visit complete. Please try again.';
+              widget.errorMessage?.call() ??
+              'Could not mark visit complete. Please try again.';
         }
       });
       if (success && mounted) {
@@ -267,8 +280,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
       children: [
         Text(
           'Field Photo (Optional)',
-          style: AppTypography.bodySmall(color: AppColors.text)
-              .copyWith(fontWeight: FontWeight.w700),
+          style: AppTypography.bodySmall(
+            color: AppColors.text,
+          ).copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         if (_isFetchingGps) ...[
@@ -312,7 +326,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                 Expanded(
                   child: ElevatedButton.icon(
                     key: const Key('complete_visit_camera_btn'),
-                    onPressed: _isSubmitting || _isUploadingPhoto ? null : _capturePhoto,
+                    onPressed: _isSubmitting || _isUploadingPhoto
+                        ? null
+                        : _capturePhoto,
                     icon: const Icon(Icons.camera_alt_outlined, size: 16),
                     label: const Text('Capture Field Photo'),
                     style: ElevatedButton.styleFrom(
@@ -330,8 +346,14 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                 IconButton(
                   key: const Key('complete_visit_gallery_btn'),
                   tooltip: 'Choose from gallery',
-                  onPressed: _isSubmitting || _isUploadingPhoto ? null : _pickPhotoFromGallery,
-                  icon: const Icon(Icons.photo_library_outlined, size: 18, color: AppColors.textMuted),
+                  onPressed: _isSubmitting || _isUploadingPhoto
+                      ? null
+                      : _pickPhotoFromGallery,
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.surface,
                     shape: RoundedRectangleBorder(
@@ -350,7 +372,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
             decoration: BoxDecoration(
               color: AppColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.canopy.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.canopy.withValues(alpha: 0.3),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,23 +397,26 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                         children: [
                           Text(
                             photo.fileName,
-                            style: AppTypography.bodySmall(color: AppColors.text)
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ).copyWith(fontWeight: FontWeight.w700),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Size: ${photo.displaySize}',
-                            style: AppTypography.caption(color: AppColors.textMuted),
+                            style: AppTypography.caption(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                           if (photo.gpsCoordinates != null) ...[
                             const SizedBox(height: 3),
                             Text(
                               '📍 ${photo.gpsCoordinates!.formattedLat}, ${photo.gpsCoordinates!.formattedLng}${photo.gpsCoordinates!.formattedAccuracy.isNotEmpty ? ' (${photo.gpsCoordinates!.formattedAccuracy})' : ''}',
-                              style: AppTypography.caption(color: AppColors.canopyDeep).copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTypography.caption(
+                                color: AppColors.canopyDeep,
+                              ).copyWith(fontWeight: FontWeight.w700),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -405,7 +432,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                   children: [
                     TextButton.icon(
                       key: const Key('complete_visit_retake_btn'),
-                      onPressed: _isSubmitting || _isUploadingPhoto ? null : _capturePhoto,
+                      onPressed: _isSubmitting || _isUploadingPhoto
+                          ? null
+                          : _capturePhoto,
                       icon: const Icon(Icons.refresh_rounded, size: 13),
                       label: const Text('Retake'),
                       style: TextButton.styleFrom(
@@ -416,7 +445,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                     const SizedBox(width: 6),
                     TextButton.icon(
                       key: const Key('complete_visit_remove_photo_btn'),
-                      onPressed: _isSubmitting || _isUploadingPhoto ? null : _removePhoto,
+                      onPressed: _isSubmitting || _isUploadingPhoto
+                          ? null
+                          : _removePhoto,
                       icon: const Icon(Icons.delete_outline_rounded, size: 13),
                       label: const Text('Remove'),
                       style: TextButton.styleFrom(
@@ -464,17 +495,24 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
               TextFormField(
                 key: const Key('complete_visit_acres_field'),
                 controller: _acresController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Verified Acres *',
                   hintText: 'e.g. 2.5',
                   border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Acres is required';
+                  if (val == null || val.trim().isEmpty)
+                    return 'Acres is required';
                   final numVal = double.tryParse(val.trim());
-                  if (numVal == null || numVal <= 0) return 'Must be greater than 0';
+                  if (numVal == null || numVal <= 0)
+                    return 'Must be greater than 0';
                   return null;
                 },
               ),
@@ -488,10 +526,14 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                   labelText: 'Visit Report / Notes *',
                   hintText: 'Observations, crop condition...',
                   border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Report notes required';
+                  if (val == null || val.trim().isEmpty)
+                    return 'Report notes required';
                   return null;
                 },
               ),
@@ -504,7 +546,10 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                   labelText: 'Diagnosis (Optional)',
                   hintText: 'e.g. Healthy vegetative stage',
                   border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -516,7 +561,10 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                   labelText: 'Recommendation (Optional)',
                   hintText: 'e.g. Apply organic fertilizer',
                   border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -530,7 +578,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -544,7 +594,9 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _isSubmitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
         ElevatedButton(
@@ -558,7 +610,10 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Text('Mark Complete'),
         ),

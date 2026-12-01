@@ -12,8 +12,8 @@ class FarmVisitItem {
   final String? staffId;
   final int visitMonth;
   final String? scheduledDate; // YYYY-MM-DD
-  final String? actualDate;    // YYYY-MM-DD
-  final String status;         // scheduled | pending_review | completed | cancelled
+  final String? actualDate; // YYYY-MM-DD
+  final String status; // scheduled | pending_review | completed | cancelled
   final String? verifiedAcres;
   final String? report;
 
@@ -116,12 +116,15 @@ class FarmVisitItem {
     if (enrichedStaffName != null && enrichedStaffName!.trim().isNotEmpty) {
       return enrichedStaffName!;
     }
-    return staffId != null && staffId!.isNotEmpty ? 'Officer Assigned' : 'Unassigned';
+    return staffId != null && staffId!.isNotEmpty
+        ? 'Officer Assigned'
+        : 'Unassigned';
   }
 
   /// Display location/village with fallback
   String get displayVillage {
-    if (enrichedFarmerVillage != null && enrichedFarmerVillage!.trim().isNotEmpty) {
+    if (enrichedFarmerVillage != null &&
+        enrichedFarmerVillage!.trim().isNotEmpty) {
       return enrichedFarmerVillage!;
     }
     return 'Main Village';
@@ -142,26 +145,67 @@ class FarmVisitItem {
   /// Extracts the field photo URL from report string if present
   String? get fieldPhotoUrl {
     if (report == null || report!.trim().isEmpty) return null;
-    final photoRegex = RegExp(r'\[Field Photo\]:\s*(https?://[^\s]+)', caseSensitive: false);
+    final photoRegex = RegExp(
+      r'\[Field Photo\]:\s*(https?://[^\s]+)',
+      caseSensitive: false,
+    );
     final match = photoRegex.firstMatch(report!);
     if (match != null) {
       return match.group(1)?.trim();
     }
     // Direct standalone URL check
-    final standaloneUrlRegex = RegExp(r'^https?://[^\s]+$', caseSensitive: false);
+    final standaloneUrlRegex = RegExp(
+      r'^https?://[^\s]+$',
+      caseSensitive: false,
+    );
     if (standaloneUrlRegex.hasMatch(report!.trim())) {
       return report!.trim();
     }
     return null;
   }
 
+  bool get hasExpiredFieldPhoto {
+    final url = fieldPhotoUrl;
+    if (url == null) return false;
+
+    final query = Uri.tryParse(url)?.queryParameters;
+    if (query == null) return false;
+
+    final date = query['X-Amz-Date'];
+    final expiresIn = int.tryParse(query['X-Amz-Expires'] ?? '');
+    if (date == null || expiresIn == null) return false;
+
+    final match = RegExp(
+      r'^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$',
+    ).firstMatch(date);
+    if (match == null) return false;
+
+    final signedAt = DateTime.utc(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!),
+      int.parse(match.group(4)!),
+      int.parse(match.group(5)!),
+      int.parse(match.group(6)!),
+    );
+    return DateTime.now().toUtc().isAfter(
+      signedAt.add(Duration(seconds: expiresIn)),
+    );
+  }
+
   /// Cleaned report text excluding the internal [Field Photo]: ... marker
   String? get cleanReportNotes {
     if (report == null || report!.trim().isEmpty) return null;
-    final photoRegex = RegExp(r'\[Field Photo\]:\s*https?://[^\s]+', caseSensitive: false);
+    final photoRegex = RegExp(
+      r'\[Field Photo\]:\s*https?://[^\s]+',
+      caseSensitive: false,
+    );
     final cleaned = report!.replaceAll(photoRegex, '').trim();
     if (cleaned.isEmpty) return null;
-    final standaloneUrlRegex = RegExp(r'^https?://[^\s]+$', caseSensitive: false);
+    final standaloneUrlRegex = RegExp(
+      r'^https?://[^\s]+$',
+      caseSensitive: false,
+    );
     if (standaloneUrlRegex.hasMatch(cleaned)) return null;
     return cleaned;
   }

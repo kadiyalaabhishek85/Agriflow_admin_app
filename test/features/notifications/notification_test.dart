@@ -52,6 +52,7 @@ final _mockNotificationsResponse = jsonEncode({
 http.Client _createMockClient({
   int statusCode = 200,
   String? body,
+  int unreadCount = 2,
   Map<String, int>? pathStatusOverrides,
 }) {
   return http_testing.MockClient((request) async {
@@ -74,6 +75,16 @@ http.Client _createMockClient({
       );
     }
 
+    if (path.endsWith('/notifications/unread-count')) {
+      return http.Response(
+        jsonEncode({
+          'data': {'unread_count': unreadCount},
+        }),
+        statusCode,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+
     if (path.contains('/read')) {
       return http.Response(
         '{"message":"ok"}',
@@ -84,7 +95,9 @@ http.Client _createMockClient({
 
     if (path.endsWith('/events/ticket')) {
       return http.Response(
-        jsonEncode({'data': {'ticket': 'test-ticket-123', 'expires_in': 300}}),
+        jsonEncode({
+          'data': {'ticket': 'test-ticket-123', 'expires_in': 300},
+        }),
         200,
         headers: {'content-type': 'application/json'},
       );
@@ -99,8 +112,11 @@ http.Client _createMockClient({
 NotificationController _createController({
   http.Client? client,
   int statusCode = 200,
+  int unreadCount = 2,
 }) {
-  final mockClient = client ?? _createMockClient(statusCode: statusCode);
+  final mockClient =
+      client ??
+      _createMockClient(statusCode: statusCode, unreadCount: unreadCount);
   final dataSource = FastApiNotificationRemoteDataSource(
     baseUrl: 'https://agriflow-backend-t8o4.onrender.com',
     client: mockClient,
@@ -184,26 +200,42 @@ void main() {
       final now = DateTime.now();
 
       final justNow = NotificationItem(
-        id: '1', title: 't', message: 'm', type: NotificationType.info,
-        isRead: false, createdAt: now,
+        id: '1',
+        title: 't',
+        message: 'm',
+        type: NotificationType.info,
+        isRead: false,
+        createdAt: now,
       );
       expect(justNow.timeAgo, 'Just now');
 
       final minutesAgo = NotificationItem(
-        id: '2', title: 't', message: 'm', type: NotificationType.info,
-        isRead: false, createdAt: now.subtract(const Duration(minutes: 15)),
+        id: '2',
+        title: 't',
+        message: 'm',
+        type: NotificationType.info,
+        isRead: false,
+        createdAt: now.subtract(const Duration(minutes: 15)),
       );
       expect(minutesAgo.timeAgo, '15m ago');
 
       final hoursAgo = NotificationItem(
-        id: '3', title: 't', message: 'm', type: NotificationType.info,
-        isRead: false, createdAt: now.subtract(const Duration(hours: 3)),
+        id: '3',
+        title: 't',
+        message: 'm',
+        type: NotificationType.info,
+        isRead: false,
+        createdAt: now.subtract(const Duration(hours: 3)),
       );
       expect(hoursAgo.timeAgo, '3h ago');
 
       final daysAgo = NotificationItem(
-        id: '4', title: 't', message: 'm', type: NotificationType.info,
-        isRead: false, createdAt: now.subtract(const Duration(days: 2)),
+        id: '4',
+        title: 't',
+        message: 'm',
+        type: NotificationType.info,
+        isRead: false,
+        createdAt: now.subtract(const Duration(days: 2)),
       );
       expect(daysAgo.timeAgo, '2d ago');
     });
@@ -240,6 +272,13 @@ void main() {
       final ticket = await ds.getStreamTicket(accessToken: 'test-token');
       expect(ticket, 'test-ticket-123');
     });
+
+    test('fetchUnreadCount returns the server total', () async {
+      final client = _createMockClient(unreadCount: 73);
+      final ds = FastApiNotificationRemoteDataSource(client: client);
+
+      expect(await ds.fetchUnreadCount(accessToken: 'test-token'), 73);
+    });
   });
 
   // ─── Controller Tests ────────────────────────────────────────────────────
@@ -264,6 +303,17 @@ void main() {
       expect(controller.hasUnread, true);
       controller.dispose();
     });
+
+    test(
+      'unreadCount uses the server total instead of only the first page',
+      () async {
+        final controller = _createController(unreadCount: 73);
+        await controller.refresh();
+
+        expect(controller.unreadCount, 73);
+        controller.dispose();
+      },
+    );
 
     test('markRead optimistically updates local state', () async {
       final controller = _createController();
@@ -300,11 +350,27 @@ void main() {
       controller.dispose();
     });
 
+    test('failed markRead restores item and exposes the error', () async {
+      final client = _createMockClient(
+        pathStatusOverrides: {
+          '/11111111-1111-1111-1111-111111111111/read': 500,
+        },
+      );
+      final controller = _createController(client: client);
+      await controller.refresh();
+
+      await controller.markRead('11111111-1111-1111-1111-111111111111');
+
+      expect(controller.notifications.first.isRead, false);
+      expect(controller.unreadCount, 2);
+      expect(controller.error, contains('HTTP 500'));
+      controller.dispose();
+    });
+
     test('startPolling/stopPolling lifecycle works', () async {
       final controller = _createController();
 
-      controller.startPolling(
-          interval: const Duration(milliseconds: 100));
+      controller.startPolling(interval: const Duration(milliseconds: 100));
 
       // Wait for initial fetch
       await Future.delayed(const Duration(milliseconds: 200));
@@ -324,9 +390,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -346,15 +410,18 @@ void main() {
     });
 
     testWidgets('shows empty state when no notifications', (tester) async {
-      final client = _createMockClient(body: jsonEncode({'data': []}));
+      final client = _createMockClient(
+        body: jsonEncode({'data': []}),
+        unreadCount: 0,
+      );
       final controller = _createController(client: client);
       await controller.refresh();
+      expect(controller.unreadCount, 0);
+      expect(controller.error, isNull);
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -370,9 +437,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -388,9 +453,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -418,9 +481,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();
@@ -436,6 +497,41 @@ void main() {
       expect(find.text('All caught up'), findsOneWidget);
       // Mark all read button should disappear
       expect(find.text('Mark all read'), findsNothing);
+
+      controller.dispose();
+    });
+
+    testWidgets('keeps notification list visible with retry on refresh error', (
+      tester,
+    ) async {
+      var failList = false;
+      final client = http_testing.MockClient((request) async {
+        if (request.url.path.endsWith('/notifications/unread-count')) {
+          return http.Response('{"data":{"unread_count":2}}', 200);
+        }
+        if (request.url.path.endsWith('/notifications')) {
+          return http.Response(
+            failList ? '{"message":"error"}' : _mockNotificationsResponse,
+            failList ? 500 : 200,
+          );
+        }
+        return http.Response('{"message":"ok"}', 200);
+      });
+      final controller = _createController(client: client);
+      await controller.refresh();
+      failList = true;
+      await controller.refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: NotificationScreen(controller: controller)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('New Farmer Registration'), findsOneWidget);
+      expect(find.textContaining('HTTP 500'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
 
       controller.dispose();
     });
@@ -476,9 +572,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: NotificationScreen(controller: controller),
-          ),
+          home: Scaffold(body: NotificationScreen(controller: controller)),
         ),
       );
       await tester.pumpAndSettle();

@@ -38,7 +38,7 @@ class _MockManagerRemoteDataSource implements ManagerRemoteDataSource {
 
   @override
   Future<({List<ManagerItem> items, ManagerPagination pagination})>
-      getManagers({
+  getManagers({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -68,8 +68,7 @@ class _MockManagerRemoteDataSource implements ManagerRemoteDataSource {
     if (search != null && search.isNotEmpty) {
       final q = search.toLowerCase();
       filtered = filtered
-          .where(
-              (m) => m.name.toLowerCase().contains(q) || m.phone.contains(q))
+          .where((m) => m.name.toLowerCase().contains(q) || m.phone.contains(q))
           .toList();
     }
 
@@ -290,7 +289,7 @@ void main() {
                 'assigned_region': null,
                 'department': null,
                 'created_at': '2026-01-01T00:00:00Z',
-              }
+              },
             ],
             'pagination': {
               'page': 1,
@@ -319,8 +318,7 @@ void main() {
       expect(result.pagination.totalRecords, 1);
     });
 
-    test('createManager sends POST with role manager and parses 201',
-        () async {
+    test('createManager sends POST with role manager and parses 201', () async {
       final mockClient = MockClient((request) async {
         expect(request.method, 'POST');
         expect(request.url.path, '/api/v1/managers');
@@ -409,42 +407,22 @@ void main() {
       expect(updated.status, 'suspended');
     });
 
-    test('resetManagerPassword sends new_password and returns message',
-        () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/managers/m-1/reset-password');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['new_password'], 'NewPass123');
-
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'message': 'Password reset successfully.',
-          }),
-          200,
-        );
-      });
-
-      final ds = FastApiManagerRemoteDataSource(
-        baseUrl: 'https://test-api.agriflow.com',
-        client: mockClient,
-      );
-
-      final message = await ds.resetManagerPassword(
-        accessToken: 'token',
-        managerId: 'm-1',
-        newPassword: 'NewPass123',
-      );
-
-      expect(message, 'Password reset successfully.');
-    });
-
-    test('HTTP error statuses throw typed ManagersException subclasses',
-        () async {
-      for (final code in [401, 403, 404, 422, 500]) {
+    test(
+      'resetManagerPassword sends new_password and returns message',
+      () async {
         final mockClient = MockClient((request) async {
-          return http.Response(jsonEncode({'detail': 'Error $code'}), code);
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/managers/m-1/reset-password');
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['new_password'], 'NewPass123');
+
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Password reset successfully.',
+            }),
+            200,
+          );
         });
 
         final ds = FastApiManagerRemoteDataSource(
@@ -452,18 +430,44 @@ void main() {
           client: mockClient,
         );
 
-        expect(
-          () => ds.getManagers(accessToken: 'token'),
-          throwsA(predicate((e) {
-            if (code == 401) return e is ManagersUnauthorizedException;
-            if (code == 403) return e is ManagersForbiddenException;
-            if (code == 404) return e is ManagersNotFoundException;
-            if (code == 422) return e is ManagersValidationException;
-            return e is ManagersServerException;
-          })),
+        final message = await ds.resetManagerPassword(
+          accessToken: 'token',
+          managerId: 'm-1',
+          newPassword: 'NewPass123',
         );
-      }
-    });
+
+        expect(message, 'Password reset successfully.');
+      },
+    );
+
+    test(
+      'HTTP error statuses throw typed ManagersException subclasses',
+      () async {
+        for (final code in [401, 403, 404, 422, 500]) {
+          final mockClient = MockClient((request) async {
+            return http.Response(jsonEncode({'detail': 'Error $code'}), code);
+          });
+
+          final ds = FastApiManagerRemoteDataSource(
+            baseUrl: 'https://test-api.agriflow.com',
+            client: mockClient,
+          );
+
+          expect(
+            () => ds.getManagers(accessToken: 'token'),
+            throwsA(
+              predicate((e) {
+                if (code == 401) return e is ManagersUnauthorizedException;
+                if (code == 403) return e is ManagersForbiddenException;
+                if (code == 404) return e is ManagersNotFoundException;
+                if (code == 422) return e is ManagersValidationException;
+                return e is ManagersServerException;
+              }),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('ManagerController State Tests', () {
@@ -569,11 +573,11 @@ void main() {
       expect(controller.errorMessage, isNull);
     });
 
-    test('createManager failure returns false and sets errorMessage',
-        () async {
+    test('createManager failure returns false and sets errorMessage', () async {
       await controller.loadManagers();
-      mockDs.errorToThrow =
-          const ManagersServerException(message: 'Create failed');
+      mockDs.errorToThrow = const ManagersServerException(
+        message: 'Create failed',
+      );
 
       final ok = await controller.createManager(
         name: 'Doomed',
@@ -602,22 +606,25 @@ void main() {
       expect(controller.suspendedCount, 2);
     });
 
-    test('setManagerStatus failure keeps old state and sets errorMessage',
-        () async {
-      await controller.loadManagers();
-      mockDs.errorToThrow =
-          const ManagersForbiddenException(message: 'Not allowed');
+    test(
+      'setManagerStatus failure keeps old state and sets errorMessage',
+      () async {
+        await controller.loadManagers();
+        mockDs.errorToThrow = const ManagersForbiddenException(
+          message: 'Not allowed',
+        );
 
-      final ok = await controller.setManagerStatus(
-        managerId: 'm-1',
-        status: 'suspended',
-      );
+        final ok = await controller.setManagerStatus(
+          managerId: 'm-1',
+          status: 'suspended',
+        );
 
-      expect(ok, isFalse);
-      expect(controller.errorMessage, 'Not allowed');
-      final m1 = controller.managers.firstWhere((m) => m.id == 'm-1');
-      expect(m1.status, 'active');
-    });
+        expect(ok, isFalse);
+        expect(controller.errorMessage, 'Not allowed');
+        final m1 = controller.managers.firstWhere((m) => m.id == 'm-1');
+        expect(m1.status, 'active');
+      },
+    );
 
     test('resetManagerPassword returns backend message on success', () async {
       mockDs.resetMessageToReturn = 'Password reset successfully.';
@@ -633,22 +640,27 @@ void main() {
       expect(controller.isSubmitting, isFalse);
     });
 
-    test('resetManagerPassword failure returns null and sets errorMessage',
-        () async {
-      mockDs.errorToThrow = const ManagersServerException(message: 'Reset failed');
+    test(
+      'resetManagerPassword failure returns null and sets errorMessage',
+      () async {
+        mockDs.errorToThrow = const ManagersServerException(
+          message: 'Reset failed',
+        );
 
-      final message = await controller.resetManagerPassword(
-        managerId: 'm-1',
-        newPassword: 'NewPass123',
-      );
+        final message = await controller.resetManagerPassword(
+          managerId: 'm-1',
+          newPassword: 'NewPass123',
+        );
 
-      expect(message, isNull);
-      expect(controller.errorMessage, 'Reset failed');
-    });
+        expect(message, isNull);
+        expect(controller.errorMessage, 'Reset failed');
+      },
+    );
 
     test('loadManagers handles error correctly', () async {
-      mockDs.errorToThrow =
-          const ManagersServerException(message: 'Server error 500');
+      mockDs.errorToThrow = const ManagersServerException(
+        message: 'Server error 500',
+      );
 
       await controller.loadManagers();
 
@@ -679,16 +691,15 @@ void main() {
       );
     });
 
-    testWidgets('ManagerScreen renders cards, counters and filter chips',
-        (tester) async {
+    testWidgets('ManagerScreen renders cards, counters and filter chips', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -703,8 +714,9 @@ void main() {
       expect(find.text('Sunita Devi'), findsOneWidget);
     });
 
-    testWidgets('ManagerScreen shows empty state when no managers',
-        (tester) async {
+    testWidgets('ManagerScreen shows empty state when no managers', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -712,9 +724,7 @@ void main() {
       mockDs.managersToReturn = [];
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -728,9 +738,7 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
       expect(find.byType(ManagerCard), findsNWidgets(2));
@@ -743,16 +751,15 @@ void main() {
       expect(find.text('Sunita Devi'), findsOneWidget);
     });
 
-    testWidgets('Suspending a manager asks for confirmation and updates',
-        (tester) async {
+    testWidgets('Suspending a manager asks for confirmation and updates', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -760,7 +767,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Suspend manager'), findsOneWidget);
-      expect(find.byKey(const Key('manager_status_confirm_btn')), findsOneWidget);
+      expect(
+        find.byKey(const Key('manager_status_confirm_btn')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const Key('manager_status_cancel_btn')));
       await tester.pumpAndSettle();
@@ -772,20 +782,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(mockDs.statusCallCount, 1);
-      expect(controller.managers.firstWhere((m) => m.id == 'm-1').status,
-          'suspended');
+      expect(
+        controller.managers.firstWhere((m) => m.id == 'm-1').status,
+        'suspended',
+      );
       expect(find.text('Anil Kumar suspended.'), findsOneWidget);
     });
 
-    testWidgets('Reset password sheet validates then succeeds',
-        (tester) async {
+    testWidgets('Reset password sheet validates then succeeds', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -811,10 +820,10 @@ void main() {
         'different',
       );
       await tester.ensureVisible(
-          find.byKey(const Key('reset_password_submit_btn')));
+        find.byKey(const Key('reset_password_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('reset_password_submit_btn')));
+      await tester.tap(find.byKey(const Key('reset_password_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(
@@ -834,10 +843,10 @@ void main() {
         'NewPass123',
       );
       await tester.ensureVisible(
-          find.byKey(const Key('reset_password_submit_btn')));
+        find.byKey(const Key('reset_password_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('reset_password_submit_btn')));
+      await tester.tap(find.byKey(const Key('reset_password_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(mockDs.resetCallCount, 1);
@@ -845,15 +854,12 @@ void main() {
       expect(find.text('Password reset successfully.'), findsOneWidget);
     });
 
-    testWidgets('Create manager sheet validates and creates',
-        (tester) async {
+    testWidgets('Create manager sheet validates and creates', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -864,16 +870,13 @@ void main() {
 
       // Empty submit shows all three validation messages
       await tester.ensureVisible(
-          find.byKey(const Key('create_manager_submit_btn')));
+        find.byKey(const Key('create_manager_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('create_manager_submit_btn')));
+      await tester.tap(find.byKey(const Key('create_manager_submit_btn')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Please enter manager full name'),
-        findsOneWidget,
-      );
+      expect(find.text('Please enter manager full name'), findsOneWidget);
       expect(find.text('Please enter mobile number'), findsOneWidget);
       expect(
         find.text('Password must be at least 8 characters'),
@@ -895,10 +898,10 @@ void main() {
         'Password123',
       );
       await tester.ensureVisible(
-          find.byKey(const Key('create_manager_submit_btn')));
+        find.byKey(const Key('create_manager_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('create_manager_submit_btn')));
+      await tester.tap(find.byKey(const Key('create_manager_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(mockDs.createCallCount, 1);
@@ -910,15 +913,14 @@ void main() {
       expect(controller.managers.first.name, 'Fresh Manager');
     });
 
-    testWidgets('Create manager sheet surfaces backend failure inline',
-        (tester) async {
+    testWidgets('Create manager sheet surfaces backend failure inline', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ManagerScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ManagerScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -943,10 +945,10 @@ void main() {
       );
 
       await tester.ensureVisible(
-          find.byKey(const Key('create_manager_submit_btn')));
+        find.byKey(const Key('create_manager_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('create_manager_submit_btn')));
+      await tester.tap(find.byKey(const Key('create_manager_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('create_manager_error')), findsOneWidget);
@@ -962,22 +964,23 @@ void main() {
       expect(find.byKey(const Key('create_manager_sheet')), findsOneWidget);
     });
 
-    testWidgets('Sheet widgets render standalone for wiring sanity',
-        (tester) async {
+    testWidgets('Sheet widgets render standalone for wiring sanity', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _buildTestApp(
           mediaSize: const Size(800, 1000),
           Scaffold(
             body: CreateManagerSheet(
-              onSubmit: ({
-                required String name,
-                required String phone,
-                required String password,
-                String? email,
-                String? assignedRegion,
-                String? department,
-              }) async =>
-                  false,
+              onSubmit:
+                  ({
+                    required String name,
+                    required String phone,
+                    required String password,
+                    String? email,
+                    String? assignedRegion,
+                    String? department,
+                  }) async => false,
               errorMessage: () => 'Boom',
             ),
           ),
@@ -1002,18 +1005,19 @@ void main() {
       );
 
       await tester.ensureVisible(
-          find.byKey(const Key('create_manager_submit_btn')));
+        find.byKey(const Key('create_manager_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('create_manager_submit_btn')));
+      await tester.tap(find.byKey(const Key('create_manager_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('create_manager_error')), findsOneWidget);
       expect(find.text('Boom'), findsOneWidget);
     });
 
-    testWidgets('ResetPasswordSheet surfaces backend failure inline',
-        (tester) async {
+    testWidgets('ResetPasswordSheet surfaces backend failure inline', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _buildTestApp(
           mediaSize: const Size(800, 1000),
@@ -1039,10 +1043,10 @@ void main() {
         'Password123',
       );
       await tester.ensureVisible(
-          find.byKey(const Key('reset_password_submit_btn')));
+        find.byKey(const Key('reset_password_submit_btn')),
+      );
       await tester.pumpAndSettle();
-      await tester
-          .tap(find.byKey(const Key('reset_password_submit_btn')));
+      await tester.tap(find.byKey(const Key('reset_password_submit_btn')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('reset_password_error')), findsOneWidget);

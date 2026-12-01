@@ -26,8 +26,8 @@ class FastApiReportRemoteDataSource implements ReportRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$baseUrl$apiPrefix$path').replace(queryParameters: query);
@@ -105,7 +105,10 @@ class FastApiReportRemoteDataSource implements ReportRemoteDataSource {
       try {
         final authClient = apiClient;
         if (authClient != null) {
-          response = await authClient.get(uri, timeout: const Duration(seconds: 25));
+          response = await authClient.get(
+            uri,
+            timeout: const Duration(seconds: 25),
+          );
         } else {
           response = await client
               .get(uri, headers: _headers(accessToken))

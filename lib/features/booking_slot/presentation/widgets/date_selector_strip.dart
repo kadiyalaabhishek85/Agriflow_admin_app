@@ -13,7 +13,15 @@ class DateSelectorStrip extends StatelessWidget {
     required this.onDateSelected,
   });
 
-  static const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const List<String> _weekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
@@ -25,7 +33,8 @@ class DateSelectorStrip extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
 
     final days = List.generate(7, (i) => today.add(Duration(days: i)));
-    final isCustomDate = selectedDate != null &&
+    final isCustomDate =
+        selectedDate != null &&
         !days.any((date) => _isSameDay(date, selectedDate!));
 
     return SingleChildScrollView(
@@ -51,7 +60,8 @@ class DateSelectorStrip extends StatelessWidget {
                 final firstDate = DateTime(2020);
                 final lastDate = today.add(const Duration(days: 365));
                 final currentDate = selectedDate;
-                final initialDate = currentDate == null ||
+                final initialDate =
+                    currentDate == null ||
                         currentDate.isBefore(firstDate) ||
                         currentDate.isAfter(lastDate)
                     ? today
@@ -77,7 +87,8 @@ class DateSelectorStrip extends StatelessWidget {
           ),
           ...days.map((date) {
             final isToday = _isSameDay(date, today);
-            final isSelected = selectedDate != null && _isSameDay(date, selectedDate!);
+            final isSelected =
+                selectedDate != null && _isSameDay(date, selectedDate!);
             final weekdayName = isToday ? 'Today' : _weekdays[date.weekday - 1];
             final dayNumber = date.day.toString();
 
@@ -107,46 +118,46 @@ class DateSelectorStrip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppColors.radiusMd),
-          child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.canopy : AppColors.surface,
-              borderRadius: BorderRadius.circular(AppColors.radiusMd),
-              border: Border.all(
-                color: isSelected ? AppColors.canopy : AppColors.line,
-              ),
-              boxShadow: isSelected ? AppColors.shadowSm : null,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.canopy : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppColors.radiusMd),
+            border: Border.all(
+              color: isSelected ? AppColors.canopy : AppColors.line,
             ),
-            // Guarantees a >=48dp tall touch target (48 = 32 content + 16
-            // vertical padding) per ISSUE-P3-03 without changing the
-            // horizontal footprint of the chip.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    topLabel,
-                    style: AppTypography.caption(
-                      color: isSelected
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : AppColors.textMuted,
-                    ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+            boxShadow: isSelected ? AppColors.shadowSm : null,
+          ),
+          // Guarantees a >=48dp tall touch target (48 = 32 content + 16
+          // vertical padding) per ISSUE-P3-03 without changing the
+          // horizontal footprint of the chip.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  topLabel,
+                  style: AppTypography.caption(
+                    color: isSelected
+                        ? Colors.white.withValues(alpha: 0.85)
+                        : AppColors.textMuted,
+                  ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  mainLabel,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : AppColors.text,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    mainLabel,
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : AppColors.text,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
+        ),
       ),
     );
   }

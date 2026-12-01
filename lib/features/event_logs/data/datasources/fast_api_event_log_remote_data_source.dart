@@ -27,8 +27,8 @@ class FastApiEventLogRemoteDataSource implements EventLogRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$baseUrl$apiPrefix$path').replace(queryParameters: query);
@@ -94,10 +94,8 @@ class FastApiEventLogRemoteDataSource implements EventLogRemoteDataSource {
   }
 
   @override
-  Future<({
-    List<AuditLogItem> items,
-    AuditLogPagination pagination,
-  })> getAuditLogs({
+  Future<({List<AuditLogItem> items, AuditLogPagination pagination})>
+  getAuditLogs({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -114,14 +112,18 @@ class FastApiEventLogRemoteDataSource implements EventLogRemoteDataSource {
         'order': order ?? 'desc',
       };
       if (search != null && search.isNotEmpty) query['search'] = search;
-      if (role != null && role.isNotEmpty && role != 'all') query['role'] = role;
+      if (role != null && role.isNotEmpty && role != 'all')
+        query['role'] = role;
 
       final uri = _uri('/admin/audit-logs', query);
       final http.Response response;
       try {
         final authClient = apiClient;
         if (authClient != null) {
-          response = await authClient.get(uri, timeout: const Duration(seconds: 25));
+          response = await authClient.get(
+            uri,
+            timeout: const Duration(seconds: 25),
+          );
         } else {
           response = await client
               .get(uri, headers: _headers(accessToken))

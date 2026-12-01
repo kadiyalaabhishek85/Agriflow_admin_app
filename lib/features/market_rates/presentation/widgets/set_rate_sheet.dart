@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../controllers/market_rates_controller.dart';
+import '../../domain/entities/market_rate_item.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for "Set New Rate" (bulk grade create).
@@ -12,8 +13,15 @@ import '../../../../core/widgets/sheet_drag_handle.dart';
 /// no bulk endpoint in the verified contract.
 class SetRateSheet extends StatefulWidget {
   final MarketRatesController controller;
+  final String? initialCropType;
+  final List<MarketRateItem> initialRates;
 
-  const SetRateSheet({super.key, required this.controller});
+  const SetRateSheet({
+    super.key,
+    required this.controller,
+    this.initialCropType,
+    this.initialRates = const [],
+  });
 
   /// Crop options mirror the React reference `CROP_TYPES`.
   static const List<String> cropTypes = [
@@ -28,12 +36,18 @@ class SetRateSheet extends StatefulWidget {
   static Future<SetRatesResult?> show(
     BuildContext context, {
     required MarketRatesController controller,
+    String? initialCropType,
+    List<MarketRateItem> initialRates = const [],
   }) {
     return showModalBottomSheet<SetRatesResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => SetRateSheet(controller: controller),
+      builder: (ctx) => SetRateSheet(
+        controller: controller,
+        initialCropType: initialCropType,
+        initialRates: initialRates,
+      ),
     );
   }
 
@@ -51,11 +65,34 @@ class _SetRateSheetState extends State<SetRateSheet> {
   String? _validationError;
   bool _submitting = false;
 
+  bool get _isEditing => widget.initialCropType != null;
+
+  List<String> get _cropOptions {
+    final options = [...SetRateSheet.cropTypes];
+    final initialCrop = widget.initialCropType;
+    if (initialCrop != null && !options.contains(initialCrop)) {
+      options.add(initialCrop);
+    }
+    return options;
+  }
+
   static const Map<String, Color> _gradeChipColors = {
     'A': AppColors.canopy,
     'B': AppColors.warn,
     'C': AppColors.textMuted,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _crop = widget.initialCropType;
+    for (final rate in widget.initialRates) {
+      final controller = _priceControllers[rate.grade];
+      if (controller != null && controller.text.isEmpty) {
+        controller.text = rate.pricePerKg.toString();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -157,7 +194,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Set New Rate',
+                        _isEditing ? 'Edit Market Rates' : 'Set New Rate',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
@@ -167,7 +204,9 @@ class _SetRateSheetState extends State<SetRateSheet> {
                         ),
                       ),
                       Text(
-                        'Set mandi price per crop and grade',
+                        _isEditing
+                            ? 'Saving creates a new rate effective today; history is retained.'
+                            : 'Set mandi price per crop and grade',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
@@ -219,7 +258,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
                       color: AppColors.textFaint,
                     ),
                   ),
-                  items: SetRateSheet.cropTypes
+                  items: _cropOptions
                       .map(
                         (crop) => DropdownMenuItem(
                           value: crop,
@@ -278,6 +317,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
             ],
             Text(
               'Saved as price per kg (price_per_kg) with today\u2019s effective date. '
+              '${_isEditing ? 'Existing history is retained. ' : ''}'
               'Only filled grades are submitted.',
               style: GoogleFonts.manrope(
                 fontSize: 10.5,
@@ -306,7 +346,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
                       ),
                     )
                   : Text(
-                      'Save Rates',
+                      _isEditing ? 'Update Rates' : 'Save Rates',
                       style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,

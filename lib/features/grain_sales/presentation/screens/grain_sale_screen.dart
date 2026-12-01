@@ -63,7 +63,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       widget.controller.loadMoreSales();
     }
   }
@@ -130,10 +131,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
           wastageKg: saleItem.wastageKg,
           isSubmitting: widget.controller.isSubmitting,
           errorMessage: () => widget.controller.errorMessage,
-          onSubmit: ({
-            required goodMaterialKg,
-            required wastageKg,
-          }) {
+          onSubmit: ({required goodMaterialKg, required wastageKg}) {
             return widget.controller.updateGrainYield(
               saleId: saleItem.id,
               goodMaterialKg: goodMaterialKg,
@@ -162,32 +160,33 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
       farmers: widget.controller.farmers,
       isSubmitting: widget.controller.isSubmitting,
       errorMessage: () => widget.controller.errorMessage,
-      onSubmit: ({
-        required farmerId,
-        required grainType,
-        required grade,
-        required rawMaterialKg,
-        required goodMaterialKg,
-        required wastageKg,
-      }) async {
-        final ok = await widget.controller.procureCrop(
-          farmerId: farmerId,
-          grainType: grainType,
-          grade: grade,
-          rawMaterialKg: rawMaterialKg,
-          goodMaterialKg: goodMaterialKg,
-          wastageKg: wastageKg,
-        );
-        if (ok && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: AppColors.canopyDeep,
-              content: Text('Crop procurement logged successfully!'),
-            ),
-          );
-        }
-        return ok;
-      },
+      onSubmit:
+          ({
+            required farmerId,
+            required grainType,
+            required grade,
+            required rawMaterialKg,
+            required goodMaterialKg,
+            required wastageKg,
+          }) async {
+            final ok = await widget.controller.procureCrop(
+              farmerId: farmerId,
+              grainType: grainType,
+              grade: grade,
+              rawMaterialKg: rawMaterialKg,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+            );
+            if (ok && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  backgroundColor: AppColors.canopyDeep,
+                  content: Text('Crop procurement logged successfully!'),
+                ),
+              );
+            }
+            return ok;
+          },
     );
   }
 
@@ -211,12 +210,13 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
         ),
         child: Text(
           label,
-          style: AppTypography.caption(
-            color: isActive ? Colors.white : AppColors.textMuted,
-          ).copyWith(
-            fontSize: 11.5,
-            fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-          ),
+          style:
+              AppTypography.caption(
+                color: isActive ? Colors.white : AppColors.textMuted,
+              ).copyWith(
+                fontSize: 11.5,
+                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+              ),
         ),
       ),
     );
@@ -235,10 +235,14 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header Row matching HTML specification
+                // Header stays stacked on narrow screens so the title and
+                // procurement action remain easy to scan.
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -246,11 +250,17 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                         children: [
                           IconButton(
                             onPressed: widget.onBack,
-                            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: AppColors.text,
+                            ),
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,39 +268,58 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                                 if (!widget.isManagerRole) ...[
                                   Text(
                                     'PROCUREMENT DESK',
-                                    style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                                    style: AppTypography.eyebrow(
+                                      color: AppColors.canopyDeep,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                 ],
                                 Text(
-                                  widget.isManagerRole ? 'Crop Procurement' : 'Grain Sales',
-                                  style: AppTypography.titleLarge(color: AppColors.text),
+                                  widget.isManagerRole
+                                      ? 'Crop Procurement'
+                                      : 'Grain Sales',
+                                  style: AppTypography.titleLarge(
+                                    color: AppColors.text,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 if (widget.isManagerRole) ...[
                                   const SizedBox(height: 2),
                                   Text(
                                     'Log and manage crops received from farmers',
-                                    style: AppTypography.bodySmall(color: AppColors.textMuted),
+                                    style: AppTypography.bodySmall(
+                                      color: AppColors.textMuted,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                          ElevatedButton.icon(
-                            onPressed: () => _openLogCropSheet(context),
-                            icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('Log Crop'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.canopyDeep,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              elevation: 0,
-                            ),
-                          ),
                         ],
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _openLogCropSheet(context),
+                          icon: const Icon(Icons.add_rounded, size: 16),
+                          label: const Text('Log Crop'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.canopyDeep,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 12),
 
@@ -305,10 +334,17 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                         },
                         decoration: InputDecoration(
                           hintText: 'Search farmer or grain type...',
-                          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.textMuted,
+                            size: 20,
+                          ),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded, size: 18),
+                                  icon: const Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
+                                  ),
                                   onPressed: () {
                                     _searchDebounce?.cancel();
                                     _searchController.clear();
@@ -319,13 +355,20 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                               : null,
                           filled: true,
                           fillColor: AppColors.surfaceAlt,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                            borderRadius: BorderRadius.circular(
+                              AppColors.radiusMd,
+                            ),
                             borderSide: const BorderSide(color: AppColors.line),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                            borderRadius: BorderRadius.circular(
+                              AppColors.radiusMd,
+                            ),
                             borderSide: const BorderSide(color: AppColors.line),
                           ),
                         ),
@@ -368,7 +411,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                         return const DashboardLoadingView();
                       }
 
-                      if (controller.errorMessage != null && controller.sales.isEmpty) {
+                      if (controller.errorMessage != null &&
+                          controller.sales.isEmpty) {
                         return DashboardErrorView(
                           message: controller.errorMessage!,
                           onRetry: () => controller.loadSales(),
@@ -378,7 +422,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                       if (controller.sales.isEmpty) {
                         return DashboardEmptyView(
                           title: 'No Grain Sales Found',
-                          message: 'No procurement records match the current filter or search.',
+                          message:
+                              'No procurement records match the current filter or search.',
                           onRefresh: () => controller.refreshSales(),
                         );
                       }
@@ -389,14 +434,19 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                         child: ListView.separated(
                           controller: _scrollController,
                           padding: const EdgeInsets.all(16),
-                          itemCount: controller.sales.length + (controller.isLoadingMore ? 1 : 0),
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemCount:
+                              controller.sales.length +
+                              (controller.isLoadingMore ? 1 : 0),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             if (index >= controller.sales.length) {
                               return const Center(
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(vertical: 16),
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 ),
                               );
                             }

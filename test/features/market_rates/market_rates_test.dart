@@ -176,7 +176,9 @@ Future<void> openSheetHarness(
 }
 
 Future<void> selectCrop(WidgetTester tester, String crop) async {
-  await tester.ensureVisible(find.byKey(const ValueKey('set-rate-crop-dropdown')));
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('set-rate-crop-dropdown')),
+  );
   await tester.tap(find.byKey(const ValueKey('set-rate-crop-dropdown')));
   await tester.pumpAndSettle();
   await tester.tap(find.text(crop).last);
@@ -211,41 +213,50 @@ void main() {
       expect(item.effectiveDateTime, isNull);
     });
 
-    test('MarketRateItem throws MarketRatesException on invalid price (no fabrication)', () {
-      expect(
-        () => MarketRateItem.fromJson(rateJson(pricePerKg: 'not-a-price')),
-        throwsA(isA<MarketRatesException>()),
-      );
-      expect(
-        () => MarketRateItem.fromJson(rateJson(pricePerKg: null)),
-        throwsA(isA<MarketRatesException>()),
-      );
-    });
+    test(
+      'MarketRateItem throws MarketRatesException on invalid price (no fabrication)',
+      () {
+        expect(
+          () => MarketRateItem.fromJson(rateJson(pricePerKg: 'not-a-price')),
+          throwsA(isA<MarketRatesException>()),
+        );
+        expect(
+          () => MarketRateItem.fromJson(rateJson(pricePerKg: null)),
+          throwsA(isA<MarketRatesException>()),
+        );
+      },
+    );
 
-    test('MarketRateItem throws MarketRatesException on missing/empty grade (no fabrication)', () {
-      expect(
-        () => MarketRateItem.fromJson(rateJson(grade: null)),
-        throwsA(isA<MarketRatesException>()),
-      );
-      expect(
-        () => MarketRateItem.fromJson(rateJson(grade: '  ')),
-        throwsA(isA<MarketRatesException>()),
-      );
-    });
+    test(
+      'MarketRateItem throws MarketRatesException on missing/empty grade (no fabrication)',
+      () {
+        expect(
+          () => MarketRateItem.fromJson(rateJson(grade: null)),
+          throwsA(isA<MarketRatesException>()),
+        );
+        expect(
+          () => MarketRateItem.fromJson(rateJson(grade: '  ')),
+          throwsA(isA<MarketRatesException>()),
+        );
+      },
+    );
 
-    test('Quintal conversion and en_IN currency labels are presentation-only', () {
-      expect(sampleRiceA.displayPricePerKgLabel, '₹21.50');
-      expect(sampleRiceA.displayPricePerQtlLabel, '₹2,150');
+    test(
+      'Quintal conversion and en_IN currency labels are presentation-only',
+      () {
+        expect(sampleRiceA.displayPricePerKgLabel, '₹21.50');
+        expect(sampleRiceA.displayPricePerQtlLabel, '₹2,150');
 
-      final artifact = MarketRateItem(
-        id: 'x',
-        cropType: 'Wheat',
-        grade: 'A',
-        pricePerKg: 22.55,
-      );
-      expect(artifact.displayPricePerQtlLabel, '₹2,255');
-      expect(artifact.pricePerKg, 22.55);
-    });
+        final artifact = MarketRateItem(
+          id: 'x',
+          cropType: 'Wheat',
+          grade: 'A',
+          pricePerKg: 22.55,
+        );
+        expect(artifact.displayPricePerQtlLabel, '₹2,255');
+        expect(artifact.pricePerKg, 22.55);
+      },
+    );
 
     test('MarketRateItem equality and toString use contract fields', () {
       final clone = MarketRateItem.fromJson(rateJson());
@@ -262,19 +273,26 @@ void main() {
       expect(item.effectiveDateTime, isNull);
     });
 
-    test('groupRates groups by crop, sorts crops alphabetically and grades A,B,C', () {
-      final groups = MarketRateGroup.groupRates([
-        sampleWheatA,
-        sampleRiceB,
-        sampleMaizeC,
-        sampleRiceA,
-      ]);
+    test(
+      'groupRates groups by crop, sorts crops alphabetically and grades A,B,C',
+      () {
+        final groups = MarketRateGroup.groupRates([
+          sampleWheatA,
+          sampleRiceB,
+          sampleMaizeC,
+          sampleRiceA,
+        ]);
 
-      expect(groups.map((g) => g.cropType).toList(), ['Maize', 'Rice', 'Wheat']);
-      expect(groups[1].rates.map((r) => r.grade).toList(), ['A', 'B']);
-    });
+        expect(groups.map((g) => g.cropType).toList(), [
+          'Maize',
+          'Rice',
+          'Wheat',
+        ]);
+        expect(groups[1].rates.map((r) => r.grade).toList(), ['A', 'B']);
+      },
+    );
 
-    test('groupRates keeps duplicate grades with latest effective date first', () {
+    test('groupRates keeps only the latest effective rate for each grade', () {
       final older = MarketRateItem(
         id: 'old',
         cropType: 'Rice',
@@ -291,20 +309,25 @@ void main() {
       );
 
       final groups = MarketRateGroup.groupRates([older, newer]);
-      expect(groups.single.rates.first.id, 'new');
-      expect(groups.single.rates.last.id, 'old');
+      expect(groups.single.rates, [newer]);
     });
 
-    test('groupRates search is case-insensitive; empty query restores all groups', () {
-      final all = MarketRateGroup.groupRates(sampleRates);
-      expect(all.length, 3);
+    test(
+      'groupRates search is case-insensitive; empty query restores all groups',
+      () {
+        final all = MarketRateGroup.groupRates(sampleRates);
+        expect(all.length, 3);
 
-      final filtered = MarketRateGroup.groupRates(sampleRates, query: '  WHE');
-      expect(filtered.map((g) => g.cropType).toList(), ['Wheat']);
+        final filtered = MarketRateGroup.groupRates(
+          sampleRates,
+          query: '  WHE',
+        );
+        expect(filtered.map((g) => g.cropType).toList(), ['Wheat']);
 
-      final cleared = MarketRateGroup.groupRates(sampleRates, query: '');
-      expect(cleared.length, 3);
-    });
+        final cleared = MarketRateGroup.groupRates(sampleRates, query: '');
+        expect(cleared.length, 3);
+      },
+    );
 
     test('MarketRatesException hierarchy maps status codes correctly', () {
       expect(const MarketRatesUnauthorizedException().statusCode, 401);
@@ -316,129 +339,159 @@ void main() {
       );
       expect(const MarketRatesServerException().statusCode, 500);
       expect(
-        const MarketRatesException(message: 'offline', isNetworkError: true)
-            .isNetworkError,
+        const MarketRatesException(
+          message: 'offline',
+          isNetworkError: true,
+        ).isNetworkError,
         isTrue,
       );
     });
   });
 
   group('Milestone 5 Step 9 — FastAPI Remote Data Source Tests', () {
-    test('getRates performs authenticated GET /market-rates and parses rows', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'GET');
-        expect(request.url.path, '/api/v1/market-rates');
-        expect(request.headers['Authorization'], 'Bearer test_token');
+    test(
+      'getRates performs authenticated GET /market-rates and parses rows',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/v1/market-rates');
+          expect(request.headers['Authorization'], 'Bearer test_token');
 
-        return http.Response(
-          jsonEncode({
-            'data': [
-              rateJson(),
-              rateJson(
-                id: 'mr-3',
-                cropType: 'Wheat',
-                grade: 'A',
-                pricePerKg: 24.0,
-              ),
-            ],
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-      final rows = await ds.getRates(accessToken: 'test_token');
-
-      expect(rows.length, 2);
-      expect(rows.first.cropType, 'Rice');
-      expect(rows.last.cropType, 'Wheat');
-    });
-
-    test('getRates falls back to public endpoint when authenticated GET fails', () async {
-      var requestCount = 0;
-      final mockClient = MockClient((request) async {
-        requestCount++;
-        if (request.url.path == '/api/v1/market-rates') {
-          expect(request.headers['Authorization'], 'Bearer expired_token');
-          return http.Response(jsonEncode({'detail': 'Token expired'}), 401);
-        }
-        expect(request.url.path, '/api/v1/public/market-rates');
-        expect(request.headers.containsKey('Authorization'), isFalse);
-        return http.Response(
-          jsonEncode({'data': [rateJson()]}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-      final rows = await ds.getRates(accessToken: 'expired_token');
-
-      expect(rows.length, 1);
-      expect(requestCount, 2);
-    });
-
-    test('getRates propagates the public endpoint error when both requests fail', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(jsonEncode({'detail': 'Token expired'}), 401);
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-
-      await expectLater(
-        ds.getRates(accessToken: 'expired_token'),
-        throwsA(isA<MarketRatesUnauthorizedException>()),
-      );
-    });
-
-    test('getPublicRates reads anonymously without an Authorization header', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.url.path, '/api/v1/public/market-rates');
-        expect(request.headers.containsKey('Authorization'), isFalse);
-        return http.Response(
-          jsonEncode({'data': [rateJson()]}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-      final rows = await ds.getPublicRates();
-
-      expect(rows.single.cropType, 'Rice');
-    });
-
-    test('setRate sends MarketRateCreate payload with today-compatible date', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/market-rates');
-        expect(request.headers['Authorization'], 'Bearer test_token');
-
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body.keys.toSet(), {
-          'crop_type',
-          'grade',
-          'price_per_kg',
-          'effective_date',
+          return http.Response(
+            jsonEncode({
+              'data': [
+                rateJson(),
+                rateJson(
+                  id: 'mr-3',
+                  cropType: 'Wheat',
+                  grade: 'A',
+                  pricePerKg: 24.0,
+                ),
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         });
-        expect(body['crop_type'], 'Rice');
-        expect(body['grade'], 'A');
-        expect(body['price_per_kg'], 22.5);
-        expect(RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(body['effective_date'] as String), isTrue);
 
-        return http.Response('{}', 201, headers: {'content-type': 'application/json'});
-      });
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+        final rows = await ds.getRates(accessToken: 'test_token');
 
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-      await ds.setRate(
-        accessToken: 'test_token',
-        cropType: 'Rice',
-        grade: 'A',
-        pricePerKg: 22.5,
-        effectiveDate: '2026-09-28',
-      );
-    });
+        expect(rows.length, 2);
+        expect(rows.first.cropType, 'Rice');
+        expect(rows.last.cropType, 'Wheat');
+      },
+    );
+
+    test(
+      'getRates falls back to public endpoint when authenticated GET fails',
+      () async {
+        var requestCount = 0;
+        final mockClient = MockClient((request) async {
+          requestCount++;
+          if (request.url.path == '/api/v1/market-rates') {
+            expect(request.headers['Authorization'], 'Bearer expired_token');
+            return http.Response(jsonEncode({'detail': 'Token expired'}), 401);
+          }
+          expect(request.url.path, '/api/v1/public/market-rates');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return http.Response(
+            jsonEncode({
+              'data': [rateJson()],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+        final rows = await ds.getRates(accessToken: 'expired_token');
+
+        expect(rows.length, 1);
+        expect(requestCount, 2);
+      },
+    );
+
+    test(
+      'getRates propagates the public endpoint error when both requests fail',
+      () async {
+        final mockClient = MockClient((request) async {
+          return http.Response(jsonEncode({'detail': 'Token expired'}), 401);
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+
+        await expectLater(
+          ds.getRates(accessToken: 'expired_token'),
+          throwsA(isA<MarketRatesUnauthorizedException>()),
+        );
+      },
+    );
+
+    test(
+      'getPublicRates reads anonymously without an Authorization header',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.url.path, '/api/v1/public/market-rates');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return http.Response(
+            jsonEncode({
+              'data': [rateJson()],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+        final rows = await ds.getPublicRates();
+
+        expect(rows.single.cropType, 'Rice');
+      },
+    );
+
+    test(
+      'setRate sends MarketRateCreate payload with today-compatible date',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/market-rates');
+          expect(request.headers['Authorization'], 'Bearer test_token');
+
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body.keys.toSet(), {
+            'crop_type',
+            'grade',
+            'price_per_kg',
+            'effective_date',
+          });
+          expect(body['crop_type'], 'Rice');
+          expect(body['grade'], 'A');
+          expect(body['price_per_kg'], 22.5);
+          expect(
+            RegExp(
+              r'^\d{4}-\d{2}-\d{2}$',
+            ).hasMatch(body['effective_date'] as String),
+            isTrue,
+          );
+
+          return http.Response(
+            '{}',
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+        await ds.setRate(
+          accessToken: 'test_token',
+          cropType: 'Rice',
+          grade: 'A',
+          pricePerKg: 22.5,
+          effectiveDate: '2026-09-28',
+        );
+      },
+    );
 
     test('setRate throws MarketRatesUnauthorizedException on 401', () async {
       final mockClient = MockClient((request) async {
@@ -478,49 +531,58 @@ void main() {
       );
     });
 
-    test('setRate throws MarketRatesValidationException with backend detail on 422', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'detail': 'price_per_kg must be greater than 0'}),
-          422,
+    test(
+      'setRate throws MarketRatesValidationException with backend detail on 422',
+      () async {
+        final mockClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({'detail': 'price_per_kg must be greater than 0'}),
+            422,
+          );
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+
+        await expectLater(
+          ds.setRate(
+            accessToken: 'test_token',
+            cropType: 'Rice',
+            grade: 'A',
+            pricePerKg: 0,
+            effectiveDate: '2026-09-28',
+          ),
+          throwsA(
+            isA<MarketRatesValidationException>().having(
+              (e) => e.message,
+              'message',
+              'price_per_kg must be greater than 0',
+            ),
+          ),
         );
-      });
+      },
+    );
 
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+    test(
+      'setRate throws MarketRatesNotFoundException on 404 control path',
+      () async {
+        final mockClient = MockClient((request) async {
+          return http.Response(jsonEncode({'detail': 'Not Found'}), 404);
+        });
 
-      await expectLater(
-        ds.setRate(
-          accessToken: 'test_token',
-          cropType: 'Rice',
-          grade: 'A',
-          pricePerKg: 0,
-          effectiveDate: '2026-09-28',
-        ),
-        throwsA(
-          isA<MarketRatesValidationException>()
-              .having((e) => e.message, 'message', 'price_per_kg must be greater than 0'),
-        ),
-      );
-    });
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
 
-    test('setRate throws MarketRatesNotFoundException on 404 control path', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response(jsonEncode({'detail': 'Not Found'}), 404);
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-
-      await expectLater(
-        ds.setRate(
-          accessToken: 'test_token',
-          cropType: 'Rice',
-          grade: 'A',
-          pricePerKg: 22.5,
-          effectiveDate: '2026-09-28',
-        ),
-        throwsA(isA<MarketRatesNotFoundException>()),
-      );
-    });
+        await expectLater(
+          ds.setRate(
+            accessToken: 'test_token',
+            cropType: 'Rice',
+            grade: 'A',
+            pricePerKg: 22.5,
+            effectiveDate: '2026-09-28',
+          ),
+          throwsA(isA<MarketRatesNotFoundException>()),
+        );
+      },
+    );
 
     test('setRate throws MarketRatesServerException on 500', () async {
       final mockClient = MockClient((request) async {
@@ -541,71 +603,80 @@ void main() {
       );
     });
 
-    test('setRate maps SocketException to a sanitized network MarketRatesException', () async {
-      final mockClient = MockClient((request) async {
-        throw const SocketException('failed host lookup');
-      });
+    test(
+      'setRate maps SocketException to a sanitized network MarketRatesException',
+      () async {
+        final mockClient = MockClient((request) async {
+          throw const SocketException('failed host lookup');
+        });
 
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
 
-      await expectLater(
-        ds.setRate(
-          accessToken: 'test_token',
+        await expectLater(
+          ds.setRate(
+            accessToken: 'test_token',
+            cropType: 'Rice',
+            grade: 'A',
+            pricePerKg: 22.5,
+            effectiveDate: '2026-09-28',
+          ),
+          throwsA(
+            isA<MarketRatesException>().having(
+              (e) => e.isNetworkError,
+              'isNetworkError',
+              isTrue,
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'getRates maps TimeoutException to a network error after both attempts',
+      () async {
+        final mockClient = MockClient((request) async {
+          throw TimeoutException('timed out');
+        });
+
+        final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
+
+        await expectLater(
+          ds.getRates(accessToken: 'test_token'),
+          throwsA(
+            isA<MarketRatesException>().having(
+              (e) => e.isNetworkError,
+              'isNetworkError',
+              isTrue,
+            ),
+          ),
+        );
+      },
+    );
+  });
+
+  group('Milestone 5 Step 9 — Repository Implementation Tests', () {
+    test(
+      'MarketRatesRepositoryImpl delegates getRates and setRate to the data source',
+      () async {
+        final mockDs = _MockMarketRatesRemoteDataSource();
+        mockDs.ratesToReturn = [sampleRiceA];
+
+        final repository = MarketRatesRepositoryImpl(remoteDataSource: mockDs);
+        final rows = await repository.getRates(accessToken: 'token');
+        expect(rows.single, sampleRiceA);
+        expect(mockDs.getRatesCallCount, 1);
+
+        await repository.setRate(
+          accessToken: 'token',
           cropType: 'Rice',
           grade: 'A',
           pricePerKg: 22.5,
           effectiveDate: '2026-09-28',
-        ),
-        throwsA(
-          isA<MarketRatesException>().having(
-            (e) => e.isNetworkError,
-            'isNetworkError',
-            isTrue,
-          ),
-        ),
-      );
-    });
-
-    test('getRates maps TimeoutException to a network error after both attempts', () async {
-      final mockClient = MockClient((request) async {
-        throw TimeoutException('timed out');
-      });
-
-      final ds = FastApiMarketRatesRemoteDataSource(client: mockClient);
-
-      await expectLater(
-        ds.getRates(accessToken: 'test_token'),
-        throwsA(
-          isA<MarketRatesException>().having(
-            (e) => e.isNetworkError,
-            'isNetworkError',
-            isTrue,
-          ),
-        ),
-      );
-    });
-  });
-
-  group('Milestone 5 Step 9 — Repository Implementation Tests', () {
-    test('MarketRatesRepositoryImpl delegates getRates and setRate to the data source', () async {
-      final mockDs = _MockMarketRatesRemoteDataSource();
-      mockDs.ratesToReturn = [sampleRiceA];
-
-      final repository = MarketRatesRepositoryImpl(remoteDataSource: mockDs);
-      final rows = await repository.getRates(accessToken: 'token');
-      expect(rows.single, sampleRiceA);
-      expect(mockDs.getRatesCallCount, 1);
-
-      await repository.setRate(
-        accessToken: 'token',
-        cropType: 'Rice',
-        grade: 'A',
-        pricePerKg: 22.5,
-        effectiveDate: '2026-09-28',
-      );
-      expect(mockDs.setRateCallCount, 1);
-      expect(mockDs.setRatePayloads.single['price_per_kg'], 22.5);
-    });
+        );
+        expect(mockDs.setRateCallCount, 1);
+        expect(mockDs.setRatePayloads.single['price_per_kg'], 22.5);
+      },
+    );
   });
 
   group('Milestone 5 Step 9 — Controller Unit & Flow Tests', () {
@@ -624,27 +695,33 @@ void main() {
       );
     });
 
-    test('loadRates loads dataset, clears error and stamps updatedAt', () async {
-      await controller.loadRates();
+    test(
+      'loadRates loads dataset, clears error and stamps updatedAt',
+      () async {
+        await controller.loadRates();
 
-      expect(controller.isLoading, isFalse);
-      expect(controller.rates.length, 4);
-      expect(controller.errorMessage, isNull);
-      expect(controller.updatedAt, isNotNull);
-      expect(controller.updatedLabel, startsWith('Updated '));
-    });
+        expect(controller.isLoading, isFalse);
+        expect(controller.rates.length, 4);
+        expect(controller.errorMessage, isNull);
+        expect(controller.updatedAt, isNotNull);
+        expect(controller.updatedLabel, startsWith('Updated '));
+      },
+    );
 
-    test('loadRates failure stores the typed error and keeps rates empty', () async {
-      mockDs.getErrorToThrow = const MarketRatesServerException(
-        message: 'Market feed unavailable',
-      );
+    test(
+      'loadRates failure stores the typed error and keeps rates empty',
+      () async {
+        mockDs.getErrorToThrow = const MarketRatesServerException(
+          message: 'Market feed unavailable',
+        );
 
-      await controller.loadRates();
+        await controller.loadRates();
 
-      expect(controller.errorMessage, 'Market feed unavailable');
-      expect(controller.rates, isEmpty);
-      expect(controller.groups, isEmpty);
-    });
+        expect(controller.errorMessage, 'Market feed unavailable');
+        expect(controller.rates, isEmpty);
+        expect(controller.groups, isEmpty);
+      },
+    );
 
     test('loadRates maps raw SocketException through ErrorSanitizer', () async {
       mockDs.getErrorToThrow = const SocketException('failed host lookup');
@@ -654,14 +731,17 @@ void main() {
       expect(controller.errorMessage, ErrorSanitizer.networkErrorMessage);
     });
 
-    test('refreshRates toggles isRefreshing synchronously then settles', () async {
-      final future = controller.refreshRates();
-      expect(controller.isRefreshing, isTrue);
+    test(
+      'refreshRates toggles isRefreshing synchronously then settles',
+      () async {
+        final future = controller.refreshRates();
+        expect(controller.isRefreshing, isTrue);
 
-      await future;
-      expect(controller.isRefreshing, isFalse);
-      expect(controller.rates.length, 4);
-    });
+        await future;
+        expect(controller.isRefreshing, isFalse);
+        expect(controller.rates.length, 4);
+      },
+    );
 
     test('setSearchQuery filters groups case-insensitively', () async {
       await controller.loadRates();
@@ -689,10 +769,10 @@ void main() {
 
       final crops = controller.groups.map((g) => g.cropType).toList();
       expect(crops, ['Maize', 'Rice', 'Wheat']);
-      expect(
-        controller.groups[1].rates.map((r) => r.grade).toList(),
-        ['A', 'B'],
-      );
+      expect(controller.groups[1].rates.map((r) => r.grade).toList(), [
+        'A',
+        'B',
+      ]);
     });
 
     test('canSetRate follows RBAC: Admin/Super Admin yes, Manager no', () {
@@ -722,82 +802,99 @@ void main() {
       );
     });
 
-    test('setRates posts one request per filled grade then reloads the board', () async {
-      await controller.loadRates();
-      final loadsBefore = mockDs.getRatesCallCount;
+    test(
+      'setRates posts one request per filled grade then reloads the board',
+      () async {
+        await controller.loadRates();
+        final loadsBefore = mockDs.getRatesCallCount;
 
-      final result = await controller.setRates(
-        cropType: 'Rice',
-        prices: {'A': 22.5, 'B': 21.0, 'C': 19.5},
-      );
+        final result = await controller.setRates(
+          cropType: 'Rice',
+          prices: {'A': 22.5, 'B': 21.0, 'C': 19.5},
+        );
 
-      expect(result.succeeded, 3);
-      expect(result.failed, 0);
-      expect(result.errorMessage, isNull);
-      expect(mockDs.setRateCallCount, 3);
-      expect(mockDs.setRatePayloads.map((p) => p['grade']).toList(), [
-        'A',
-        'B',
-        'C',
-      ]);
-      expect(mockDs.setRatePayloads.every((p) => p['crop_type'] == 'Rice'), isTrue);
-      expect(
-        mockDs.setRatePayloads.every(
-          (p) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(p['effective_date'] as String),
-        ),
-        isTrue,
-      );
-      expect(mockDs.getRatesCallCount, loadsBefore + 1);
-    });
+        expect(result.succeeded, 3);
+        expect(result.failed, 0);
+        expect(result.errorMessage, isNull);
+        expect(mockDs.setRateCallCount, 3);
+        expect(mockDs.setRatePayloads.map((p) => p['grade']).toList(), [
+          'A',
+          'B',
+          'C',
+        ]);
+        expect(
+          mockDs.setRatePayloads.every((p) => p['crop_type'] == 'Rice'),
+          isTrue,
+        );
+        expect(
+          mockDs.setRatePayloads.every(
+            (p) => RegExp(
+              r'^\d{4}-\d{2}-\d{2}$',
+            ).hasMatch(p['effective_date'] as String),
+          ),
+          isTrue,
+        );
+        expect(mockDs.getRatesCallCount, loadsBefore + 1);
+      },
+    );
 
-    test('setRates submits only filled grades (empty grades are never sent)', () async {
-      final result = await controller.setRates(
-        cropType: 'Wheat',
-        prices: {'A': 24.0},
-      );
+    test(
+      'setRates submits only filled grades (empty grades are never sent)',
+      () async {
+        final result = await controller.setRates(
+          cropType: 'Wheat',
+          prices: {'A': 24.0},
+        );
 
-      expect(result.succeeded, 1);
-      expect(result.failed, 0);
-      expect(mockDs.setRateCallCount, 1);
-      expect(mockDs.setRatePayloads.single['grade'], 'A');
-    });
+        expect(result.succeeded, 1);
+        expect(result.failed, 0);
+        expect(mockDs.setRateCallCount, 1);
+        expect(mockDs.setRatePayloads.single['grade'], 'A');
+      },
+    );
 
-    test('setRates reports partial failure accurately and still reloads', () async {
-      mockDs.setErrorToThrow = const MarketRatesValidationException(
-        message: 'price_per_kg must be greater than 0',
-      );
-      mockDs.failOnGrade = 'B';
-      final loadsBefore = mockDs.getRatesCallCount;
+    test(
+      'setRates reports partial failure accurately and still reloads',
+      () async {
+        mockDs.setErrorToThrow = const MarketRatesValidationException(
+          message: 'price_per_kg must be greater than 0',
+        );
+        mockDs.failOnGrade = 'B';
+        final loadsBefore = mockDs.getRatesCallCount;
 
-      final result = await controller.setRates(
-        cropType: 'Rice',
-        prices: {'A': 22.5, 'B': 21.0, 'C': 19.5},
-      );
+        final result = await controller.setRates(
+          cropType: 'Rice',
+          prices: {'A': 22.5, 'B': 21.0, 'C': 19.5},
+        );
 
-      expect(result.succeeded, 2);
-      expect(result.failed, 1);
-      expect(result.errorMessage, 'price_per_kg must be greater than 0');
-      expect(mockDs.setRateCallCount, 3);
-      expect(mockDs.getRatesCallCount, loadsBefore + 1);
-    });
+        expect(result.succeeded, 2);
+        expect(result.failed, 1);
+        expect(result.errorMessage, 'price_per_kg must be greater than 0');
+        expect(mockDs.setRateCallCount, 3);
+        expect(mockDs.getRatesCallCount, loadsBefore + 1);
+      },
+    );
 
-    test('setRates is blocked for Manager with permission message and zero requests', () async {
-      final managerController = MarketRatesController(
-        repository: repository,
-        accessToken: 'test_token',
-        role: UserRole.manager,
-      );
+    test(
+      'setRates is blocked for Manager with permission message and zero requests',
+      () async {
+        final managerController = MarketRatesController(
+          repository: repository,
+          accessToken: 'test_token',
+          role: UserRole.manager,
+        );
 
-      final result = await managerController.setRates(
-        cropType: 'Rice',
-        prices: {'A': 22.5},
-      );
+        final result = await managerController.setRates(
+          cropType: 'Rice',
+          prices: {'A': 22.5},
+        );
 
-      expect(result.succeeded, 0);
-      expect(result.failed, 0);
-      expect(result.errorMessage, ErrorSanitizer.permissionDeniedMessage);
-      expect(mockDs.setRateCallCount, 0);
-    });
+        expect(result.succeeded, 0);
+        expect(result.failed, 0);
+        expect(result.errorMessage, ErrorSanitizer.permissionDeniedMessage);
+        expect(mockDs.setRateCallCount, 0);
+      },
+    );
 
     test('setRates rejects an empty price map before any request', () async {
       final result = await controller.setRates(cropType: 'Rice', prices: {});
@@ -836,26 +933,32 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('MarketRateCard renders crop, grade grid, ₹/quintal prices and footer', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: MarketRateCard(
-              group: MarketRateGroup.groupRates([sampleRiceA, sampleRiceB]).single,
+    testWidgets(
+      'MarketRateCard renders crop, grade grid, ₹/quintal prices and footer',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: MarketRateCard(
+                group: MarketRateGroup.groupRates([
+                  sampleRiceA,
+                  sampleRiceB,
+                ]).single,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Rice'), findsOneWidget);
-      expect(find.text('GRADE A'), findsOneWidget);
-      expect(find.text('GRADE B'), findsOneWidget);
-      expect(find.text('₹2,150'), findsOneWidget);
-      expect(find.text('₹2,025'), findsOneWidget);
-      expect(find.text('Rates per quintal'), findsOneWidget);
-    });
+        expect(find.text('Rice'), findsOneWidget);
+        expect(find.text('GRADE A'), findsOneWidget);
+        expect(find.text('GRADE B'), findsOneWidget);
+        expect(find.text('₹2,150'), findsOneWidget);
+        expect(find.text('₹2,025'), findsOneWidget);
+        expect(find.text('Rates per quintal'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Edit action reveals the backend-required notice and never edits', (tester) async {
+    testWidgets('Market rate cards do not show an edit action', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -866,44 +969,111 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byKey(const ValueKey('market-rate-edit-disabled')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Edit Market Rate'), findsOneWidget);
-      expect(
-        find.text('Backend API required — to be supplied by Syed.'),
-        findsOneWidget,
-      );
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
       expect(find.byType(MarketRateCard), findsOneWidget);
-
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(find.text('Backend API required — to be supplied by Syed.'), findsNothing);
     });
 
-    testWidgets('MarketRatesScreen renders header, search and cards for Admin', (tester) async {
+    testWidgets('Market rate card edit action is available when authorized', (
+      tester,
+    ) async {
+      var edited = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MarketRateCard(
+              group: MarketRateGroup.groupRates([sampleRiceA]).single,
+              onEdit: () => edited = true,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('edit-market-rate-Rice')));
+      expect(edited, isTrue);
+    });
+
+    testWidgets(
+      'Admin edit form is prefilled and submits a dated rate revision',
+      (tester) async {
+        await pumpScreen(tester);
+        final editButton = find.byKey(const ValueKey('edit-market-rate-Rice'));
+        await tester.ensureVisible(editButton);
+        await tester.tap(editButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit Market Rates'), findsOneWidget);
+        expect(find.text('Update Rates'), findsOneWidget);
+        final gradeAField = find.byKey(const ValueKey('set-rate-price-A'));
+        expect(
+          tester.widget<TextField>(gradeAField).controller!.text,
+          sampleRiceA.pricePerKg.toString(),
+        );
+
+        await tester.enterText(gradeAField, '22.25');
+        await tester.tap(find.text('Update Rates'));
+        await tester.pumpAndSettle();
+
+        expect(
+          mockDs.setRatePayloads.any(
+            (payload) =>
+                payload['crop_type'] == 'Rice' &&
+                payload['grade'] == 'A' &&
+                payload['price_per_kg'] == 22.25,
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'MarketRatesScreen renders header, search and cards for Admin',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await pumpScreen(tester);
+
+        expect(find.text('Live mandi prices'), findsOneWidget);
+        expect(find.text('Market Rates'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('market-rates-search')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rates-set-rate')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rates-updated-at')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rate-card-Rice')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rate-card-Wheat')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rate-card-Maize')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('Manager sees the board read-only with no Set Rate action', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      await pumpScreen(tester);
-
-      expect(find.text('Live mandi prices'), findsOneWidget);
-      expect(find.text('Market Rates'), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rates-search')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rates-set-rate')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rates-updated-at')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Wheat')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Maize')), findsOneWidget);
-    });
-
-    testWidgets('Manager sees the board read-only with no Set Rate action', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      final managerController = _buildController(mockDs: mockDs, role: UserRole.manager);
+      final managerController = _buildController(
+        mockDs: mockDs,
+        role: UserRole.manager,
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: MarketRatesScreen(controller: managerController, onBack: () {}),
@@ -912,16 +1082,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('market-rates-set-rate')), findsNothing);
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Rice')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Client-side search filters cards and clearing restores them', (tester) async {
+    testWidgets('Client-side search filters cards and clearing restores them', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await pumpScreen(tester);
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Rice')),
+        findsOneWidget,
+      );
 
       await tester.enterText(
         find.byKey(const ValueKey('market-rates-search')),
@@ -929,18 +1107,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('market-rate-card-Wheat')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Wheat')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsNothing);
 
       await tester.tap(find.byIcon(Icons.clear_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Wheat')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Maize')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Rice')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Wheat')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Maize')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('No-match search renders the search empty state', (tester) async {
+    testWidgets('No-match search renders the search empty state', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -957,7 +1149,9 @@ void main() {
       expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsNothing);
     });
 
-    testWidgets('Empty dataset renders No Market Rates Configured', (tester) async {
+    testWidgets('Empty dataset renders No Market Rates Configured', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -967,10 +1161,15 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text('No Market Rates Configured'), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rates-set-rate')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rates-set-rate')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Load failure renders the error state with retry', (tester) async {
+    testWidgets('Load failure renders the error state with retry', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -986,7 +1185,9 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
     });
 
-    testWidgets('Pull-to-refresh reloads the board from the repository', (tester) async {
+    testWidgets('Pull-to-refresh reloads the board from the repository', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1006,24 +1207,30 @@ void main() {
       expect(mockDs.getRatesCallCount, greaterThan(loadsBefore));
     });
 
-    testWidgets('Set Rate sheet opens with crop dropdown, three price fields and Save Rates', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Set Rate sheet opens with crop dropdown, three price fields and Save Rates',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      await pumpScreen(tester);
+        await pumpScreen(tester);
 
-      await tester.tap(find.byKey(const ValueKey('market-rates-set-rate')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('market-rates-set-rate')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Set New Rate'), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-rate-crop-dropdown')), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-rate-price-A')), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-rate-price-B')), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-rate-price-C')), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-rate-submit')), findsOneWidget);
-      expect(find.text('Save Rates'), findsOneWidget);
-    });
+        expect(find.text('Set New Rate'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('set-rate-crop-dropdown')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('set-rate-price-A')), findsOneWidget);
+        expect(find.byKey(const ValueKey('set-rate-price-B')), findsOneWidget);
+        expect(find.byKey(const ValueKey('set-rate-price-C')), findsOneWidget);
+        expect(find.byKey(const ValueKey('set-rate-submit')), findsOneWidget);
+        expect(find.text('Save Rates'), findsOneWidget);
+      },
+    );
 
     testWidgets('Sheet validation requires a crop type', (tester) async {
       await openSheetHarness(tester, controller);
@@ -1035,7 +1242,9 @@ void main() {
       expect(mockDs.setRateCallCount, 0);
     });
 
-    testWidgets('Sheet validation requires at least one grade price', (tester) async {
+    testWidgets('Sheet validation requires at least one grade price', (
+      tester,
+    ) async {
       await openSheetHarness(tester, controller);
       await selectCrop(tester, 'Rice');
 
@@ -1046,58 +1255,79 @@ void main() {
       expect(mockDs.setRateCallCount, 0);
     });
 
-    testWidgets('Sheet validation rejects non-numeric and non-positive prices', (tester) async {
-      await openSheetHarness(tester, controller);
-      await selectCrop(tester, 'Rice');
+    testWidgets(
+      'Sheet validation rejects non-numeric and non-positive prices',
+      (tester) async {
+        await openSheetHarness(tester, controller);
+        await selectCrop(tester, 'Rice');
 
-      await tester.enterText(find.byKey(const ValueKey('set-rate-price-A')), 'abc');
-      await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter a valid price for Grade A.'), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const ValueKey('set-rate-price-A')),
+          'abc',
+        );
+        await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid price for Grade A.'), findsOneWidget);
 
-      await tester.enterText(find.byKey(const ValueKey('set-rate-price-A')), '0');
-      await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Price for Grade A must be greater than 0.'),
-        findsOneWidget,
-      );
-      expect(mockDs.setRateCallCount, 0);
-    });
+        await tester.enterText(
+          find.byKey(const ValueKey('set-rate-price-A')),
+          '0',
+        );
+        await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Price for Grade A must be greater than 0.'),
+          findsOneWidget,
+        );
+        expect(mockDs.setRateCallCount, 0);
+      },
+    );
 
-    testWidgets('Valid sheet submission posts only filled grades and closes the sheet', (tester) async {
-      await openSheetHarness(tester, controller);
-      await selectCrop(tester, 'Rice');
+    testWidgets(
+      'Valid sheet submission posts only filled grades and closes the sheet',
+      (tester) async {
+        await openSheetHarness(tester, controller);
+        await selectCrop(tester, 'Rice');
 
-      await tester.enterText(find.byKey(const ValueKey('set-rate-price-A')), '22.5');
-      await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('set-rate-price-A')),
+          '22.5',
+        );
+        await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(SetRateSheet), findsNothing);
-      expect(mockDs.setRateCallCount, 1);
-      expect(mockDs.setRatePayloads.single['crop_type'], 'Rice');
-      expect(mockDs.setRatePayloads.single['grade'], 'A');
-      expect(mockDs.setRatePayloads.single['price_per_kg'], 22.5);
-    });
+        expect(find.byType(SetRateSheet), findsNothing);
+        expect(mockDs.setRateCallCount, 1);
+        expect(mockDs.setRatePayloads.single['crop_type'], 'Rice');
+        expect(mockDs.setRatePayloads.single['grade'], 'A');
+        expect(mockDs.setRatePayloads.single['price_per_kg'], 22.5);
+      },
+    );
 
-    testWidgets('Admin Set Rate flow shows the success snackbar after persistence', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'Admin Set Rate flow shows the success snackbar after persistence',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      await pumpScreen(tester);
+        await pumpScreen(tester);
 
-      await tester.tap(find.byKey(const ValueKey('market-rates-set-rate')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('market-rates-set-rate')));
+        await tester.pumpAndSettle();
 
-      await selectCrop(tester, 'Rice');
-      await tester.enterText(find.byKey(const ValueKey('set-rate-price-A')), '22.5');
-      await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
-      await tester.pumpAndSettle();
+        await selectCrop(tester, 'Rice');
+        await tester.enterText(
+          find.byKey(const ValueKey('set-rate-price-A')),
+          '22.5',
+        );
+        await tester.tap(find.byKey(const ValueKey('set-rate-submit')));
+        await tester.pumpAndSettle();
 
-      expect(mockDs.setRateCallCount, 1);
-      expect(find.text('Market rate set successfully'), findsOneWidget);
-    });
+        expect(mockDs.setRateCallCount, 1);
+        expect(find.text('Market rate set successfully'), findsOneWidget);
+      },
+    );
   });
 
   group('Milestone 5 Step 9 — Responsive Layout Verification', () {
@@ -1109,25 +1339,28 @@ void main() {
     ];
 
     for (final size in screenSizes) {
-      testWidgets('MarketRatesScreen renders without overflow on ${size.width}x${size.height}', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+      testWidgets(
+        'MarketRatesScreen renders without overflow on ${size.width}x${size.height}',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
 
-        final mockDs = _MockMarketRatesRemoteDataSource();
-        mockDs.ratesToReturn = List.of(sampleRates);
-        final ctrl = _buildController(mockDs: mockDs, role: UserRole.admin);
+          final mockDs = _MockMarketRatesRemoteDataSource();
+          mockDs.ratesToReturn = List.of(sampleRates);
+          final ctrl = _buildController(mockDs: mockDs, role: UserRole.admin);
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: MarketRatesScreen(controller: ctrl, onBack: () {}),
-          ),
-        );
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MarketRatesScreen(controller: ctrl, onBack: () {}),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byType(MarketRatesScreen), findsOneWidget);
-      });
+          expect(tester.takeException(), isNull);
+          expect(find.byType(MarketRatesScreen), findsOneWidget);
+        },
+      );
     }
   });
 
@@ -1154,48 +1387,61 @@ void main() {
       ),
     );
 
-    testWidgets('AdminShell routes to MarketRatesScreen with Set Rate visible', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'AdminShell routes to MarketRatesScreen with Set Rate visible',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      final mockDs = _MockMarketRatesRemoteDataSource();
-      mockDs.ratesToReturn = [sampleRiceA];
-      final marketRatesCtrl = MarketRatesController(
-        repository: MarketRatesRepositoryImpl(remoteDataSource: mockDs),
-        accessToken: 'token_admin',
-        role: UserRole.admin,
-      );
+        final mockDs = _MockMarketRatesRemoteDataSource();
+        mockDs.ratesToReturn = [sampleRiceA];
+        final marketRatesCtrl = MarketRatesController(
+          repository: MarketRatesRepositoryImpl(remoteDataSource: mockDs),
+          accessToken: 'token_admin',
+          role: UserRole.admin,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AdminShell(
-            session: mockSessionAdmin,
-            onLogout: () {},
-            marketRatesController: marketRatesCtrl,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(
+              session: mockSessionAdmin,
+              onLogout: () {},
+              marketRatesController: marketRatesCtrl,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold).first);
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold).first,
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
 
-      final drawerItem = find.descendant(
-        of: find.byType(CustomDrawer),
-        matching: find.text('Market Rates'),
-      );
-      expect(drawerItem, findsOneWidget);
-      await tester.tap(drawerItem);
-      await tester.pumpAndSettle();
+        final drawerItem = find.descendant(
+          of: find.byType(CustomDrawer),
+          matching: find.text('Market Rates'),
+        );
+        expect(drawerItem, findsOneWidget);
+        await tester.tap(drawerItem);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(MarketRatesScreen), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rates-set-rate')), findsOneWidget);
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
-    });
+        expect(find.byType(MarketRatesScreen), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('market-rates-set-rate')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('market-rate-card-Rice')),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('ManagerShell routes to MarketRatesScreen without Set Rate', (tester) async {
+    testWidgets('ManagerShell routes to MarketRatesScreen without Set Rate', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 860);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1219,7 +1465,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold).first);
+      final scaffoldState = tester.state<ScaffoldState>(
+        find.byType(Scaffold).first,
+      );
       scaffoldState.openDrawer();
       await tester.pumpAndSettle();
 
@@ -1233,7 +1481,10 @@ void main() {
 
       expect(find.byType(MarketRatesScreen), findsOneWidget);
       expect(find.byKey(const ValueKey('market-rates-set-rate')), findsNothing);
-      expect(find.byKey(const ValueKey('market-rate-card-Rice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('market-rate-card-Rice')),
+        findsOneWidget,
+      );
     });
   });
 }

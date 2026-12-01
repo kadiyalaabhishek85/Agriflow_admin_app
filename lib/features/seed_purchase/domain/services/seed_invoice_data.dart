@@ -31,7 +31,8 @@ class SeedInvoiceData {
   });
 
   factory SeedInvoiceData.fromItem(SeedPurchaseItem item) {
-    final number = item.invoiceNumber ??
+    final number =
+        item.invoiceNumber ??
         (item.id.length > 8 ? item.id.substring(0, 8) : item.id);
     final safeName = number.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     return SeedInvoiceData(

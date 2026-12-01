@@ -11,8 +11,14 @@ class BillingRepositoryImpl implements BillingRepository {
   BillingRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<({List<BillingTransactionItem> items, BillingPagination pagination, BillingMetrics metrics})>
-      getTransactions({
+  Future<
+    ({
+      List<BillingTransactionItem> items,
+      BillingPagination pagination,
+      BillingMetrics metrics,
+    })
+  >
+  getTransactions({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -84,9 +90,8 @@ class BillingRepositoryImpl implements BillingRepository {
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken}) async {
     return await remoteDataSource.getFarmers(accessToken: accessToken);
   }
 }

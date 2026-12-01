@@ -23,9 +23,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Frequently asked'), findsOneWidget);
-      expect(find.textContaining('How do I approve a seed request?'), findsOneWidget);
-      expect(find.textContaining('How do I create a new visit slot?'), findsOneWidget);
-      expect(find.textContaining('How do I mark a grain sale as paid?'), findsOneWidget);
+      expect(
+        find.textContaining('How do I approve a seed request?'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('How do I create a new visit slot?'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('How do I mark a grain sale as paid?'),
+        findsOneWidget,
+      );
       expect(HelpScreen.faqQuestions, hasLength(3));
     });
 
@@ -48,9 +57,9 @@ void main() {
           home: Builder(
             builder: (ctx) => Scaffold(
               body: TextButton(
-                onPressed: () => Navigator.of(ctx).push(
-                  MaterialPageRoute(builder: (_) => const HelpScreen()),
-                ),
+                onPressed: () => Navigator.of(
+                  ctx,
+                ).push(MaterialPageRoute(builder: (_) => const HelpScreen())),
                 child: const Text('open-help'),
               ),
             ),

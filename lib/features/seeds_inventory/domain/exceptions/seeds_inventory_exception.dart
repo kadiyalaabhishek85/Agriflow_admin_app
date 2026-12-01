@@ -22,7 +22,8 @@ class SeedsInventoryUnauthorizedException extends SeedsInventoryException {
 
 class SeedsInventoryForbiddenException extends SeedsInventoryException {
   const SeedsInventoryForbiddenException({
-    super.message = 'You do not have administrative permission to modify seed inventory.',
+    super.message =
+        'You do not have administrative permission to modify seed inventory.',
   }) : super(statusCode: 403);
 }
 
@@ -33,9 +34,8 @@ class SeedsInventoryNotFoundException extends SeedsInventoryException {
 }
 
 class SeedsInventoryValidationException extends SeedsInventoryException {
-  const SeedsInventoryValidationException({
-    required super.message,
-  }) : super(statusCode: 422);
+  const SeedsInventoryValidationException({required super.message})
+    : super(statusCode: 422);
 }
 
 class SeedsInventoryServerException extends SeedsInventoryException {
@@ -46,6 +46,7 @@ class SeedsInventoryServerException extends SeedsInventoryException {
 
 class SeedsInventoryNetworkException extends SeedsInventoryException {
   const SeedsInventoryNetworkException({
-    super.message = 'Network connection unavailable. Please check your internet connection.',
+    super.message =
+        'Network connection unavailable. Please check your internet connection.',
   }) : super(isNetworkError: true);
 }

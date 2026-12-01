@@ -24,7 +24,8 @@ class SeedCatalogItem {
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? 'Unknown Seed').toString(),
       variety: json['variety']?.toString(),
-      pricePerKg: double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
+      pricePerKg:
+          double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
       stockKg: double.tryParse((json['stock_kg'] ?? '0').toString()) ?? 0.0,
       description: json['description']?.toString(),
       imageUrl: json['image_url']?.toString(),

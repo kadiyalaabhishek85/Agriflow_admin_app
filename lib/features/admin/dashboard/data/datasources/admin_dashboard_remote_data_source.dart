@@ -12,7 +12,8 @@ abstract class AdminDashboardRemoteDataSource {
   Future<AdminDashboardData> fetchDashboardData({required String accessToken});
 }
 
-class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataSource {
+class FastApiAdminDashboardRemoteDataSource
+    implements AdminDashboardRemoteDataSource {
   static const String defaultBaseUrl = ApiClient.defaultBaseUrl;
   static const String apiPrefix = '/api/v1';
 
@@ -24,8 +25,8 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _get(
     String path, {
@@ -40,10 +41,7 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
       return authClient.get(uri, timeout: timeout);
     }
     return client
-        .get(
-          uri,
-          headers: authenticated ? _headers(token: accessToken) : null,
-        )
+        .get(uri, headers: authenticated ? _headers(token: accessToken) : null)
         .timeout(timeout);
   }
 
@@ -56,13 +54,15 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
   }
 
   Map<String, String> _headers({required String token}) => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
 
   @override
-  Future<AdminDashboardData> fetchDashboardData({required String accessToken}) async {
+  Future<AdminDashboardData> fetchDashboardData({
+    required String accessToken,
+  }) async {
     try {
       // 1. Fetch Primary Admin Dashboard KPI Metrics
       final dashboardResponse = await _get(
@@ -72,26 +72,98 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
       );
 
       final dashboardJson = _parseResponse(dashboardResponse);
-      final summaryData = (dashboardJson['data'] as Map<String, dynamic>?) ?? dashboardJson;
+      final summaryData = dashboardJson['data'];
+      const requiredDashboardFields = [
+        'total_farmers',
+        'active_farmers',
+        'pending_farmer_approvals',
+        'total_managers',
+        'active_bookings',
+        'pending_grain_sales',
+        'total_seed_stock_kg',
+        'warehouse_inventory_kg',
+        'procurement_mtd_kg',
+        'revenue_mtd',
+        'procurement_cost_mtd',
+        'profit_mtd',
+        'pending_payments',
+        'active_crops',
+        'visits_today',
+      ];
+      if (summaryData is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Dashboard response is missing its data object.',
+        );
+      }
+      final invalidDashboardFields = requiredDashboardFields.where((field) {
+        final value = summaryData[field];
+        return value == null || num.tryParse(value.toString()) == null;
+      }).toList();
+      if (invalidDashboardFields.isNotEmpty) {
+        throw FormatException(
+          'Dashboard response has missing or invalid metrics: ${invalidDashboardFields.join(', ')}.',
+        );
+      }
 
       final sectionWarnings = <String>[];
 
       // 2. Fetch Mandi Rates
       List<MandiRateItem> mandiRates = [];
       try {
-        final ratesResponse = await client
-            .get(_uri('/public/market-rates'))
-            .timeout(const Duration(seconds: 8));
+        final ratesResponse = await _get(
+          '/public/market-rates',
+          accessToken: accessToken,
+          authenticated: false,
+          timeout: const Duration(seconds: 8),
+        );
         if (ratesResponse.statusCode == 200) {
           final ratesJson = jsonDecode(ratesResponse.body);
-          final list = (ratesJson is Map && ratesJson['data'] is List)
-              ? ratesJson['data'] as List
-              : (ratesJson is List ? ratesJson : []);
-          mandiRates = list
-              .map((item) => MandiRateItem.fromJson(item as Map<String, dynamic>))
-              .toList();
+          if (ratesJson is Map<String, dynamic> && ratesJson['data'] is List) {
+            var invalidRate = false;
+            for (final item in ratesJson['data'] as List) {
+              if (item is! Map<String, dynamic>) {
+                invalidRate = true;
+                continue;
+              }
+              final cropType = item['crop_type']?.toString();
+              final grade = item['grade']?.toString();
+              final price = num.tryParse(
+                item['price_per_kg']?.toString() ?? '',
+              );
+              final effectiveDate = item['effective_date']?.toString();
+              if (cropType == null ||
+                  cropType.isEmpty ||
+                  grade == null ||
+                  grade.isEmpty ||
+                  price == null ||
+                  effectiveDate == null ||
+                  DateTime.tryParse(effectiveDate) == null) {
+                invalidRate = true;
+                continue;
+              }
+              mandiRates.add(
+                MandiRateItem(
+                  cropType: cropType,
+                  grade: grade,
+                  pricePerKg: price.toDouble(),
+                  effectiveDate: effectiveDate,
+                ),
+              );
+            }
+            if (invalidRate) {
+              sectionWarnings.add(
+                'Some Mandi rates unavailable (unexpected response)',
+              );
+            }
+          } else {
+            sectionWarnings.add(
+              'Mandi rates unavailable (unexpected response)',
+            );
+          }
         } else {
-          sectionWarnings.add('Mandi rates unavailable (HTTP ${ratesResponse.statusCode})');
+          sectionWarnings.add(
+            'Mandi rates unavailable (HTTP ${ratesResponse.statusCode})',
+          );
         }
       } catch (_) {
         sectionWarnings.add('Mandi rates unavailable');
@@ -99,6 +171,7 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
 
       // 3. Fetch Monthly Reports for Trend Chart (current & past 5 months)
       List<MonthlyChartPoint> monthlyPoints = [];
+      final unavailableMonths = <String>[];
       bool sawUnauthorized = false;
       try {
         final now = DateTime.now();
@@ -123,15 +196,36 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
             }
             if (repRes.statusCode == 200) {
               final repJson = jsonDecode(repRes.body);
-              final rData = repJson['data'] as Map<String, dynamic>? ?? {};
-              final seedAmt = double.tryParse((rData['total_seed_purchases_amount'] ?? '0').toString()) ?? 0.0;
-              final grainAmt = double.tryParse((rData['total_grain_sales_amount'] ?? '0').toString()) ?? 0.0;
-              final totalMonthRevenue = seedAmt + grainAmt;
+              if (repJson is! Map<String, dynamic> ||
+                  repJson['data'] is! Map<String, dynamic>) {
+                unavailableMonths.add(m);
+                return null;
+              }
+              final rData = repJson['data'] as Map<String, dynamic>;
+              final seedValue = rData['total_seed_purchases_amount'];
+              final grainValue = rData['total_grain_sales_amount'];
+              final seedAmt = num.tryParse(seedValue?.toString() ?? '');
+              final grainAmt = num.tryParse(grainValue?.toString() ?? '');
+              if (rData['month']?.toString() != m ||
+                  seedAmt == null ||
+                  grainAmt == null) {
+                unavailableMonths.add(m);
+                return null;
+              }
+              final totalMonthRevenue =
+                  seedAmt.toDouble() + grainAmt.toDouble();
               final monthLabel = _formatMonthLabel(m);
-              return MonthlyChartPoint(label: monthLabel, value: totalMonthRevenue);
+              return MonthlyChartPoint(
+                label: monthLabel,
+                value: totalMonthRevenue,
+              );
+            } else {
+              unavailableMonths.add(m);
             }
+          } on AuthException {
+            rethrow;
           } catch (_) {
-            // Skip individual month failure
+            unavailableMonths.add(m);
           }
           return null;
         });
@@ -157,6 +251,11 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
       if (monthlyPoints.isEmpty) {
         sectionWarnings.add('Monthly trend chart unavailable');
       }
+      if (unavailableMonths.isNotEmpty) {
+        sectionWarnings.add(
+          'Monthly reports unavailable for ${unavailableMonths.map(_formatMonthLabel).join(', ')}',
+        );
+      }
 
       // 4. Fetch Total Visits count from /farm-visits
       int totalVisitsCount = 0;
@@ -175,14 +274,25 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
         }
         if (visitsRes.statusCode == 200) {
           final vJson = jsonDecode(visitsRes.body);
-          if (vJson['pagination'] != null && vJson['pagination']['total'] != null) {
-            totalVisitsCount = (vJson['pagination']['total'] as num).toInt();
-          } else if (vJson['data'] is List) {
-            totalVisitsCount = (vJson['data'] as List).length;
+          final pagination = vJson is Map<String, dynamic>
+              ? vJson['pagination']
+              : null;
+          final total = pagination is Map<String, dynamic>
+              ? pagination['total']
+              : null;
+          if (total is num) {
+            totalVisitsCount = total.toInt();
+          } else {
+            visitsFetchFailed = true;
+            sectionWarnings.add(
+              'Farm visits count unavailable (unexpected response)',
+            );
           }
         } else {
           visitsFetchFailed = true;
-          sectionWarnings.add('Farm visits count unavailable (HTTP ${visitsRes.statusCode})');
+          sectionWarnings.add(
+            'Farm visits count unavailable (HTTP ${visitsRes.statusCode})',
+          );
         }
       } on AuthException {
         rethrow;
@@ -208,12 +318,33 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
         }
         if (whRes.statusCode == 200) {
           final whJson = jsonDecode(whRes.body);
-          if (whJson['data'] is List) {
-            warehousesCount = (whJson['data'] as List).length;
+          if (whJson is Map<String, dynamic> && whJson['data'] is List) {
+            var invalidWarehouse = false;
+            for (final warehouse in whJson['data'] as List) {
+              if (warehouse is! Map<String, dynamic> ||
+                  warehouse['is_active'] is! bool) {
+                invalidWarehouse = true;
+                continue;
+              }
+              if (warehouse['is_active'] == true) warehousesCount++;
+            }
+            if (invalidWarehouse) {
+              warehousesFetchFailed = true;
+              sectionWarnings.add(
+                'Warehouse count unavailable (unexpected response)',
+              );
+            }
+          } else {
+            warehousesFetchFailed = true;
+            sectionWarnings.add(
+              'Warehouse count unavailable (unexpected response)',
+            );
           }
         } else {
           warehousesFetchFailed = true;
-          sectionWarnings.add('Warehouse count unavailable (HTTP ${whRes.statusCode})');
+          sectionWarnings.add(
+            'Warehouse count unavailable (HTTP ${whRes.statusCode})',
+          );
         }
       } on AuthException {
         rethrow;
@@ -239,12 +370,22 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
         }
         if (auditRes.statusCode == 200) {
           final aJson = jsonDecode(auditRes.body);
-          final items = (aJson['data'] is List) ? aJson['data'] as List : [];
-          auditLogs = items
-              .map((item) => AdminAuditItem.fromJson(item as Map<String, dynamic>))
-              .toList();
+          if (aJson is Map<String, dynamic> && aJson['data'] is List) {
+            auditLogs = (aJson['data'] as List)
+                .map(
+                  (item) =>
+                      AdminAuditItem.fromJson(item as Map<String, dynamic>),
+                )
+                .toList();
+          } else {
+            sectionWarnings.add(
+              'Recent activity unavailable (unexpected response)',
+            );
+          }
         } else {
-          sectionWarnings.add('Recent activity unavailable (HTTP ${auditRes.statusCode})');
+          sectionWarnings.add(
+            'Recent activity unavailable (HTTP ${auditRes.statusCode})',
+          );
         }
       } on AuthException {
         rethrow;
@@ -265,7 +406,8 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
       );
     } on SocketException catch (_) {
       throw const AuthException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -281,7 +423,21 @@ class FastApiAdminDashboardRemoteDataSource implements AdminDashboardRemoteDataS
       final parts = yyyyMm.split('-');
       if (parts.length == 2) {
         final m = int.tryParse(parts[1]) ?? 1;
-        const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthNames = [
+          '',
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
         return monthNames[m];
       }
     } catch (_) {}

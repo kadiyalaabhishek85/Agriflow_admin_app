@@ -52,18 +52,18 @@ class AuditLogItem {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'user_id': userId,
-        'actor_name': actorName,
-        'actor_role': actorRole,
-        'action': action,
-        'entity_type': entityType,
-        'entity_id': entityId,
-        'old_value': oldValue,
-        'new_value': newValue,
-        'details': details,
-        'created_at': createdAt,
-      };
+    'id': id,
+    'user_id': userId,
+    'actor_name': actorName,
+    'actor_role': actorRole,
+    'action': action,
+    'entity_type': entityType,
+    'entity_id': entityId,
+    'old_value': oldValue,
+    'new_value': newValue,
+    'details': details,
+    'created_at': createdAt,
+  };
 
   /// Short display date: `2026-09-28T10:32:11Z` → `28 Sep 2026, 10:32`.
   String get createdLabel =>

@@ -9,7 +9,8 @@ import '../../features/auth/data/datasources/auth_local_data_source.dart';
 /// Centralized authenticated HTTP client wrapper for AgriFlow Admin & Manager mobile app.
 ///
 /// Implements:
-/// 1. Automatic 401 interception:
+/// 1. Access-token freshness and automatic 401 interception:
+///    - Refreshes JWTs within 30 seconds of expiry before sending a request.
 ///    - When a request receives 401, attempts a silent token refresh via `POST /api/v1/auth/refresh`.
 ///    - Mutex/lock ensures only one refresh request runs even if multiple calls fail with 401 concurrently.
 ///    - On successful refresh: updates stored tokens in `AuthLocalDataSource` and retries original request exactly once.
@@ -36,8 +37,8 @@ class ApiClient {
     http.Client? httpClient,
     required this.localDataSource,
     this.onSessionExpired,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        _httpClient = httpClient ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       _httpClient = httpClient ?? http.Client();
 
   Uri buildUri(String path, [Map<String, dynamic>? queryParams]) {
     final base = Uri.parse('$baseUrl$apiPrefix$path');
@@ -73,10 +74,7 @@ class ApiClient {
   }) async {
     final uri = _resolveUri(url);
     return _sendWithRetry(
-      () async => _httpClient.get(
-        uri,
-        headers: await _buildHeaders(headers),
-      ),
+      () async => _httpClient.get(uri, headers: await _buildHeaders(headers)),
       timeout: timeout,
       allowTransientRetry: true,
     );
@@ -139,7 +137,9 @@ class ApiClient {
     );
   }
 
-  Future<Map<String, String>> _buildHeaders(Map<String, String>? customHeaders) async {
+  Future<Map<String, String>> _buildHeaders(
+    Map<String, String>? customHeaders,
+  ) async {
     final token = await localDataSource.getAccessToken();
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -154,11 +154,63 @@ class ApiClient {
     return headers;
   }
 
+  bool _isAccessTokenExpiring(String? token) {
+    if (token == null) return false;
+    final parts = token.split('.');
+    if (parts.length != 3) return false;
+
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (payload is! Map<String, dynamic> || payload['exp'] is! num) {
+        return false;
+      }
+
+      final refreshBeforeEpoch =
+          DateTime.now()
+              .toUtc()
+              .add(const Duration(seconds: 30))
+              .millisecondsSinceEpoch ~/
+          1000;
+      return (payload['exp'] as num) <= refreshBeforeEpoch;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  Future<void> _refreshExpiringAccessToken() async {
+    if (!_isAccessTokenExpiring(await localDataSource.getAccessToken())) {
+      return;
+    }
+
+    final result = await _refreshTokenWithLock();
+    if (result.isSuccess) return;
+
+    if (result.isExpired) {
+      await _handleSessionExpired();
+      throw const AuthException(
+        message: 'Your session has expired. Please log in again.',
+        statusCode: 401,
+        errorCode: 'SESSION_EXPIRED',
+      );
+    }
+
+    throw AuthException(
+      message:
+          result.errorMessage ?? 'Unable to refresh session. Please try again.',
+      isNetworkError: result.isNetworkError,
+      statusCode: result.statusCode,
+    );
+  }
+
   Future<http.Response> _sendWithRetry(
     Future<http.Response> Function() requestFn, {
     required Duration timeout,
     bool allowTransientRetry = false,
   }) async {
+    await _refreshExpiringAccessToken();
+
     http.Response response;
     var attempts = 0;
     while (true) {
@@ -181,7 +233,8 @@ class ApiClient {
           continue;
         }
         throw const AuthException(
-          message: 'The server is taking too long to respond. Please check your connection and try again.',
+          message:
+              'The server is taking too long to respond. Please check your connection and try again.',
           isNetworkError: true,
         );
       }
@@ -197,12 +250,14 @@ class ApiClient {
           return await requestFn().timeout(timeout);
         } on SocketException catch (_) {
           throw const AuthException(
-            message: 'Unable to connect. Please check your internet connection.',
+            message:
+                'Unable to connect. Please check your internet connection.',
             isNetworkError: true,
           );
         } on TimeoutException catch (_) {
           throw const AuthException(
-            message: 'The server is taking too long to respond. Please check your connection and try again.',
+            message:
+                'The server is taking too long to respond. Please check your connection and try again.',
             isNetworkError: true,
           );
         }
@@ -217,7 +272,9 @@ class ApiClient {
       } else {
         // Refresh failed due to network/server transient error: DO NOT wipe session
         throw AuthException(
-          message: refreshResult.errorMessage ?? 'Unable to refresh session. Please try again.',
+          message:
+              refreshResult.errorMessage ??
+              'Unable to refresh session. Please try again.',
           isNetworkError: refreshResult.isNetworkError,
           statusCode: refreshResult.statusCode,
         );
@@ -236,7 +293,9 @@ class ApiClient {
       if (token != null && token.isNotEmpty) {
         return _RefreshOutcome.success(token);
       }
-      return const _RefreshOutcome.networkError('Concurrent refresh completed without token.');
+      return const _RefreshOutcome.networkError(
+        'Concurrent refresh completed without token.',
+      );
     }
 
     _refreshCompleter = Completer<String?>();
@@ -269,7 +328,10 @@ class ApiClient {
         if (data != null) {
           final newSession = AuthSession.fromJson(data);
           final isRemembered = await localDataSource.isRemembered();
-          await localDataSource.saveSession(newSession, rememberMe: isRemembered);
+          await localDataSource.saveSession(
+            newSession,
+            rememberMe: isRemembered,
+          );
           _refreshCompleter!.complete(newSession.accessToken);
           return _RefreshOutcome.success(newSession.accessToken);
         }
@@ -281,7 +343,9 @@ class ApiClient {
           refreshRes.statusCode == 422 ||
           refreshRes.statusCode == 400) {
         _refreshCompleter!.complete(null);
-        return const _RefreshOutcome.expired('Refresh token invalid or expired.');
+        return const _RefreshOutcome.expired(
+          'Refresh token invalid or expired.',
+        );
       }
 
       // Server 5xx or unexpected status
@@ -292,13 +356,19 @@ class ApiClient {
       );
     } on SocketException catch (_) {
       _refreshCompleter?.complete(null);
-      return const _RefreshOutcome.networkError('No internet connection during token refresh.');
+      return const _RefreshOutcome.networkError(
+        'No internet connection during token refresh.',
+      );
     } on TimeoutException catch (_) {
       _refreshCompleter?.complete(null);
-      return const _RefreshOutcome.networkError('Token refresh request timed out.');
+      return const _RefreshOutcome.networkError(
+        'Token refresh request timed out.',
+      );
     } catch (_) {
       _refreshCompleter?.complete(null);
-      return const _RefreshOutcome.networkError('Unexpected error during token refresh.');
+      return const _RefreshOutcome.networkError(
+        'Unexpected error during token refresh.',
+      );
     } finally {
       _refreshCompleter = null;
     }
@@ -328,28 +398,28 @@ class _RefreshOutcome {
   });
 
   factory _RefreshOutcome.success(String token) => _RefreshOutcome._(
-        isSuccess: true,
-        isExpired: false,
-        isNetworkError: false,
-        accessToken: token,
-      );
+    isSuccess: true,
+    isExpired: false,
+    isNetworkError: false,
+    accessToken: token,
+  );
 
   const _RefreshOutcome.expired(String reason)
-      : this._(
-          isSuccess: false,
-          isExpired: true,
-          isNetworkError: false,
-          errorMessage: reason,
-          statusCode: 401,
-        );
+    : this._(
+        isSuccess: false,
+        isExpired: true,
+        isNetworkError: false,
+        errorMessage: reason,
+        statusCode: 401,
+      );
 
   const _RefreshOutcome.networkError(String message)
-      : this._(
-          isSuccess: false,
-          isExpired: false,
-          isNetworkError: true,
-          errorMessage: message,
-        );
+    : this._(
+        isSuccess: false,
+        isExpired: false,
+        isNetworkError: true,
+        errorMessage: message,
+      );
 
   factory _RefreshOutcome.serverError(String message, int statusCode) =>
       _RefreshOutcome._(

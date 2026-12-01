@@ -61,7 +61,8 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       widget.controller.loadMoreBookings();
     }
   }
@@ -170,21 +171,23 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
     final recorded = await InspectBookingSheet.show(
       context: context,
       isSubmitting: widget.controller.actionInFlightId == item.id,
+      expectedQuantityKg: item.quantityKg,
       errorMessage: () => widget.controller.errorMessage,
-      onSubmit: ({
-        required goodQuantityKg,
-        required badQuantityKg,
-        rejectionReason,
-        notes,
-      }) {
-        return widget.controller.inspectBooking(
-          bookingId: item.id,
-          goodQuantityKg: goodQuantityKg,
-          badQuantityKg: badQuantityKg,
-          rejectionReason: rejectionReason,
-          notes: notes,
-        );
-      },
+      onSubmit:
+          ({
+            required goodQuantityKg,
+            required badQuantityKg,
+            rejectionReason,
+            notes,
+          }) {
+            return widget.controller.inspectBooking(
+              bookingId: item.id,
+              goodQuantityKg: goodQuantityKg,
+              badQuantityKg: badQuantityKg,
+              rejectionReason: rejectionReason,
+              notes: notes,
+            );
+          },
     );
     if (recorded == true && mounted) {
       // Reload so the backend's post-inspection status is reflected.
@@ -229,9 +232,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 const SizedBox(height: 12),
 
                 // Main Content
-                Expanded(
-                  child: _buildBody(),
-                ),
+                Expanded(child: _buildBody()),
               ],
             ),
           ),
@@ -246,7 +247,11 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: AppColors.text),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: AppColors.text,
+            ),
             onPressed: widget.onBack,
           ),
           const SizedBox(width: 8),
@@ -260,10 +265,9 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 ),
                 Text(
                   'Booking Slots',
-                  style: AppTypography.titleLarge(color: AppColors.text).copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                  ),
+                  style: AppTypography.titleLarge(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w700, fontSize: 20),
                 ),
               ],
             ),
@@ -287,10 +291,18 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
         decoration: InputDecoration(
           hintText: 'Search by farmer or grain...',
           hintStyle: AppTypography.bodySmall(color: AppColors.textMuted),
-          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textMuted),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: AppColors.textMuted,
+          ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                  icon: const Icon(
+                    Icons.clear_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
                   onPressed: () {
                     _searchDebounce?.cancel();
                     _searchController.clear();
@@ -301,7 +313,10 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
               : null,
           filled: true,
           fillColor: AppColors.surface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppColors.radiusMd),
             borderSide: const BorderSide(color: AppColors.line),
@@ -334,65 +349,148 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SizedBox(
-        width: double.infinity,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (int i = 0; i < filters.length; i++) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Builder(
-                  builder: (context) {
-                    final f = filters[i];
-                    final isSelected = active == f.$1;
-                    final totalCount = widget.controller.countForFilter(f.$1);
-
-                    return FilterChip(
-                      label: Text(
-                        totalCount != null ? '${f.$2} ($totalCount)' : f.$2,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : AppColors.text,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                      selected: isSelected,
-                      onSelected: (_) => widget.controller.setFilter(f.$1),
-                      backgroundColor: AppColors.surface,
-                      selectedColor: AppColors.canopy,
-                      side: BorderSide(
-                        color: isSelected ? AppColors.canopy : AppColors.line,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      showCheckmark: false,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      labelPadding: EdgeInsets.zero,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    );
-                  },
-                ),
-              ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final filter in filters.take(3)) ...[
+              if (filter != filters.first) const SizedBox(width: 6),
+              _buildFilterChip(filter, active),
             ],
-          ),
+            const SizedBox(width: 6),
+            OutlinedButton.icon(
+              key: const ValueKey('booking-filter-more'),
+              onPressed: () => _showAllFilters(filters),
+              icon: const Icon(Icons.tune_rounded, size: 16),
+              label: Text(
+                active != 'all' &&
+                        filters.skip(3).any((filter) => filter.$1 == active)
+                    ? 'More · ${filters.firstWhere((filter) => filter.$1 == active).$2}'
+                    : 'More',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.line),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _buildFilterChip((String, String) filter, String active) {
+    final isSelected = active == filter.$1;
+    final totalCount = widget.controller.countForFilter(filter.$1);
+
+    return FilterChip(
+      label: Text(
+        totalCount != null ? '${filter.$2} ($totalCount)' : filter.$2,
+        style: TextStyle(
+          color: isSelected ? Colors.white : AppColors.text,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+          fontSize: 11.5,
+        ),
+      ),
+      selected: isSelected,
+      onSelected: (_) => widget.controller.setFilter(filter.$1),
+      backgroundColor: AppColors.surface,
+      selectedColor: AppColors.canopy,
+      side: BorderSide(color: isSelected ? AppColors.canopy : AppColors.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+      labelPadding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    );
+  }
+
+  Future<void> _showAllFilters(List<(String, String)> filters) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.65,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Text(
+                    'Filter bookings',
+                    style: AppTypography.titleMedium(color: AppColors.text),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: filters.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final filter = filters[index];
+                      final selected =
+                          widget.controller.activeFilter == filter.$1;
+                      final count = widget.controller.countForFilter(filter.$1);
+                      return ListTile(
+                        key: ValueKey('booking-filter-option-${filter.$1}'),
+                        title: Text(filter.$2),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (count != null)
+                              Text(
+                                '$count',
+                                style: AppTypography.bodySmall(
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            if (selected) ...[
+                              const SizedBox(width: 12),
+                              const Icon(
+                                Icons.check_rounded,
+                                color: AppColors.canopy,
+                              ),
+                            ],
+                          ],
+                        ),
+                        onTap: () {
+                          widget.controller.setFilter(filter.$1);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildBody() {
-    if (widget.controller.isLoading || widget.controller.status == BookingViewStatus.initial) {
+    if (widget.controller.isLoading ||
+        widget.controller.status == BookingViewStatus.initial) {
       return const DashboardLoadingView();
     }
 
     if (widget.controller.isError) {
       return DashboardErrorView(
-        message: widget.controller.errorMessage ?? 'Failed to load booking slots',
+        message:
+            widget.controller.errorMessage ?? 'Failed to load booking slots',
         onRetry: widget.controller.loadBookings,
       );
     }
@@ -406,7 +504,11 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.calendar_month_outlined, size: 48, color: AppColors.textMuted.withValues(alpha: 0.5)),
+              Icon(
+                Icons.calendar_month_outlined,
+                size: 48,
+                color: AppColors.textMuted.withValues(alpha: 0.5),
+              ),
               const SizedBox(height: 12),
               Text(
                 'No bookings found',
@@ -442,7 +544,10 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.canopy),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.canopy,
+                  ),
                 ),
               ),
             );

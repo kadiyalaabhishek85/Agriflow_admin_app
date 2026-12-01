@@ -30,10 +30,8 @@ class _MockEventLogRemoteDataSource implements EventLogRemoteDataSource {
   String? lastRole;
 
   @override
-  Future<({
-    List<AuditLogItem> items,
-    AuditLogPagination pagination,
-  })> getAuditLogs({
+  Future<({List<AuditLogItem> items, AuditLogPagination pagination})>
+  getAuditLogs({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -63,10 +61,12 @@ class _MockEventLogRemoteDataSource implements EventLogRemoteDataSource {
     if (search != null && search.isNotEmpty) {
       final q = search.toLowerCase();
       filtered = filtered
-          .where((l) =>
-              l.action.toLowerCase().contains(q) ||
-              (l.details ?? '').toLowerCase().contains(q) ||
-              (l.entityType ?? '').toLowerCase().contains(q))
+          .where(
+            (l) =>
+                l.action.toLowerCase().contains(q) ||
+                (l.details ?? '').toLowerCase().contains(q) ||
+                (l.entityType ?? '').toLowerCase().contains(q),
+          )
           .toList();
     }
 
@@ -164,8 +164,7 @@ void main() {
   });
 
   group('FastApiEventLogRemoteDataSource HTTP Tests', () {
-    test('getAuditLogs sends list contract query params and parses',
-        () async {
+    test('getAuditLogs sends list contract query params and parses', () async {
       final mockClient = MockClient((request) async {
         expect(request.url.path, '/api/v1/admin/audit-logs');
         expect(request.url.queryParameters['page'], '1');
@@ -205,28 +204,32 @@ void main() {
       expect(result.pagination.total, 1);
     });
 
-    test('HTTP error statuses throw typed EventLogsException subclasses',
-        () async {
-      for (final code in [401, 403, 500]) {
-        final mockClient = MockClient((request) async {
-          return http.Response(jsonEncode({'detail': 'Error $code'}), code);
-        });
+    test(
+      'HTTP error statuses throw typed EventLogsException subclasses',
+      () async {
+        for (final code in [401, 403, 500]) {
+          final mockClient = MockClient((request) async {
+            return http.Response(jsonEncode({'detail': 'Error $code'}), code);
+          });
 
-        final ds = FastApiEventLogRemoteDataSource(
-          baseUrl: 'https://test-api.agriflow.com',
-          client: mockClient,
-        );
+          final ds = FastApiEventLogRemoteDataSource(
+            baseUrl: 'https://test-api.agriflow.com',
+            client: mockClient,
+          );
 
-        expect(
-          () => ds.getAuditLogs(accessToken: 'token'),
-          throwsA(predicate((e) {
-            if (code == 401) return e is EventLogsUnauthorizedException;
-            if (code == 403) return e is EventLogsForbiddenException;
-            return e is EventLogsServerException;
-          })),
-        );
-      }
-    });
+          expect(
+            () => ds.getAuditLogs(accessToken: 'token'),
+            throwsA(
+              predicate((e) {
+                if (code == 401) return e is EventLogsUnauthorizedException;
+                if (code == 403) return e is EventLogsForbiddenException;
+                return e is EventLogsServerException;
+              }),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('EventLogController State Tests', () {
@@ -238,7 +241,11 @@ void main() {
       mockDs = _MockEventLogRemoteDataSource();
       mockDs.logsToReturn = [
         sampleLog,
-        AuditLogItem.fromJson({...sampleJson, 'id': 'log-2', 'action': 'login'}),
+        AuditLogItem.fromJson({
+          ...sampleJson,
+          'id': 'log-2',
+          'action': 'login',
+        }),
       ];
       mockDs.paginationToReturn = const AuditLogPagination(
         page: 1,
@@ -247,8 +254,7 @@ void main() {
         totalPages: 1,
       );
       repo = EventLogRepositoryImpl(remoteDataSource: mockDs);
-      controller =
-          EventLogController(repository: repo, accessToken: 'token');
+      controller = EventLogController(repository: repo, accessToken: 'token');
     });
 
     test('loadLogs sets list and totalRecords', () async {
@@ -312,8 +318,9 @@ void main() {
     });
 
     test('loadLogs handles error correctly', () async {
-      mockDs.errorToThrow =
-          const EventLogsServerException(message: 'Log unavailable');
+      mockDs.errorToThrow = const EventLogsServerException(
+        message: 'Log unavailable',
+      );
 
       await controller.loadLogs();
 
@@ -338,8 +345,7 @@ void main() {
         totalPages: 1,
       );
       repo = EventLogRepositoryImpl(remoteDataSource: mockDs);
-      controller =
-          EventLogController(repository: repo, accessToken: 'token');
+      controller = EventLogController(repository: repo, accessToken: 'token');
     });
 
     testWidgets('EventLogScreen renders audit entries', (tester) async {
@@ -348,17 +354,12 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          EventLogScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('event_log_screen')), findsOneWidget);
-      expect(
-        find.byKey(const Key('event_log_tile_log-1')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('event_log_tile_log-1')), findsOneWidget);
       expect(find.text('manager.created'), findsOneWidget);
       expect(find.text('Created manager Anil Kumar'), findsOneWidget);
       expect(find.text('manager'), findsOneWidget);
@@ -366,8 +367,9 @@ void main() {
       expect(find.text('Event Logs · 1'), findsOneWidget);
     });
 
-    testWidgets('EventLogScreen shows empty state when no logs',
-        (tester) async {
+    testWidgets('EventLogScreen shows empty state when no logs', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -375,17 +377,12 @@ void main() {
       mockDs.logsToReturn = [];
 
       await tester.pumpWidget(
-        _buildTestApp(
-          EventLogScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('No events found'), findsOneWidget);
-      expect(
-        find.byKey(const Key('event_log_tile_log-1')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('event_log_tile_log-1')), findsNothing);
     });
 
     testWidgets('Search field filters entries server-side', (tester) async {
@@ -410,9 +407,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        _buildTestApp(
-          EventLogScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('event_log_tile_log-1')), findsOneWidget);
@@ -440,13 +435,12 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      mockDs.errorToThrow =
-          const EventLogsServerException(message: 'Log unavailable');
+      mockDs.errorToThrow = const EventLogsServerException(
+        message: 'Log unavailable',
+      );
 
       await tester.pumpWidget(
-        _buildTestApp(
-          EventLogScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -461,45 +455,45 @@ void main() {
       expect(find.byKey(const Key('event_log_tile_log-1')), findsOneWidget);
     });
 
-    testWidgets('EventLogScreen displays actor role chip and filters by manager/farmer',
-        (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize);
+    testWidgets(
+      'EventLogScreen displays actor role chip and filters by manager/farmer',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize);
 
-      mockDs.logsToReturn = [
-        AuditLogItem.fromJson({
-          ...sampleJson,
-          'id': 'log-mgr',
-          'actor_name': 'Suresh Manager',
-          'actor_role': 'manager',
-          'action': 'visit.create',
-        }),
-        AuditLogItem.fromJson({
-          ...sampleJson,
-          'id': 'log-frm',
-          'actor_name': 'Ramesh Farmer',
-          'actor_role': 'farmer',
-          'action': 'seed_purchase.create',
-        }),
-      ];
+        mockDs.logsToReturn = [
+          AuditLogItem.fromJson({
+            ...sampleJson,
+            'id': 'log-mgr',
+            'actor_name': 'Suresh Manager',
+            'actor_role': 'manager',
+            'action': 'visit.create',
+          }),
+          AuditLogItem.fromJson({
+            ...sampleJson,
+            'id': 'log-frm',
+            'actor_name': 'Ramesh Farmer',
+            'actor_role': 'farmer',
+            'action': 'seed_purchase.create',
+          }),
+        ];
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          EventLogScreen(controller: controller, onBack: () {}),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Suresh Manager'), findsOneWidget);
-      expect(find.text('Ramesh Farmer'), findsOneWidget);
+        expect(find.text('Suresh Manager'), findsOneWidget);
+        expect(find.text('Ramesh Farmer'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('event_log_role_farmer')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('event_log_role_farmer')));
+        await tester.pumpAndSettle();
 
-      expect(mockDs.lastRole, 'farmer');
-      expect(find.text('Ramesh Farmer'), findsOneWidget);
-      expect(find.text('Suresh Manager'), findsNothing);
-    });
+        expect(mockDs.lastRole, 'farmer');
+        expect(find.text('Ramesh Farmer'), findsOneWidget);
+        expect(find.text('Suresh Manager'), findsNothing);
+      },
+    );
   });
 }

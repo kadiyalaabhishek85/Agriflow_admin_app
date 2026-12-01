@@ -34,7 +34,8 @@ class EmptyStateView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: icon ??
+              child:
+                  icon ??
                   const Icon(
                     Icons.inbox_outlined,
                     size: 26,
@@ -56,10 +57,7 @@ class EmptyStateView extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (action != null) ...[
-              const SizedBox(height: 16),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),
@@ -172,11 +170,7 @@ class AppErrorView extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
 
-  const AppErrorView({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const AppErrorView({super.key, required this.message, this.onRetry});
 
   @override
   Widget build(BuildContext context) {

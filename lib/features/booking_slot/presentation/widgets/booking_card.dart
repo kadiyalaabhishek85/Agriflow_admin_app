@@ -50,10 +50,9 @@ class BookingCard extends StatelessWidget {
                 child: Center(
                   child: Text(
                     initials,
-                    style: AppTypography.titleSmall(color: AppColors.canopyDeep).copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
+                    style: AppTypography.titleSmall(
+                      color: AppColors.canopyDeep,
+                    ).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
                   ),
                 ),
               ),
@@ -65,22 +64,25 @@ class BookingCard extends StatelessWidget {
                   children: [
                     Text(
                       item.displayName,
-                      style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTypography.bodyMedium(
+                        color: AppColors.text,
+                      ).copyWith(fontWeight: FontWeight.w700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${item.grainType} · ${item.quantityQtl.toStringAsFixed(2)} Qtl (${item.quantityKg.toStringAsFixed(0)} kg)',
-                      style: AppTypography.bodySmall(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.textMuted,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      item.enrichedSlotTime != null && item.enrichedSlotTime!.isNotEmpty
+                      item.enrichedSlotTime != null &&
+                              item.enrichedSlotTime!.isNotEmpty
                           ? '${AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD')} · ${item.enrichedSlotTime} · ${item.displayWarehouse}'
                           : '${AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD')} · ${item.displayWarehouse}',
                       style: AppTypography.caption(color: AppColors.textFaint),
@@ -111,10 +113,11 @@ class BookingCard extends StatelessWidget {
                 children: [
                   Text(
                     'ID: ${item.id.length > 8 ? item.id.substring(0, 8) : item.id}',
-                    style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-                      fontFamily: 'RobotoMono',
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.caption(color: AppColors.textMuted)
+                        .copyWith(
+                          fontFamily: 'RobotoMono',
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                   if (item.displayPhone.isNotEmpty)
                     Text(
@@ -128,7 +131,10 @@ class BookingCard extends StatelessWidget {
                   const SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.canopy),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.canopy,
+                    ),
                   )
                 else
                   Row(
@@ -140,13 +146,22 @@ class BookingCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.bad,
                           side: const BorderSide(color: Color(0xFFFCA5A5)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           minimumSize: const Size(60, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text('Reject', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: const Text(
+                          'Reject',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       // Approve / Confirm Button
@@ -155,14 +170,23 @@ class BookingCard extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.canopy,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           minimumSize: const Size(68, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                           elevation: 0,
                         ),
-                        child: const Text('Approve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: const Text(
+                          'Approve',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -171,16 +195,16 @@ class BookingCard extends StatelessWidget {
                   item.isConfirmed
                       ? 'Confirmed for Delivery'
                       : item.isDelivered
-                          ? 'Delivered to Warehouse'
-                          : item.isCancelled
-                              ? 'Booking Cancelled'
-                              : item.status.toUpperCase(),
+                      ? 'Delivered to Warehouse'
+                      : item.isCancelled
+                      ? 'Booking Cancelled'
+                      : item.status.toUpperCase(),
                   style: AppTypography.caption(
                     color: item.isConfirmed
                         ? AppColors.canopyDeep
                         : item.isCancelled
-                            ? AppColors.bad
-                            : AppColors.textMuted,
+                        ? AppColors.bad
+                        : AppColors.textMuted,
                   ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ],

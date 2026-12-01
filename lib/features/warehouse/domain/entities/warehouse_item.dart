@@ -38,17 +38,21 @@ class WarehouseItem {
   /// Display string helpers
   String get displayTotalCapacityQtl => totalCapacityQtl.toStringAsFixed(2);
   String get displayCurrentLoadQtl => currentLoadQtl.toStringAsFixed(2);
-  String get displayAvailableCapacityQtl => availableCapacityQtl.toStringAsFixed(2);
+  String get displayAvailableCapacityQtl =>
+      availableCapacityQtl.toStringAsFixed(2);
   String get displayOccupancyPercent => occupancyPercent.toStringAsFixed(1);
 
   /// Occupancy percentage, guarded against division by zero
-  double get occupancyPercent =>
-      totalCapacityKg <= 0.0 ? 0.0 : ((currentLoadKg / totalCapacityKg) * 100.0);
+  double get occupancyPercent => totalCapacityKg <= 0.0
+      ? 0.0
+      : ((currentLoadKg / totalCapacityKg) * 100.0);
 
   /// Occupancy color thresholds
   bool get isSafeOccupancy => occupancyPercent < 60.0;
-  bool get isModerateOccupancy => occupancyPercent >= 60.0 && occupancyPercent <= 80.0;
-  bool get isNearCapacity => occupancyPercent > 80.0 && occupancyPercent < 100.0;
+  bool get isModerateOccupancy =>
+      occupancyPercent >= 60.0 && occupancyPercent <= 80.0;
+  bool get isNearCapacity =>
+      occupancyPercent > 80.0 && occupancyPercent < 100.0;
   bool get isOverCapacity => occupancyPercent >= 100.0;
 
   factory WarehouseItem.fromJson(Map<String, dynamic> json) {

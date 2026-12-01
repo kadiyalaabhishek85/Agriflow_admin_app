@@ -61,17 +61,17 @@ class _AppScaffoldState extends State<AppScaffold> {
           backgroundColor: AppColors.background,
           appBar: widget.showAppBar
               ? (widget.customAppBar ??
-                  AppNavbar(
-                    role: widget.role,
-                    onOpenDrawer: _openDrawer,
-                    onOpenNotifications: () {
-                      widget.onNavigate?.call('notifications');
-                    },
-                    onLogoTap: () {
-                      widget.onNavigate?.call('home');
-                    },
-                    hasUnreadNotifications: widget.unreadNotifications > 0,
-                  ))
+                    AppNavbar(
+                      role: widget.role,
+                      onOpenDrawer: _openDrawer,
+                      onOpenNotifications: () {
+                        widget.onNavigate?.call('notifications');
+                      },
+                      onLogoTap: () {
+                        widget.onNavigate?.call('home');
+                      },
+                      hasUnreadNotifications: widget.unreadNotifications > 0,
+                    ))
               : null,
           drawer: CustomDrawer(
             role: widget.role,
@@ -88,7 +88,8 @@ class _AppScaffoldState extends State<AppScaffold> {
             pendingOrders: widget.pendingOrders,
           ),
           body: widget.body,
-          bottomNavigationBar: widget.showBottomNav && widget.onTabSelected != null
+          bottomNavigationBar:
+              widget.showBottomNav && widget.onTabSelected != null
               ? CustomTabbar(
                   role: widget.role,
                   selectedIndex: widget.selectedTabIndex,

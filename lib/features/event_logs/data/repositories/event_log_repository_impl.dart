@@ -10,10 +10,8 @@ class EventLogRepositoryImpl implements EventLogRepository {
   EventLogRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<({
-    List<AuditLogItem> items,
-    AuditLogPagination pagination,
-  })> getAuditLogs({
+  Future<({List<AuditLogItem> items, AuditLogPagination pagination})>
+  getAuditLogs({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

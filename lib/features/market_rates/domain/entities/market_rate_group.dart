@@ -5,10 +5,7 @@ class MarketRateGroup {
   final String cropType;
   final List<MarketRateItem> rates;
 
-  const MarketRateGroup({
-    required this.cropType,
-    required this.rates,
-  });
+  const MarketRateGroup({required this.cropType, required this.rates});
 
   /// Canonical grade ordering used by the approved HTML grade grid.
   static const List<String> gradeOrder = ['A', 'B', 'C'];
@@ -32,11 +29,21 @@ class MarketRateGroup {
       byCrop.putIfAbsent(rate.cropType, () => []).add(rate);
     }
 
-    final groups = byCrop.entries.map((entry) {
-      final sorted = [...entry.value]..sort(_compareRates);
-      return MarketRateGroup(cropType: entry.key, rates: sorted);
-    }).toList()
-      ..sort((a, b) => a.cropType.toLowerCase().compareTo(b.cropType.toLowerCase()));
+    final groups =
+        byCrop.entries.map((entry) {
+          final sorted = [...entry.value]..sort(_compareRates);
+          final latestByGrade = <String, MarketRateItem>{};
+          for (final rate in sorted) {
+            latestByGrade.putIfAbsent(rate.grade, () => rate);
+          }
+          return MarketRateGroup(
+            cropType: entry.key,
+            rates: latestByGrade.values.toList()..sort(_compareRates),
+          );
+        }).toList()..sort(
+          (a, b) =>
+              a.cropType.toLowerCase().compareTo(b.cropType.toLowerCase()),
+        );
 
     return groups;
   }

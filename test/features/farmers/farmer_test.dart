@@ -71,7 +71,9 @@ class _MockFarmerRemoteDataSource implements FarmerRemoteDataSource {
 
     var filtered = List<FarmerItem>.from(farmersToReturn);
     if (status != null && status != 'all') {
-      filtered = filtered.where((f) => f.status.toLowerCase() == status.toLowerCase()).toList();
+      filtered = filtered
+          .where((f) => f.status.toLowerCase() == status.toLowerCase())
+          .toList();
     }
     if (search != null && search.isNotEmpty) {
       final q = search.toLowerCase();
@@ -201,7 +203,8 @@ class _MockFarmerRemoteDataSource implements FarmerRemoteDataSource {
   }
 
   @override
-  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})> getBankChangeRequests({
+  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})>
+  getBankChangeRequests({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -326,12 +329,7 @@ void main() {
       expect(empty.totalRecords, 0);
       expect(empty.hasNext, isFalse);
 
-      final json = {
-        'page': 2,
-        'page_size': 10,
-        'total': 35,
-        'total_pages': 4,
-      };
+      final json = {'page': 2, 'page_size': 10, 'total': 35, 'total_pages': 4};
 
       final pag = FarmerPagination.fromJson(json);
       expect(pag.page, 2);
@@ -352,28 +350,31 @@ void main() {
       expect(lastPage.hasPrevious, isTrue);
     });
 
-    test('BankChangeRequestItem.fromJson parses fields and displays name fallback', () {
-      final json = {
-        'id': 'bcr-uuid-1',
-        'farmer_id': 'f-uuid-12345678',
-        'bank_name': 'HDFC Bank',
-        'account_number': '987654321',
-        'ifsc_code': 'HDFC0001234',
-        'upi_id': 'user@hdfc',
-        'status': 'pending',
-        'admin_notes': null,
-        'requested_at': '2026-07-10T12:00:00Z',
-      };
+    test(
+      'BankChangeRequestItem.fromJson parses fields and displays name fallback',
+      () {
+        final json = {
+          'id': 'bcr-uuid-1',
+          'farmer_id': 'f-uuid-12345678',
+          'bank_name': 'HDFC Bank',
+          'account_number': '987654321',
+          'ifsc_code': 'HDFC0001234',
+          'upi_id': 'user@hdfc',
+          'status': 'pending',
+          'admin_notes': null,
+          'requested_at': '2026-07-10T12:00:00Z',
+        };
 
-      final req = BankChangeRequestItem.fromJson(json);
-      expect(req.id, 'bcr-uuid-1');
-      expect(req.bankName, 'HDFC Bank');
-      expect(req.isPending, isTrue);
-      expect(req.displayFarmerName, 'Farmer #f-uuid-1');
+        final req = BankChangeRequestItem.fromJson(json);
+        expect(req.id, 'bcr-uuid-1');
+        expect(req.bankName, 'HDFC Bank');
+        expect(req.isPending, isTrue);
+        expect(req.displayFarmerName, 'Farmer #f-uuid-1');
 
-      final enriched = req.copyWithEnrichment(farmerName: 'Kavitha');
-      expect(enriched.displayFarmerName, 'Kavitha');
-    });
+        final enriched = req.copyWithEnrichment(farmerName: 'Kavitha');
+        expect(enriched.displayFarmerName, 'Kavitha');
+      },
+    );
   });
 
   group('FastApiFarmerRemoteDataSource HTTP Tests', () {
@@ -391,14 +392,14 @@ void main() {
               'phone': '9876543210',
               'status': 'active',
               'created_at': '2026-01-01T00:00:00Z',
-            }
+            },
           ],
           'pagination': {
             'page': 1,
             'page_size': 20,
             'total': 1,
             'total_pages': 1,
-          }
+          },
         });
         return http.Response(responseBody, 200);
       });
@@ -426,7 +427,7 @@ void main() {
               'phone': '9998887776',
               'status': 'active',
               'created_at': '2026-01-01T00:00:00Z',
-            }
+            },
           }),
           200,
         );
@@ -460,7 +461,7 @@ void main() {
               'phone': '9998887776',
               'status': 'active',
               'created_at': '2026-01-01T00:00:00Z',
-            }
+            },
           }),
           200,
         );
@@ -496,7 +497,7 @@ void main() {
               'phone': '9876543210',
               'status': 'pending',
               'created_at': '2026-01-01T00:00:00Z',
-            }
+            },
           }),
           201,
         );
@@ -517,33 +518,38 @@ void main() {
       expect(created.name, 'New Farmer');
     });
 
-    test('HTTP Error Statuses throw appropriate FarmerException subclasses', () async {
-      for (final code in [401, 403, 404, 409, 422, 500]) {
-        final mockClient = MockClient((request) async {
-          return http.Response(
-            jsonEncode({'detail': 'Error $code occurred'}),
-            code,
+    test(
+      'HTTP Error Statuses throw appropriate FarmerException subclasses',
+      () async {
+        for (final code in [401, 403, 404, 409, 422, 500]) {
+          final mockClient = MockClient((request) async {
+            return http.Response(
+              jsonEncode({'detail': 'Error $code occurred'}),
+              code,
+            );
+          });
+
+          final dataSource = FastApiFarmerRemoteDataSource(
+            baseUrl: 'https://test-api.agriflow.com',
+            client: mockClient,
           );
-        });
 
-        final dataSource = FastApiFarmerRemoteDataSource(
-          baseUrl: 'https://test-api.agriflow.com',
-          client: mockClient,
-        );
-
-        expect(
-          () => dataSource.getFarmers(accessToken: 'test-token'),
-          throwsA(predicate((e) {
-            if (code == 401) return e is FarmerUnauthorizedException;
-            if (code == 403) return e is FarmerForbiddenException;
-            if (code == 404) return e is FarmerNotFoundException;
-            if (code == 409) return e is FarmerConflictException;
-            if (code == 422) return e is FarmerValidationException;
-            return e is FarmerServerException;
-          })),
-        );
-      }
-    });
+          expect(
+            () => dataSource.getFarmers(accessToken: 'test-token'),
+            throwsA(
+              predicate((e) {
+                if (code == 401) return e is FarmerUnauthorizedException;
+                if (code == 403) return e is FarmerForbiddenException;
+                if (code == 404) return e is FarmerNotFoundException;
+                if (code == 409) return e is FarmerConflictException;
+                if (code == 422) return e is FarmerValidationException;
+                return e is FarmerServerException;
+              }),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('FarmerRepositoryImpl Tests', () {
@@ -612,21 +618,24 @@ void main() {
       controller = FarmerController(repository: repo, accessToken: 'token');
     });
 
-    test('loadFarmers sets state and calculates active/pending counts', () async {
-      expect(controller.isLoading, isFalse);
-      expect(controller.farmers, isEmpty);
+    test(
+      'loadFarmers sets state and calculates active/pending counts',
+      () async {
+        expect(controller.isLoading, isFalse);
+        expect(controller.farmers, isEmpty);
 
-      final loadFuture = controller.loadFarmers();
-      expect(controller.isLoading, isTrue);
+        final loadFuture = controller.loadFarmers();
+        expect(controller.isLoading, isTrue);
 
-      await loadFuture;
+        await loadFuture;
 
-      expect(controller.isLoading, isFalse);
-      expect(controller.farmers.length, 2);
-      expect(controller.activeCount, 1);
-      expect(controller.pendingCount, 1);
-      expect(controller.totalRecords, 2);
-    });
+        expect(controller.isLoading, isFalse);
+        expect(controller.farmers.length, 2);
+        expect(controller.activeCount, 1);
+        expect(controller.pendingCount, 1);
+        expect(controller.totalRecords, 2);
+      },
+    );
 
     test('approveFarmer updates status in controller list', () async {
       await controller.loadFarmers();
@@ -677,7 +686,9 @@ void main() {
     });
 
     test('loadFarmers handles error correctly', () async {
-      mockDs.errorToThrow = const FarmerServerException(message: 'Server error 500');
+      mockDs.errorToThrow = const FarmerServerException(
+        message: 'Server error 500',
+      );
 
       await controller.loadFarmers();
 
@@ -715,16 +726,15 @@ void main() {
       controller = FarmerController(repository: repo, accessToken: 'token');
     });
 
-    testWidgets('FarmerCard renders farmer details and triggers tap', (tester) async {
+    testWidgets('FarmerCard renders farmer details and triggers tap', (
+      tester,
+    ) async {
       bool tapped = false;
 
       await tester.pumpWidget(
         _buildTestApp(
           Scaffold(
-            body: FarmerCard(
-              farmer: testFarmer,
-              onTap: () => tapped = true,
-            ),
+            body: FarmerCard(farmer: testFarmer, onTap: () => tapped = true),
           ),
         ),
       );
@@ -741,44 +751,49 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('FarmerDetailSheet renders correctly and invokes dialer & approval', (tester) async {
-      String? dialedPhone;
-      bool approved = false;
+    testWidgets(
+      'FarmerDetailSheet renders correctly and invokes dialer & approval',
+      (tester) async {
+        String? dialedPhone;
+        bool approved = false;
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          Scaffold(
-            body: FarmerDetailSheet(
-              farmer: testFarmer,
-              isAdmin: true,
-              onCallFarmer: (phone) => dialedPhone = phone,
-              onApprove: () => approved = true,
-              onReject: () {},
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: testFarmer,
+                isAdmin: true,
+                onCallFarmer: (phone) => dialedPhone = phone,
+                onApprove: () => approved = true,
+                onReject: () {},
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('FARMER PROFILE'), findsOneWidget);
-      expect(find.text('Ramesh Patel'), findsOneWidget);
-      expect(find.text('12.5 acres'), findsOneWidget);
+        expect(find.text('FARMER PROFILE'), findsOneWidget);
+        expect(find.text('Ramesh Patel'), findsOneWidget);
+        expect(find.text('12.5 acres'), findsOneWidget);
 
-      // Call button
-      final callBtn = find.textContaining('Call Ramesh');
-      expect(callBtn, findsOneWidget);
-      await tester.tap(callBtn);
-      await tester.pump();
-      expect(dialedPhone, '9876543210');
+        // Call button
+        final callBtn = find.textContaining('Call Ramesh');
+        expect(callBtn, findsOneWidget);
+        await tester.tap(callBtn);
+        await tester.pump();
+        expect(dialedPhone, '9876543210');
 
-      // Approve button
-      final approveBtn = find.text('Approve');
-      expect(approveBtn, findsOneWidget);
-      await tester.tap(approveBtn);
-      await tester.pump();
-      expect(approved, isTrue);
-    });
+        // Approve button
+        final approveBtn = find.text('Approve');
+        expect(approveBtn, findsOneWidget);
+        await tester.tap(approveBtn);
+        await tester.pump();
+        expect(approved, isTrue);
+      },
+    );
 
-    testWidgets('Manager does not see Suspend Farmer action in Detail Sheet', (tester) async {
+    testWidgets('Manager does not see Suspend Farmer action in Detail Sheet', (
+      tester,
+    ) async {
       final activeFarmer = testFarmer.copyWith(status: 'active');
 
       await tester.pumpWidget(
@@ -796,28 +811,31 @@ void main() {
       expect(find.text('Suspend Farmer Account'), findsNothing);
     });
 
-    testWidgets('Admin sees Suspend Farmer action for Active Farmer in Detail Sheet', (tester) async {
-      final activeFarmer = testFarmer.copyWith(status: 'active');
-      bool suspended = false;
+    testWidgets(
+      'Admin sees Suspend Farmer action for Active Farmer in Detail Sheet',
+      (tester) async {
+        final activeFarmer = testFarmer.copyWith(status: 'active');
+        bool suspended = false;
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          Scaffold(
-            body: FarmerDetailSheet(
-              farmer: activeFarmer,
-              isAdmin: true, // Admin Role
-              onSuspend: () => suspended = true,
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: activeFarmer,
+                isAdmin: true, // Admin Role
+                onSuspend: () => suspended = true,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      final suspendBtn = find.text('Suspend Farmer Account');
-      expect(suspendBtn, findsOneWidget);
-      await tester.tap(suspendBtn);
-      await tester.pump();
-      expect(suspended, isTrue);
-    });
+        final suspendBtn = find.text('Suspend Farmer Account');
+        expect(suspendBtn, findsOneWidget);
+        await tester.tap(suspendBtn);
+        await tester.pump();
+        expect(suspended, isTrue);
+      },
+    );
 
     testWidgets('AddFarmerSheet validates required fields', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
@@ -829,16 +847,16 @@ void main() {
         _buildTestApp(
           Scaffold(
             body: AddFarmerSheet(
-              onSubmit: ({
-                required String name,
-                required String phone,
-                required String password,
-                String? email,
-                String? address,
-                double? acresOfLand,
-                String? cropAddress,
-              }) async =>
-                  true,
+              onSubmit:
+                  ({
+                    required String name,
+                    required String phone,
+                    required String password,
+                    String? email,
+                    String? address,
+                    double? acresOfLand,
+                    String? cropAddress,
+                  }) async => true,
             ),
           ),
         ),
@@ -852,7 +870,9 @@ void main() {
       expect(find.text('Please enter farmer full name'), findsOneWidget);
     });
 
-    testWidgets('FarmerScreen renders Admin view with bank requests icon', (tester) async {
+    testWidgets('FarmerScreen renders Admin view with bank requests icon', (
+      tester,
+    ) async {
       await controller.loadFarmers();
 
       await tester.pumpWidget(
@@ -873,55 +893,67 @@ void main() {
       expect(find.byIcon(Icons.account_balance_outlined), findsOneWidget);
     });
 
-    testWidgets('FarmerScreen renders Manager view without bank requests icon', (tester) async {
-      await controller.loadFarmers();
+    testWidgets(
+      'FarmerScreen renders Manager view without bank requests icon',
+      (tester) async {
+        await controller.loadFarmers();
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          FarmerScreen(
-            controller: controller,
-            onBack: () {},
-            isManagerRole: true, // Manager
+        await tester.pumpWidget(
+          _buildTestApp(
+            FarmerScreen(
+              controller: controller,
+              onBack: () {},
+              isManagerRole: true, // Manager
+            ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('FARMER DIRECTORY'), findsOneWidget);
-      expect(find.text('All Farmers'), findsOneWidget);
-      expect(find.byIcon(Icons.account_balance_outlined), findsNothing);
-    });
+        expect(find.text('FARMER DIRECTORY'), findsOneWidget);
+        expect(find.text('All Farmers'), findsOneWidget);
+        expect(find.byIcon(Icons.account_balance_outlined), findsNothing);
+      },
+    );
 
-    testWidgets('FarmerScreen renders uncropped filter chips and filters on tap', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'FarmerScreen renders uncropped filter chips and filters on tap',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await controller.loadFarmers();
+        await controller.loadFarmers();
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          FarmerScreen(
-            controller: controller,
-            onBack: () {},
-            isManagerRole: false,
+        await tester.pumpWidget(
+          _buildTestApp(
+            FarmerScreen(
+              controller: controller,
+              onBack: () {},
+              isManagerRole: false,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      for (final filter in ['all', 'active', 'pending', 'rejected', 'suspended']) {
-        final chipFinder = find.byKey(Key('farmer_filter_$filter'));
-        expect(chipFinder, findsOneWidget);
-        expect(tester.getRect(chipFinder).right, lessThanOrEqualTo(360.0));
-      }
+        for (final filter in [
+          'all',
+          'active',
+          'pending',
+          'rejected',
+          'suspended',
+        ]) {
+          final chipFinder = find.byKey(Key('farmer_filter_$filter'));
+          expect(chipFinder, findsOneWidget);
+          expect(tester.getRect(chipFinder).right, lessThanOrEqualTo(360.0));
+        }
 
-      await tester.tap(find.byKey(const Key('farmer_filter_pending')));
-      await tester.pumpAndSettle();
-      expect(controller.currentFilter, 'pending');
-      expect(controller.farmers.every((f) => f.status == 'pending'), isTrue);
-    });
+        await tester.tap(find.byKey(const Key('farmer_filter_pending')));
+        await tester.pumpAndSettle();
+        expect(controller.currentFilter, 'pending');
+        expect(controller.farmers.every((f) => f.status == 'pending'), isTrue);
+      },
+    );
   });
 
   group('Responsive Layout Tests (320x600, 360x800, 412x915)', () {
@@ -944,7 +976,7 @@ void main() {
             acresOfLand: '15.5',
             bankStatus: 'approved',
           ),
-        )
+        ),
       ];
       repo = FarmerRepositoryImpl(remoteDataSource: mockDs);
       controller = FarmerController(repository: repo, accessToken: 'token');
@@ -955,24 +987,23 @@ void main() {
       const Size(360, 800), // Standard Android
       const Size(412, 915), // Large Android
     ]) {
-      testWidgets('FarmerScreen renders at ${size.width}x${size.height} without overflow',
-          (tester) async {
-        await controller.loadFarmers();
+      testWidgets(
+        'FarmerScreen renders at ${size.width}x${size.height} without overflow',
+        (tester) async {
+          await controller.loadFarmers();
 
-        await tester.pumpWidget(
-          _buildTestApp(
-            FarmerScreen(
-              controller: controller,
-              onBack: () {},
+          await tester.pumpWidget(
+            _buildTestApp(
+              FarmerScreen(controller: controller, onBack: () {}),
+              mediaSize: size,
             ),
-            mediaSize: size,
-          ),
-        );
-        await tester.pump();
+          );
+          await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('All Farmers'), findsOneWidget);
-      });
+          expect(tester.takeException(), isNull);
+          expect(find.text('All Farmers'), findsOneWidget);
+        },
+      );
     }
   });
 
@@ -1047,108 +1078,134 @@ void main() {
       expect(controller.pagination.hasNext, isFalse);
     });
 
-    test('loadFarmerDetail fetches detail and updates selection (rec 7)', () async {
-      await controller.loadFarmers();
-      controller.selectFarmer(controller.farmers.first);
+    test(
+      'loadFarmerDetail fetches detail and updates selection (rec 7)',
+      () async {
+        await controller.loadFarmers();
+        controller.selectFarmer(controller.farmers.first);
 
-      final detail = await controller.loadFarmerDetail('f-1');
+        final detail = await controller.loadFarmerDetail('f-1');
 
-      expect(detail, isNotNull);
-      expect(mockDs.getDetailCallCount, 1);
-      expect(controller.selectedFarmer?.id, 'f-1');
-      expect(controller.isLoadingDetail, isFalse);
-    });
+        expect(detail, isNotNull);
+        expect(mockDs.getDetailCallCount, 1);
+        expect(controller.selectedFarmer?.id, 'f-1');
+        expect(controller.isLoadingDetail, isFalse);
+      },
+    );
 
-    test('updateFarmerProfile succeeds and refreshes cached farmer (FEAT-04)',
-        () async {
-      await controller.loadFarmers();
+    test(
+      'updateFarmerProfile succeeds and refreshes cached farmer (FEAT-04)',
+      () async {
+        await controller.loadFarmers();
 
-      final ok = await controller.updateFarmerProfile(
-        farmerId: 'f-1',
-        name: 'Ramulu N',
-        phone: '9876543211',
-        acresOfLand: 7.5,
-        soilType: 'Black Soil',
-      );
+        final ok = await controller.updateFarmerProfile(
+          farmerId: 'f-1',
+          name: 'Ramulu N',
+          phone: '9876543211',
+          acresOfLand: 7.5,
+          soilType: 'Black Soil',
+        );
 
-      expect(ok, isTrue);
-      expect(mockDs.updateProfileCallCount, 1);
-      expect(mockDs.lastUpdatedName, 'Ramulu N');
-      expect(mockDs.lastUpdatedPhone, '9876543211');
-      expect(controller.farmers.first.name, 'Ramulu N');
-      expect(controller.errorMessage, isNull);
-      expect(controller.isSubmitting, isFalse);
-    });
+        expect(ok, isTrue);
+        expect(mockDs.updateProfileCallCount, 1);
+        expect(mockDs.lastUpdatedName, 'Ramulu N');
+        expect(mockDs.lastUpdatedPhone, '9876543211');
+        expect(controller.farmers.first.name, 'Ramulu N');
+        expect(controller.errorMessage, isNull);
+        expect(controller.isSubmitting, isFalse);
+      },
+    );
 
-    test('updateFarmerProfile failure returns false and sets errorMessage',
-        () async {
-      await controller.loadFarmers();
-      mockDs.errorToThrow = const FarmerServerException(message: 'Patch failed');
+    test(
+      'updateFarmerProfile failure returns false and sets errorMessage',
+      () async {
+        await controller.loadFarmers();
+        mockDs.errorToThrow = const FarmerServerException(
+          message: 'Patch failed',
+        );
 
-      final ok = await controller.updateFarmerProfile(farmerId: 'f-1', name: 'X Y');
+        final ok = await controller.updateFarmerProfile(
+          farmerId: 'f-1',
+          name: 'X Y',
+        );
 
-      expect(ok, isFalse);
-      expect(controller.errorMessage, 'Patch failed');
-      expect(controller.isSubmitting, isFalse);
-    });
+        expect(ok, isFalse);
+        expect(controller.errorMessage, 'Patch failed');
+        expect(controller.isSubmitting, isFalse);
+      },
+    );
 
-    test('bank change requests paginate via loadMoreBankRequests (rec 9)',
-        () async {
-      mockDs.bankRequestsToReturn = [BankChangeRequestItem.fromJson(sampleBankJson)];
-      mockDs.bankPage2Items = [
-        BankChangeRequestItem.fromJson({...sampleBankJson, 'id': 'bcr-2'}),
-      ];
+    test(
+      'bank change requests paginate via loadMoreBankRequests (rec 9)',
+      () async {
+        mockDs.bankRequestsToReturn = [
+          BankChangeRequestItem.fromJson(sampleBankJson),
+        ];
+        mockDs.bankPage2Items = [
+          BankChangeRequestItem.fromJson({...sampleBankJson, 'id': 'bcr-2'}),
+        ];
 
-      await controller.loadBankChangeRequests();
-      expect(controller.bankRequests.length, 1);
-      expect(controller.bankRequestsHasMore, isTrue);
+        await controller.loadBankChangeRequests();
+        expect(controller.bankRequests.length, 1);
+        expect(controller.bankRequestsHasMore, isTrue);
 
-      await controller.loadMoreBankRequests();
+        await controller.loadMoreBankRequests();
 
-      expect(controller.bankRequests.length, 2);
-      expect(controller.bankRequests.map((r) => r.id), contains('bcr-2'));
-      expect(controller.bankRequestsHasMore, isFalse);
-      expect(controller.isLoadingMoreBankRequests, isFalse);
-    });
+        expect(controller.bankRequests.length, 2);
+        expect(controller.bankRequests.map((r) => r.id), contains('bcr-2'));
+        expect(controller.bankRequestsHasMore, isFalse);
+        expect(controller.isLoadingMoreBankRequests, isFalse);
+      },
+    );
 
-    test('getBankChangeRequests warms farmer lookup before enriching (rec 8)',
-        () async {
-      mockDs.bankRequestsToReturn = [BankChangeRequestItem.fromJson(sampleBankJson)];
+    test(
+      'getBankChangeRequests warms farmer lookup before enriching (rec 8)',
+      () async {
+        mockDs.bankRequestsToReturn = [
+          BankChangeRequestItem.fromJson(sampleBankJson),
+        ];
 
-      final result = await repo.getBankChangeRequests(accessToken: 'token');
+        final result = await repo.getBankChangeRequests(accessToken: 'token');
 
-      expect(mockDs.getFarmersCallCount, greaterThanOrEqualTo(1));
-      expect(result.items.single.displayFarmerName, 'Ramulu Naik');
-    });
+        expect(mockDs.getFarmersCallCount, greaterThanOrEqualTo(1));
+        expect(result.items.single.displayFarmerName, 'Ramulu Naik');
+      },
+    );
 
-    testWidgets('FarmerDetailSheet shows Edit Profile for admin and invokes callback',
-        (tester) async {
-      var tapped = false;
-      await tester.pumpWidget(
-        _buildTestApp(
-          Scaffold(
-            body: FarmerDetailSheet(
-              farmer: FarmerItem(
-                id: 'f-1',
-                name: 'Ramulu Naik',
-                phone: '9876543210',
-                status: 'active',
-                createdAt: DateTime(2026, 1, 1),
+    testWidgets(
+      'FarmerDetailSheet shows Edit Profile for admin and invokes callback',
+      (tester) async {
+        var tapped = false;
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: FarmerItem(
+                  id: 'f-1',
+                  name: 'Ramulu Naik',
+                  phone: '9876543210',
+                  status: 'active',
+                  createdAt: DateTime(2026, 1, 1),
+                ),
+                isAdmin: true,
+                onEdit: () => tapped = true,
               ),
-              isAdmin: true,
-              onEdit: () => tapped = true,
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byKey(const Key('farmer_edit_profile_btn')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('farmer_edit_profile_btn')));
-      expect(tapped, isTrue);
-    });
+        expect(
+          find.byKey(const Key('farmer_edit_profile_btn')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('farmer_edit_profile_btn')));
+        expect(tapped, isTrue);
+      },
+    );
 
-    testWidgets('FarmerDetailSheet hides Edit Profile in manager view',
-        (tester) async {
+    testWidgets('FarmerDetailSheet hides Edit Profile in manager view', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _buildTestApp(
           Scaffold(
@@ -1170,8 +1227,9 @@ void main() {
       expect(find.byKey(const Key('farmer_edit_profile_btn')), findsNothing);
     });
 
-    testWidgets('BankChangeRequestsSheet renders errorMessage (rec 4)',
-        (tester) async {
+    testWidgets('BankChangeRequestsSheet renders errorMessage (rec 4)', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _buildTestApp(
           Scaffold(
@@ -1180,12 +1238,12 @@ void main() {
               isLoading: false,
               errorMessage: 'Failed to load bank requests',
               onRefresh: () async {},
-              onReview: ({
-                required String requestId,
-                required bool approve,
-                String? adminNotes,
-              }) async =>
-                  true,
+              onReview:
+                  ({
+                    required String requestId,
+                    required bool approve,
+                    String? adminNotes,
+                  }) async => true,
             ),
           ),
         ),
@@ -1196,146 +1254,183 @@ void main() {
     });
 
     testWidgets(
-        'EditFarmerProfileSheet validates phone, submits values and pops (FEAT-04)',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      'EditFarmerProfileSheet validates phone, submits values and pops (FEAT-04)',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      String? lastName;
-      String? lastPhone;
-      double? lastAcres;
+        String? lastName;
+        String? lastPhone;
+        double? lastAcres;
 
-      final farmer = FarmerItem(
-        id: 'f-1',
-        name: 'Ramulu Naik',
-        phone: '9876543210',
-        status: 'active',
-        createdAt: DateTime(2026, 1, 1),
-        profile: const FarmerProfileItem(
-          id: 'p-1',
-          userId: 'f-1',
-          address: 'Warangal',
-          acresOfLand: '5.0',
-          bankStatus: 'approved',
-          soilType: 'Red Loam',
-        ),
-      );
+        final farmer = FarmerItem(
+          id: 'f-1',
+          name: 'Ramulu Naik',
+          phone: '9876543210',
+          status: 'active',
+          createdAt: DateTime(2026, 1, 1),
+          profile: const FarmerProfileItem(
+            id: 'p-1',
+            userId: 'f-1',
+            address: 'Warangal',
+            acresOfLand: '5.0',
+            bankStatus: 'approved',
+            soilType: 'Red Loam',
+          ),
+        );
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          Scaffold(
-            body: Builder(
-              builder: (context) => ElevatedButton(
-                key: const Key('open_edit_sheet'),
-                onPressed: () => EditFarmerProfileSheet.show(
-                  context: context,
-                  farmer: farmer,
-                  isSubmitting: false,
-                  onSubmit: ({
-                    required String name,
-                    required String phone,
-                    String? email,
-                    String? address,
-                    double? acresOfLand,
-                    String? soilType,
-                    String? irrigationType,
-                    String? primaryCrop,
-                    String? secondaryCrop,
-                  }) async {
-                    lastName = name;
-                    lastPhone = phone;
-                    lastAcres = acresOfLand;
-                    return true;
-                  },
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  key: const Key('open_edit_sheet'),
+                  onPressed: () => EditFarmerProfileSheet.show(
+                    context: context,
+                    farmer: farmer,
+                    isSubmitting: false,
+                    onSubmit:
+                        ({
+                          required String name,
+                          required String phone,
+                          String? email,
+                          String? address,
+                          double? acresOfLand,
+                          String? soilType,
+                          String? irrigationType,
+                          String? primaryCrop,
+                          String? secondaryCrop,
+                        }) async {
+                          lastName = name;
+                          lastPhone = phone;
+                          lastAcres = acresOfLand;
+                          return true;
+                        },
+                  ),
+                  child: const Text('open'),
                 ),
-                child: const Text('open'),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.byKey(const Key('open_edit_sheet')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('open_edit_sheet')));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('edit_farmer_sheet')), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Ramulu Naik'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Warangal'), findsOneWidget);
+        expect(find.byKey(const Key('edit_farmer_sheet')), findsOneWidget);
+        expect(
+          find.widgetWithText(TextFormField, 'Ramulu Naik'),
+          findsOneWidget,
+        );
+        expect(find.widgetWithText(TextFormField, 'Warangal'), findsOneWidget);
 
-      // Invalid phone blocks submission
-      await tester.enterText(
-        find.byKey(const Key('edit_farmer_phone_field')),
-        '123',
-      );
-      await tester.ensureVisible(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter a valid phone (8-20 digits)'), findsOneWidget);
-      expect(find.byKey(const Key('edit_farmer_sheet')), findsOneWidget);
+        // Invalid phone blocks submission
+        await tester.enterText(
+          find.byKey(const Key('edit_farmer_phone_field')),
+          '123',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_farmer_submit_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid phone (8-20 digits)'), findsOneWidget);
+        expect(find.byKey(const Key('edit_farmer_sheet')), findsOneWidget);
 
-      // Valid phone submits and pops
-      await tester.enterText(
-        find.byKey(const Key('edit_farmer_phone_field')),
-        '9123456789',
-      );
-      await tester.ensureVisible(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
+        // Valid phone submits and pops
+        await tester.enterText(
+          find.byKey(const Key('edit_farmer_phone_field')),
+          '9123456789',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_farmer_submit_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
+        await tester.pumpAndSettle();
 
-      expect(lastName, 'Ramulu Naik');
-      expect(lastPhone, '9123456789');
-      expect(lastAcres, 5.0);
-      expect(find.byKey(const Key('edit_farmer_sheet')), findsNothing);
-    });
+        expect(lastName, 'Ramulu Naik');
+        expect(lastPhone, '9123456789');
+        expect(lastAcres, 5.0);
+        expect(find.byKey(const Key('edit_farmer_sheet')), findsNothing);
+      },
+    );
 
-    testWidgets('EditFarmerProfileSheet surfaces backend failure inline (rec 4)',
-        (tester) async {
-      final farmer = FarmerItem(
-        id: 'f-1',
-        name: 'Ramulu Naik',
-        phone: '9876543210',
-        status: 'active',
-        createdAt: DateTime(2026, 1, 1),
-      );
+    testWidgets(
+      'EditFarmerProfileSheet surfaces backend failure inline (rec 4)',
+      (tester) async {
+        final farmer = FarmerItem(
+          id: 'f-1',
+          name: 'Ramulu Naik',
+          phone: '9876543210',
+          status: 'active',
+          createdAt: DateTime(2026, 1, 1),
+        );
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          mediaSize: const Size(800, 1000),
-          Scaffold(
-            body: EditFarmerProfileSheet(
-              farmer: farmer,
-              isSubmitting: false,
-              onSubmit: ({
-                required String name,
-                required String phone,
-                String? email,
-                String? address,
-                double? acresOfLand,
-                String? soilType,
-                String? irrigationType,
-                String? primaryCrop,
-                String? secondaryCrop,
-              }) async =>
-                  false,
-              errorMessage: () => 'Phone already in use',
+        await tester.pumpWidget(
+          _buildTestApp(
+            mediaSize: const Size(800, 1000),
+            Scaffold(
+              body: EditFarmerProfileSheet(
+                farmer: farmer,
+                isSubmitting: false,
+                onSubmit:
+                    ({
+                      required String name,
+                      required String phone,
+                      String? email,
+                      String? address,
+                      double? acresOfLand,
+                      String? soilType,
+                      String? irrigationType,
+                      String? primaryCrop,
+                      String? secondaryCrop,
+                    }) async => false,
+                errorMessage: () => 'Phone already in use',
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.ensureVisible(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
-      await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_farmer_submit_btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('edit_farmer_error')), findsOneWidget);
-      expect(find.text('Phone already in use'), findsOneWidget);
-    });
+        expect(find.byKey(const Key('edit_farmer_error')), findsOneWidget);
+        expect(find.text('Phone already in use'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Opening detail exercises GET /farmers/{id} and shows Edit (rec 7)',
-        (tester) async {
+    testWidgets(
+      'Opening detail exercises GET /farmers/{id} and shows Edit (rec 7)',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildTestApp(
+            mediaSize: const Size(412, 915),
+            FarmerScreen(controller: controller, onBack: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(FarmerCard));
+        await tester.pumpAndSettle();
+
+        expect(mockDs.getDetailCallCount, greaterThanOrEqualTo(1));
+        expect(find.byType(FarmerDetailSheet), findsOneWidget);
+        expect(
+          find.byKey(const Key('farmer_edit_profile_btn')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('Tapping Edit Profile opens the edit sheet (FEAT-04)', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _buildTestApp(
           mediaSize: const Size(412, 915),
@@ -1347,25 +1442,9 @@ void main() {
       await tester.tap(find.byType(FarmerCard));
       await tester.pumpAndSettle();
 
-      expect(mockDs.getDetailCallCount, greaterThanOrEqualTo(1));
-      expect(find.byType(FarmerDetailSheet), findsOneWidget);
-      expect(find.byKey(const Key('farmer_edit_profile_btn')), findsOneWidget);
-    });
-
-    testWidgets('Tapping Edit Profile opens the edit sheet (FEAT-04)',
-        (tester) async {
-      await tester.pumpWidget(
-        _buildTestApp(
-          mediaSize: const Size(412, 915),
-          FarmerScreen(controller: controller, onBack: () {}),
-        ),
+      await tester.ensureVisible(
+        find.byKey(const Key('farmer_edit_profile_btn')),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(FarmerCard));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.byKey(const Key('farmer_edit_profile_btn')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('farmer_edit_profile_btn')));
       await tester.pumpAndSettle();
@@ -1374,46 +1453,49 @@ void main() {
       expect(find.text('Save Changes'), findsOneWidget);
     });
 
-    testWidgets('Tapping Call PM button or Phone card invokes phone handler with valid phone',
-        (tester) async {
-      String? calledPhone;
-      final farmer = FarmerItem(
-        id: 'f-1',
-        name: 'PM Farmer 5029069',
-        phone: '9895029069',
-        status: 'active',
-        createdAt: DateTime(2026, 1, 1),
-      );
+    testWidgets(
+      'Tapping Call PM button or Phone card invokes phone handler with valid phone',
+      (tester) async {
+        String? calledPhone;
+        final farmer = FarmerItem(
+          id: 'f-1',
+          name: 'PM Farmer 5029069',
+          phone: '9895029069',
+          status: 'active',
+          createdAt: DateTime(2026, 1, 1),
+        );
 
-      await tester.pumpWidget(
-        _buildTestApp(
-          mediaSize: const Size(412, 915),
-          Scaffold(
-            body: FarmerDetailSheet(
-              farmer: farmer,
-              isAdmin: true,
-              onCallFarmer: (phone) => calledPhone = phone,
+        await tester.pumpWidget(
+          _buildTestApp(
+            mediaSize: const Size(412, 915),
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: farmer,
+                isAdmin: true,
+                onCallFarmer: (phone) => calledPhone = phone,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('farmer_call_btn')), findsOneWidget);
-      expect(find.text('Call PM (9895029069)'), findsOneWidget);
+        expect(find.byKey(const Key('farmer_call_btn')), findsOneWidget);
+        expect(find.text('Call PM (9895029069)'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('farmer_call_btn')));
-      await tester.pumpAndSettle();
-      expect(calledPhone, '9895029069');
+        await tester.tap(find.byKey(const Key('farmer_call_btn')));
+        await tester.pumpAndSettle();
+        expect(calledPhone, '9895029069');
 
-      calledPhone = null;
-      await tester.tap(find.text('PHONE'));
-      await tester.pumpAndSettle();
-      expect(calledPhone, '9895029069');
-    });
+        calledPhone = null;
+        await tester.tap(find.text('PHONE'));
+        await tester.pumpAndSettle();
+        expect(calledPhone, '9895029069');
+      },
+    );
 
-    testWidgets('Farmer with empty phone disables call button safely',
-        (tester) async {
+    testWidgets('Farmer with empty phone disables call button safely', (
+      tester,
+    ) async {
       final farmer = FarmerItem(
         id: 'f-2',
         name: 'No Phone Farmer',
@@ -1425,17 +1507,14 @@ void main() {
       await tester.pumpWidget(
         _buildTestApp(
           mediaSize: const Size(412, 915),
-          Scaffold(
-            body: FarmerDetailSheet(
-              farmer: farmer,
-              isAdmin: true,
-            ),
-          ),
+          Scaffold(body: FarmerDetailSheet(farmer: farmer, isAdmin: true)),
         ),
       );
       await tester.pumpAndSettle();
 
-      final btn = tester.widget<ElevatedButton>(find.byKey(const Key('farmer_call_btn')));
+      final btn = tester.widget<ElevatedButton>(
+        find.byKey(const Key('farmer_call_btn')),
+      );
       expect(btn.onPressed, isNull);
     });
   });

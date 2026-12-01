@@ -33,47 +33,51 @@ class MonthlyReport {
   }
 
   Map<String, dynamic> toJson() => {
-        'month': month,
-        'total_seed_purchases_amount': totalSeedPurchasesAmount,
-        'total_grain_sales_amount': totalGrainSalesAmount,
-        'total_bookings': totalBookings,
-        'new_farmers': newFarmers,
-      };
+    'month': month,
+    'total_seed_purchases_amount': totalSeedPurchasesAmount,
+    'total_grain_sales_amount': totalGrainSalesAmount,
+    'total_bookings': totalBookings,
+    'new_farmers': newFarmers,
+  };
 
   double get seedPurchasesValue =>
       double.tryParse(totalSeedPurchasesAmount) ?? 0;
-  double get grainSalesValue =>
-      double.tryParse(totalGrainSalesAmount) ?? 0;
+  double get grainSalesValue => double.tryParse(totalGrainSalesAmount) ?? 0;
 
-  /// Formats a numeric amount for display: `125000` → `₹1,25,000`
-  /// (Indian grouping) or the raw string when unparseable.
+  /// Formats a monetary amount with Indian digit grouping and an INR symbol.
+  /// Unparseable values are kept visible rather than silently changed to zero.
   static String formatAmount(String raw) {
     final value = double.tryParse(raw);
-    if (value == null) return raw;
+    if (value == null || !value.isFinite) return raw;
 
     final negative = value < 0;
     final abs = value.abs();
-    final intPart = abs.truncate();
-    final isWhole = abs == intPart;
-
-    var digits = intPart.toString();
-    String grouped;
-    if (digits.length > 3) {
-      final chunks = <String>[digits.substring(digits.length - 3)];
-      var rest = digits.substring(0, digits.length - 3);
-      while (rest.length > 2) {
-        chunks.insert(0, rest.substring(rest.length - 2));
-        rest = rest.substring(0, rest.length - 2);
-      }
-      chunks.insert(0, rest);
-      grouped = chunks.join(',');
-    } else {
-      grouped = digits;
-    }
-
+    final rounded = abs.toStringAsFixed(2);
+    final parts = rounded.split('.');
+    final intPart = int.tryParse(parts.first) ?? abs.truncate();
     final sign = negative ? '-' : '';
-    final suffix = isWhole ? '' : '.${abs.toStringAsFixed(2).split('.').last}';
-    return '₹$sign$grouped$suffix';
+    final decimals = abs == abs.truncateToDouble() ? '' : '.${parts.last}';
+    return '₹$sign${_groupIndianDigits(intPart)}$decimals';
+  }
+
+  /// Formats a count without a currency symbol, using Indian digit grouping.
+  static String formatCount(int value) {
+    final sign = value < 0 ? '-' : '';
+    return '$sign${_groupIndianDigits(value.abs())}';
+  }
+
+  static String _groupIndianDigits(int value) {
+    final digits = value.toString();
+    if (digits.length <= 3) return digits;
+
+    final chunks = <String>[digits.substring(digits.length - 3)];
+    var rest = digits.substring(0, digits.length - 3);
+    while (rest.length > 2) {
+      chunks.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    chunks.insert(0, rest);
+    return chunks.join(',');
   }
 
   @override
@@ -88,10 +92,10 @@ class MonthlyReport {
 
   @override
   int get hashCode => Object.hash(
-        month,
-        totalSeedPurchasesAmount,
-        totalGrainSalesAmount,
-        totalBookings,
-        newFarmers,
-      );
+    month,
+    totalSeedPurchasesAmount,
+    totalGrainSalesAmount,
+    totalBookings,
+    newFarmers,
+  );
 }

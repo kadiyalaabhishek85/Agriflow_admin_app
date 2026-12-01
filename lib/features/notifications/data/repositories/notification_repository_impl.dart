@@ -20,6 +20,10 @@ class NotificationRepository {
     );
   }
 
+  Future<int> fetchUnreadCount({required String accessToken}) {
+    return remoteDataSource.fetchUnreadCount(accessToken: accessToken);
+  }
+
   Future<void> markRead({
     required String accessToken,
     required String notificationId,

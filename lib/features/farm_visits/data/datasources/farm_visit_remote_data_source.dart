@@ -11,7 +11,8 @@ import '../../domain/entities/farm_visit_item.dart';
 import '../../domain/entities/farm_visit_pagination.dart';
 
 abstract class FarmVisitRemoteDataSource {
-  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})> getVisits({
+  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})>
+  getVisits({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -56,9 +57,8 @@ abstract class FarmVisitRemoteDataSource {
     String contentType = 'image/jpeg',
   });
 
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  });
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken});
 
   Future<Map<String, ({String cropType, String acres})>> getCropLookup({
     required String accessToken,
@@ -77,12 +77,17 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
   final http.Client client;
   final ApiClient? apiClient;
 
+  /// The manager directory endpoint is admin-only; manager screens use
+  /// fallback labels.
+  final bool allowManagerDirectoryLookup;
+
   FarmVisitRemoteDataSourceImpl({
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+    this.allowManagerDirectoryLookup = true,
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -110,9 +115,13 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
         case 'GET':
           return await client.get(uri, headers: headers).timeout(timeout);
         case 'POST':
-          return await client.post(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .post(uri, headers: headers, body: body)
+              .timeout(timeout);
         case 'PATCH':
-          return await client.patch(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .patch(uri, headers: headers, body: body)
+              .timeout(timeout);
         default:
           throw UnsupportedError('Unsupported HTTP method: $method');
       }
@@ -133,10 +142,10 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
   }
 
   Map<String, String> _buildHeaders(String token) => {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+  };
 
   Never _handleErrorResponse(http.Response response) {
     String message = 'Request failed with status ${response.statusCode}';
@@ -145,7 +154,8 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       if (decoded is Map<String, dynamic>) {
         if (decoded['detail'] != null) {
           message = decoded['detail'].toString();
-        } else if (decoded['error'] is Map && decoded['error']['message'] != null) {
+        } else if (decoded['error'] is Map &&
+            decoded['error']['message'] != null) {
           message = decoded['error']['message'].toString();
         } else if (decoded['message'] != null) {
           message = decoded['message'].toString();
@@ -166,14 +176,18 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
         throw FarmVisitValidationException(message);
       default:
         if (response.statusCode >= 500) {
-          throw FarmVisitServerException('Server error (${response.statusCode}). Please try again shortly.', response.statusCode);
+          throw FarmVisitServerException(
+            'Server error (${response.statusCode}). Please try again shortly.',
+            response.statusCode,
+          );
         }
         throw FarmVisitValidationException(message, response.statusCode);
     }
   }
 
   @override
-  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})> getVisits({
+  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})>
+  getVisits({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -192,7 +206,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
         queryParams['search'] = search.trim();
       }
 
-      if (status != null && status.trim().isNotEmpty && status.toLowerCase() != 'all') {
+      if (status != null &&
+          status.trim().isNotEmpty &&
+          status.toLowerCase() != 'all') {
         queryParams['status'] = status.trim().toLowerCase();
       }
 
@@ -218,7 +234,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
           }
 
           final pagination = decoded['pagination'] is Map<String, dynamic>
-              ? FarmVisitPagination.fromJson(decoded['pagination'] as Map<String, dynamic>)
+              ? FarmVisitPagination.fromJson(
+                  decoded['pagination'] as Map<String, dynamic>,
+                )
               : FarmVisitPagination(
                   page: page,
                   pageSize: pageSize,
@@ -241,7 +259,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       );
     } catch (e) {
       if (e is FarmVisitException) rethrow;
-      throw FarmVisitServerException('Failed to fetch farm visits: ${e.toString()}');
+      throw FarmVisitServerException(
+        'Failed to fetch farm visits: ${e.toString()}',
+      );
     }
   }
 
@@ -285,7 +305,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       );
     } catch (e) {
       if (e is FarmVisitException) rethrow;
-      throw FarmVisitServerException('Failed to schedule visit: ${e.toString()}');
+      throw FarmVisitServerException(
+        'Failed to schedule visit: ${e.toString()}',
+      );
     }
   }
 
@@ -338,7 +360,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       );
     } catch (e) {
       if (e is FarmVisitException) rethrow;
-      throw FarmVisitServerException('Failed to complete visit: ${e.toString()}');
+      throw FarmVisitServerException(
+        'Failed to complete visit: ${e.toString()}',
+      );
     }
   }
 
@@ -433,16 +457,18 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       );
     } catch (e) {
       if (e is FarmVisitException) rethrow;
-      throw FarmVisitServerException('Failed to send reminders: ${e.toString()}');
+      throw FarmVisitServerException(
+        'Failed to send reminders: ${e.toString()}',
+      );
     }
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken}) async {
     try {
-      final token = (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;
+      final token =
+          (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;
       return await FarmerLookupService.fetch(
         accessToken: token,
         baseUrl: baseUrl,
@@ -469,7 +495,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         final lookup = <String, ({String cropType, String acres})>{};
-        final data = decoded is Map<String, dynamic> ? decoded['data'] : decoded;
+        final data = decoded is Map<String, dynamic>
+            ? decoded['data']
+            : decoded;
 
         if (data is List) {
           for (final raw in data) {
@@ -495,6 +523,8 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
   Future<Map<String, ({String name, String phone})>> getStaffLookup({
     required String accessToken,
   }) async {
+    if (!allowManagerDirectoryLookup) return {};
+
     try {
       final response = await _send(
         'GET',
@@ -506,7 +536,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         final lookup = <String, ({String name, String phone})>{};
-        final data = decoded is Map<String, dynamic> ? decoded['data'] : decoded;
+        final data = decoded is Map<String, dynamic>
+            ? decoded['data']
+            : decoded;
 
         if (data is List) {
           for (final raw in data) {
@@ -536,20 +568,25 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
     String contentType = 'image/jpeg',
   }) async {
     try {
-      final token = (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;
+      final token =
+          (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;
       final request = http.MultipartRequest('POST', _uri('/uploads'));
       request.headers['Authorization'] = 'Bearer $token';
       request.fields['bucket'] = 'visits';
-      request.files.add(http.MultipartFile.fromBytes(
-        'file',
-        fileBytes,
-        filename: fileName,
-        contentType: MediaType.parse(contentType),
-      ));
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          fileBytes,
+          filename: fileName,
+          contentType: MediaType.parse(contentType),
+        ),
+      );
 
-      final streamedResponse = await client.send(request).timeout(const Duration(seconds: 30));
+      final streamedResponse = await client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
         final publicUrl = _extractPublicUrl(decoded);
@@ -565,11 +602,15 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
     } on FarmVisitException {
       rethrow;
     } on SocketException catch (_) {
-      throw const FarmVisitNetworkException('Unable to upload field photo. Check your connection.');
+      throw const FarmVisitNetworkException(
+        'Unable to upload field photo. Check your connection.',
+      );
     } on TimeoutException catch (_) {
       throw const FarmVisitNetworkException('Field photo upload timed out.');
     } catch (e) {
-      throw FarmVisitValidationException('Unable to upload photo: ${e.toString()}');
+      throw FarmVisitValidationException(
+        'Unable to upload photo: ${e.toString()}',
+      );
     }
   }
 

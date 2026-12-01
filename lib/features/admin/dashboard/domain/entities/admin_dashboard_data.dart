@@ -42,7 +42,9 @@ class AdminAuditItem {
       entityType: json['entity_type']?.toString(),
       details: details,
       createdAt: dt,
-      userName: json['user_name'] ?? json['user']?['name'],
+      userName:
+          (json['actor_name'] ?? json['user_name'] ?? json['user']?['name'])
+              ?.toString(),
     );
   }
 }
@@ -122,21 +124,52 @@ class AdminDashboardData {
     }
 
     return AdminDashboardData(
-      totalFarmers: parseI(summaryJson['total_farmers'] ?? summaryJson['totalFarmers']),
-      activeFarmers: parseI(summaryJson['active_farmers'] ?? summaryJson['activeFarmers']),
-      pendingFarmerApprovals: parseI(summaryJson['pending_farmer_approvals'] ?? summaryJson['pendingApprovals']),
-      totalManagers: parseI(summaryJson['total_managers'] ?? summaryJson['totalManagers']),
-      activeBookings: parseI(summaryJson['active_bookings'] ?? summaryJson['activeBookings']),
-      pendingGrainSales: parseI(summaryJson['pending_grain_sales'] ?? summaryJson['pendingGrainSales']),
-      totalSeedStockKg: parseD(summaryJson['total_seed_stock_kg'] ?? summaryJson['totalSeedStockKg']),
-      warehouseInventoryKg: parseD(summaryJson['warehouse_inventory_kg'] ?? summaryJson['warehouseInv']),
-      procurementMtdKg: parseD(summaryJson['procurement_mtd_kg'] ?? summaryJson['procurementMTD']),
-      revenueMtd: parseD(summaryJson['revenue_mtd'] ?? summaryJson['revenueMTD']),
-      procurementCostMtd: parseD(summaryJson['procurement_cost_mtd'] ?? summaryJson['procurementCost']),
+      totalFarmers: parseI(
+        summaryJson['total_farmers'] ?? summaryJson['totalFarmers'],
+      ),
+      activeFarmers: parseI(
+        summaryJson['active_farmers'] ?? summaryJson['activeFarmers'],
+      ),
+      pendingFarmerApprovals: parseI(
+        summaryJson['pending_farmer_approvals'] ??
+            summaryJson['pendingApprovals'],
+      ),
+      totalManagers: parseI(
+        summaryJson['total_managers'] ?? summaryJson['totalManagers'],
+      ),
+      activeBookings: parseI(
+        summaryJson['active_bookings'] ?? summaryJson['activeBookings'],
+      ),
+      pendingGrainSales: parseI(
+        summaryJson['pending_grain_sales'] ?? summaryJson['pendingGrainSales'],
+      ),
+      totalSeedStockKg: parseD(
+        summaryJson['total_seed_stock_kg'] ?? summaryJson['totalSeedStockKg'],
+      ),
+      warehouseInventoryKg: parseD(
+        summaryJson['warehouse_inventory_kg'] ?? summaryJson['warehouseInv'],
+      ),
+      procurementMtdKg: parseD(
+        summaryJson['procurement_mtd_kg'] ?? summaryJson['procurementMTD'],
+      ),
+      revenueMtd: parseD(
+        summaryJson['revenue_mtd'] ?? summaryJson['revenueMTD'],
+      ),
+      procurementCostMtd: parseD(
+        summaryJson['procurement_cost_mtd'] ?? summaryJson['procurementCost'],
+      ),
       profitMtd: parseD(summaryJson['profit_mtd'] ?? summaryJson['profitMTD']),
-      pendingPayments: parseI(summaryJson['pending_payments'] ?? summaryJson['pendingPayments']),
-      activeCrops: parseI(summaryJson['active_crops'] ?? summaryJson['activeCrops']),
-      visitsToday: parseI(summaryJson['visits_today'] ?? summaryJson['visitsToday'] ?? summaryJson['visitorToday']),
+      pendingPayments: parseI(
+        summaryJson['pending_payments'] ?? summaryJson['pendingPayments'],
+      ),
+      activeCrops: parseI(
+        summaryJson['active_crops'] ?? summaryJson['activeCrops'],
+      ),
+      visitsToday: parseI(
+        summaryJson['visits_today'] ??
+            summaryJson['visitsToday'] ??
+            summaryJson['visitorToday'],
+      ),
       totalVisits: totalVisits,
       activeWarehouses: activeWarehouses,
       monthlyPoints: monthlyPoints,

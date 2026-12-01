@@ -4,18 +4,15 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/market_rate_group.dart';
 import '../../domain/entities/market_rate_item.dart';
-import 'edit_rate_disabled_action.dart';
 
 /// Per-crop rate card matching the approved HTML `#market-rates-list` cards:
-/// crop header with (disabled) edit affordance, a 3-column grade grid with
-/// ₹/quintal prices, and the "Rates per quintal" footer.
+/// crop header, a 3-column grade grid with ₹/quintal prices, and the
+/// "Rates per quintal" footer.
 class MarketRateCard extends StatelessWidget {
   final MarketRateGroup group;
+  final VoidCallback? onEdit;
 
-  const MarketRateCard({
-    super.key,
-    required this.group,
-  });
+  const MarketRateCard({super.key, required this.group, this.onEdit});
 
   static const Map<String, Color> _gradeBackgrounds = {
     'A': AppColors.canopyLight,
@@ -65,7 +62,20 @@ class MarketRateCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              EditRateDisabledAction(cropName: group.cropType),
+              if (onEdit != null)
+                IconButton(
+                  key: ValueKey('edit-market-rate-${group.cropType}'),
+                  tooltip: 'Edit market rates',
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                  color: AppColors.canopy,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),

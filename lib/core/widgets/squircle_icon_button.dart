@@ -47,8 +47,9 @@ class SquircleIconButton extends StatelessWidget {
     // The painted button keeps its requested [size]; the hit container is
     // expanded to at least 48x48dp so small variants (32/36/38) remain
     // comfortably tappable without any layout change to the visual box.
-    final double hitSize =
-        size < kMinTouchTargetSize ? kMinTouchTargetSize : size;
+    final double hitSize = size < kMinTouchTargetSize
+        ? kMinTouchTargetSize
+        : size;
 
     Widget visual = SizedBox(
       width: size,
@@ -101,10 +102,7 @@ class SquircleIconButton extends StatelessWidget {
     );
 
     if (tooltip != null) {
-      button = Tooltip(
-        message: tooltip!,
-        child: button,
-      );
+      button = Tooltip(message: tooltip!, child: button);
     }
 
     return button;

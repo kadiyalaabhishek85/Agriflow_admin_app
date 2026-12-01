@@ -16,7 +16,8 @@ class CreateManagerSheet extends StatefulWidget {
     String? email,
     String? assignedRegion,
     String? department,
-  }) onSubmit;
+  })
+  onSubmit;
   final String? Function()? errorMessage;
 
   const CreateManagerSheet({
@@ -34,17 +35,16 @@ class CreateManagerSheet extends StatefulWidget {
       String? email,
       String? assignedRegion,
       String? department,
-    }) onSubmit,
+    })
+    onSubmit,
     String? Function()? errorMessage,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => CreateManagerSheet(
-        onSubmit: onSubmit,
-        errorMessage: errorMessage,
-      ),
+      builder: (_) =>
+          CreateManagerSheet(onSubmit: onSubmit, errorMessage: errorMessage),
     );
   }
 
@@ -96,8 +96,7 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
         valid = false;
       }
 
-      final phone =
-          _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
+      final phone = _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
       if (phone.isEmpty) {
         _phoneError = 'Please enter mobile number';
         valid = false;
@@ -141,7 +140,8 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
         Navigator.of(context).pop(true);
       } else {
         setState(() {
-          _submitError = widget.errorMessage?.call() ??
+          _submitError =
+              widget.errorMessage?.call() ??
               'Failed to create manager. Please check details and try again.';
         });
       }
@@ -239,8 +239,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                     hint: 'e.g. Anil Kumar',
                     controller: _nameController,
                     errorText: _nameError,
-                    prefixIcon: const Icon(Icons.person_outline_rounded,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.person_outline_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -255,8 +258,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(20),
                     ],
-                    prefixIcon: const Icon(Icons.phone_outlined,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -267,8 +273,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                     controller: _passwordController,
                     errorText: _passwordError,
                     isPassword: true,
-                    prefixIcon: const Icon(Icons.lock_outline_rounded,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -278,8 +287,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                     hint: 'manager@example.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    prefixIcon: const Icon(Icons.email_outlined,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.email_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -291,8 +303,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                           label: 'Assigned Region (Optional)',
                           hint: 'e.g. Kurnool',
                           controller: _regionController,
-                          prefixIcon: const Icon(Icons.public_outlined,
-                              size: 18, color: AppColors.textFaint),
+                          prefixIcon: const Icon(
+                            Icons.public_outlined,
+                            size: 18,
+                            color: AppColors.textFaint,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -302,8 +317,11 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                           label: 'Department (Optional)',
                           hint: 'e.g. Procurement',
                           controller: _departmentController,
-                          prefixIcon: const Icon(Icons.business_outlined,
-                              size: 18, color: AppColors.textFaint),
+                          prefixIcon: const Icon(
+                            Icons.business_outlined,
+                            size: 18,
+                            color: AppColors.textFaint,
+                          ),
                         ),
                       ),
                     ],
@@ -322,10 +340,10 @@ class _CreateManagerSheetState extends State<CreateManagerSheet> {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.person_add_alt_1_rounded,
-                            size: 18),
-                    label:
-                        Text(_isSubmitting ? 'Creating...' : 'Create Manager'),
+                        : const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                    label: Text(
+                      _isSubmitting ? 'Creating...' : 'Create Manager',
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.canopy,
                       foregroundColor: Colors.white,

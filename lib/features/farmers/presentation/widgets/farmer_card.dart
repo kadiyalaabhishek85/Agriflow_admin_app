@@ -12,11 +12,7 @@ class FarmerCard extends StatelessWidget {
   final FarmerItem farmer;
   final VoidCallback onTap;
 
-  const FarmerCard({
-    super.key,
-    required this.farmer,
-    required this.onTap,
-  });
+  const FarmerCard({super.key, required this.farmer, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

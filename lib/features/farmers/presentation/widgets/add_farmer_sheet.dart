@@ -16,14 +16,11 @@ class AddFarmerSheet extends StatefulWidget {
     String? address,
     double? acresOfLand,
     String? cropAddress,
-  }) onSubmit;
+  })
+  onSubmit;
   final String? Function()? errorMessage;
 
-  const AddFarmerSheet({
-    super.key,
-    required this.onSubmit,
-    this.errorMessage,
-  });
+  const AddFarmerSheet({super.key, required this.onSubmit, this.errorMessage});
 
   @override
   State<AddFarmerSheet> createState() => _AddFarmerSheetState();
@@ -110,7 +107,10 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
 
     setState(() => _isSubmitting = true);
 
-    final cleanPhone = _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
+    final cleanPhone = _phoneController.text.trim().replaceAll(
+      RegExp(r'\D'),
+      '',
+    );
     final acresText = _acresController.text.trim();
     final acres = acresText.isNotEmpty ? double.tryParse(acresText) : null;
 
@@ -118,10 +118,16 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
       name: _nameController.text.trim(),
       phone: cleanPhone,
       password: _passwordController.text,
-      email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
-      address: _addressController.text.trim().isNotEmpty ? _addressController.text.trim() : null,
+      email: _emailController.text.trim().isNotEmpty
+          ? _emailController.text.trim()
+          : null,
+      address: _addressController.text.trim().isNotEmpty
+          ? _addressController.text.trim()
+          : null,
       acresOfLand: acres,
-      cropAddress: _cropAddressController.text.trim().isNotEmpty ? _cropAddressController.text.trim() : null,
+      cropAddress: _cropAddressController.text.trim().isNotEmpty
+          ? _cropAddressController.text.trim()
+          : null,
     );
 
     if (mounted) {
@@ -130,7 +136,8 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
         Navigator.of(context).pop(true);
       } else {
         setState(() {
-          _submitError = widget.errorMessage?.call() ??
+          _submitError =
+              widget.errorMessage?.call() ??
               'Failed to register farmer. Please check details and try again.';
         });
       }
@@ -226,7 +233,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                     hint: 'e.g. Ramulu Naik',
                     controller: _nameController,
                     errorText: _nameError,
-                    prefixIcon: const Icon(Icons.person_outline_rounded, size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.person_outline_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -241,7 +252,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(10),
                     ],
-                    prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.phone_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -252,7 +267,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                     controller: _passwordController,
                     errorText: _passwordError,
                     isPassword: true,
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -262,7 +281,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                     hint: 'farmer@example.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    prefixIcon: const Icon(Icons.email_outlined, size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.email_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -271,7 +294,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                     label: 'Village / Address (Optional)',
                     hint: 'Village or Town name',
                     controller: _addressController,
-                    prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.location_on_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -284,8 +311,14 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                           hint: 'e.g. 5.5',
                           controller: _acresController,
                           errorText: _acresError,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          prefixIcon: const Icon(Icons.landscape_outlined, size: 18, color: AppColors.textFaint),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.landscape_outlined,
+                            size: 18,
+                            color: AppColors.textFaint,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -294,7 +327,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                           label: 'Farm Location',
                           hint: 'Plot / Sector',
                           controller: _cropAddressController,
-                          prefixIcon: const Icon(Icons.pin_drop_outlined, size: 18, color: AppColors.textFaint),
+                          prefixIcon: const Icon(
+                            Icons.pin_drop_outlined,
+                            size: 18,
+                            color: AppColors.textFaint,
+                          ),
                         ),
                       ),
                     ],
@@ -314,7 +351,9 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                             ),
                           )
                         : const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: Text(_isSubmitting ? 'Registering...' : 'Register Farmer'),
+                    label: Text(
+                      _isSubmitting ? 'Registering...' : 'Register Farmer',
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.canopy,
                       foregroundColor: Colors.white,

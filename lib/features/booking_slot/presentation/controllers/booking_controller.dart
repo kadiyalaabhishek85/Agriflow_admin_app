@@ -7,21 +7,13 @@ import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_pag
 import 'package:agriflow_admin/features/booking_slot/domain/repositories/booking_repository.dart';
 import 'package:agriflow_admin/core/network/error_sanitizer.dart';
 
-enum BookingViewStatus {
-  initial,
-  loading,
-  success,
-  error,
-}
+enum BookingViewStatus { initial, loading, success, error }
 
 class BookingController extends ChangeNotifier {
   final BookingRepository repository;
   final String accessToken;
 
-  BookingController({
-    required this.repository,
-    required this.accessToken,
-  });
+  BookingController({required this.repository, required this.accessToken});
 
   BookingViewStatus _status = BookingViewStatus.initial;
   BookingViewStatus get status => _status;
@@ -90,7 +82,9 @@ class BookingController extends ChangeNotifier {
     final key = filter.toLowerCase();
     final hasLiveDelta = _liveQuery != _searchQuery;
     if (_status == BookingViewStatus.success &&
-        (hasLiveDelta || _clientFiltered || (_activeFilter == 'all' && !_pagination.hasMore))) {
+        (hasLiveDelta ||
+            _clientFiltered ||
+            (_activeFilter == 'all' && !_pagination.hasMore))) {
       final visible = bookings;
       if (_activeFilter == 'all' && (!_pagination.hasMore || _clientFiltered)) {
         if (key == 'all') return visible.length;
@@ -106,7 +100,8 @@ class BookingController extends ChangeNotifier {
     return _statusCounts[key];
   }
 
-  Future<({List<BookingItem> items, BookingPagination pagination})> _fetchBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  _fetchBookings({
     required int page,
     int pageSize = 20,
     String? search,
@@ -138,7 +133,8 @@ class BookingController extends ChangeNotifier {
     required String? dateSnapshot,
     required BookingPagination latestPagination,
   }) {
-    if (_clientFiltered || (_activeFilter == 'all' && !latestPagination.hasMore)) {
+    if (_clientFiltered ||
+        (_activeFilter == 'all' && !latestPagination.hasMore)) {
       if (_activeFilter == 'all') {
         _countsEpoch++;
         _statusCounts
@@ -148,21 +144,25 @@ class BookingController extends ChangeNotifier {
       }
       _statusCounts[_activeFilter] = bookings.length;
       if (!_clientFiltered) {
-        unawaited(_refreshStatusCounts(
-          searchSnapshot: searchSnapshot,
-          bookingDateSnapshot: dateSnapshot,
-          known: {_activeFilter: latestPagination.total},
-        ));
+        unawaited(
+          _refreshStatusCounts(
+            searchSnapshot: searchSnapshot,
+            bookingDateSnapshot: dateSnapshot,
+            known: {_activeFilter: latestPagination.total},
+          ),
+        );
       }
       return;
     }
 
     _statusCounts[_activeFilter] = latestPagination.total;
-    unawaited(_refreshStatusCounts(
-      searchSnapshot: searchSnapshot,
-      bookingDateSnapshot: dateSnapshot,
-      known: {_activeFilter: latestPagination.total},
-    ));
+    unawaited(
+      _refreshStatusCounts(
+        searchSnapshot: searchSnapshot,
+        bookingDateSnapshot: dateSnapshot,
+        known: {_activeFilter: latestPagination.total},
+      ),
+    );
   }
 
   Future<void> _refreshStatusCounts({
@@ -260,9 +260,11 @@ class BookingController extends ChangeNotifier {
       final allItems = List<BookingItem>.from(result.items);
       var latestPagination = result.pagination;
 
-      final hasUnfilteredServerSearch = searchSnapshot.isNotEmpty &&
+      final hasUnfilteredServerSearch =
+          searchSnapshot.isNotEmpty &&
           allItems.any((item) => !_matchesQuery(item, searchSnapshot));
-      final hasUnfilteredServerDate = dateSnapshot != null &&
+      final hasUnfilteredServerDate =
+          dateSnapshot != null &&
           allItems.any((item) => item.bookingDate != dateSnapshot);
 
       if (hasUnfilteredServerSearch || hasUnfilteredServerDate) {
@@ -300,7 +302,10 @@ class BookingController extends ChangeNotifier {
     } catch (e) {
       if (epoch != _loadEpoch) return;
       _status = BookingViewStatus.error;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading bookings');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading bookings',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         notifyListeners();
@@ -330,8 +335,11 @@ class BookingController extends ChangeNotifier {
       _bookings = result.items;
       _pagination = result.pagination;
       _status = BookingViewStatus.success;
-      _clientFiltered = (searchSnapshot.isNotEmpty &&
-              result.items.any((item) => !_matchesQuery(item, searchSnapshot))) ||
+      _clientFiltered =
+          (searchSnapshot.isNotEmpty &&
+              result.items.any(
+                (item) => !_matchesQuery(item, searchSnapshot),
+              )) ||
           (dateSnapshot != null &&
               result.items.any((item) => item.bookingDate != dateSnapshot));
       _applyCountsFromLoadedResult(
@@ -342,7 +350,10 @@ class BookingController extends ChangeNotifier {
     } on BookingException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Refreshing bookings');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Refreshing bookings',
+      );
     } finally {
       _isRefreshing = false;
       notifyListeners();
@@ -427,30 +438,38 @@ class BookingController extends ChangeNotifier {
 
       // Authoritative replacement from backend response
       final index = _bookings.indexWhere((b) => b.id == bookingId);
-      final oldStatus = index != -1 ? _bookings[index].status.toLowerCase() : null;
+      final oldStatus = index != -1
+          ? _bookings[index].status.toLowerCase()
+          : null;
       if (index != -1) {
         _bookings[index] = updatedItem;
       }
       final nextStatus = updatedItem.status.toLowerCase();
       if (oldStatus != null && oldStatus != nextStatus) {
-        if (_statusCounts.containsKey(oldStatus) && _statusCounts[oldStatus]! > 0) {
+        if (_statusCounts.containsKey(oldStatus) &&
+            _statusCounts[oldStatus]! > 0) {
           _statusCounts[oldStatus] = _statusCounts[oldStatus]! - 1;
         }
         if (_statusCounts.containsKey(nextStatus)) {
           _statusCounts[nextStatus] = _statusCounts[nextStatus]! + 1;
         }
       }
-      unawaited(_refreshStatusCounts(
-        searchSnapshot: _searchQuery,
-        bookingDateSnapshot: _formattedSelectedDate,
-        known: const {},
-      ));
+      unawaited(
+        _refreshStatusCounts(
+          searchSnapshot: _searchQuery,
+          bookingDateSnapshot: _formattedSelectedDate,
+          known: const {},
+        ),
+      );
       return true;
     } on BookingException catch (e) {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Updating booking status');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating booking status',
+      );
       return false;
     } finally {
       _actionInFlightId = null;
@@ -485,7 +504,10 @@ class BookingController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Recording inspection');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Recording inspection',
+      );
       return false;
     } finally {
       _actionInFlightId = null;

@@ -22,8 +22,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String phone,
     required String password,
     bool rememberMe = true,
-  }) async =>
-      session!;
+  }) async => session!;
 
   @override
   Future<AuthSession?> restoreSession() async => session;
@@ -47,17 +46,17 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 AuthSession _session() => AuthSession(
-      accessToken: 'test_access_token',
-      refreshToken: 'test_refresh_token',
-      user: const AuthUser(
-        id: 'usr_1',
-        name: 'Admin User',
-        phone: '9876543210',
-        email: 'admin@agriflow.in',
-        role: UserRole.admin,
-        status: 'active',
-      ),
-    );
+  accessToken: 'test_access_token',
+  refreshToken: 'test_refresh_token',
+  user: const AuthUser(
+    id: 'usr_1',
+    name: 'Admin User',
+    phone: '9876543210',
+    email: 'admin@agriflow.in',
+    role: UserRole.admin,
+    status: 'active',
+  ),
+);
 
 String _userResponseBody({String name = 'Renamed Admin', String? email}) =>
     jsonEncode({
@@ -171,7 +170,11 @@ void main() {
   });
 
   group('Edit profile sheet (PATCH /api/v1/users/me)', () {
-    Future<void> openSheet(WidgetTester tester, {http.Client? client, AuthController? controller}) async {
+    Future<void> openSheet(
+      WidgetTester tester, {
+      http.Client? client,
+      AuthController? controller,
+    }) async {
       setPhoneSize(tester);
       await tester.pumpWidget(
         MaterialApp(
@@ -188,34 +191,56 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Shows contract-scoped fields: name + email editable, phone read-only', (tester) async {
-      await openSheet(tester);
+    testWidgets(
+      'Shows contract-scoped fields: name + email editable, phone read-only',
+      (tester) async {
+        await openSheet(tester);
 
-      final sheet = find.byType(Form);
-      expect(sheet, findsOneWidget);
-      expect(find.descendant(of: sheet, matching: find.text('Edit Profile')), findsOneWidget);
-      expect(
-        find.descendant(of: sheet, matching: find.widgetWithText(TextFormField, 'Admin User')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: sheet, matching: find.widgetWithText(TextFormField, 'admin@agriflow.in')),
-        findsOneWidget,
-      );
-      expect(find.descendant(of: sheet, matching: find.text('Save changes')), findsOneWidget);
-      // Phone read-only with honest backend note; zone/branch not present.
-      expect(find.descendant(of: sheet, matching: find.text('9876543210')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: sheet,
-          matching: find.text('Phone changes: Backend API required — to be supplied by Syed.'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Zone / Branch'), findsNothing);
-    });
+        final sheet = find.byType(Form);
+        expect(sheet, findsOneWidget);
+        expect(
+          find.descendant(of: sheet, matching: find.text('Edit Profile')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.widgetWithText(TextFormField, 'Admin User'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.widgetWithText(TextFormField, 'admin@agriflow.in'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: sheet, matching: find.text('Save changes')),
+          findsOneWidget,
+        );
+        // Phone read-only with honest backend note; zone/branch not present.
+        expect(
+          find.descendant(of: sheet, matching: find.text('9876543210')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.text(
+              'Phone changes: Backend API required — to be supplied by Syed.',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Zone / Branch'), findsNothing);
+      },
+    );
 
-    testWidgets('Validates required name, minimum length and email format', (tester) async {
+    testWidgets('Validates required name, minimum length and email format', (
+      tester,
+    ) async {
       final client = MockClient(
         (_) async => http.Response('{"detail":"unexpected"}', 500),
       );
@@ -244,49 +269,57 @@ void main() {
       expect(find.text('Edit Profile'), findsOneWidget);
     });
 
-    testWidgets('Successful save PATCHes {name, email} only and refreshes display + session', (tester) async {
-      http.Request? captured;
-      final client = MockClient((request) async {
-        captured = request;
-        return http.Response(
-          _userResponseBody(name: 'Renamed Admin', email: 'renamed@agriflow.in'),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-      final controller = await restoredController();
+    testWidgets(
+      'Successful save PATCHes {name, email} only and refreshes display + session',
+      (tester) async {
+        http.Request? captured;
+        final client = MockClient((request) async {
+          captured = request;
+          return http.Response(
+            _userResponseBody(
+              name: 'Renamed Admin',
+              email: 'renamed@agriflow.in',
+            ),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+        final controller = await restoredController();
 
-      await openSheet(tester, client: client, controller: controller);
+        await openSheet(tester, client: client, controller: controller);
 
-      final nameField = find.byType(TextFormField).at(0);
-      final emailField = find.byType(TextFormField).at(1);
-      await tester.enterText(nameField, 'Renamed Admin');
-      await tester.enterText(emailField, 'renamed@agriflow.in');
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
-      await tester.pumpAndSettle();
+        final nameField = find.byType(TextFormField).at(0);
+        final emailField = find.byType(TextFormField).at(1);
+        await tester.enterText(nameField, 'Renamed Admin');
+        await tester.enterText(emailField, 'renamed@agriflow.in');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
+        await tester.pumpAndSettle();
 
-      // Contract: PATCH /users/me with ONLY {name, email}.
-      expect(captured, isNotNull);
-      expect(captured!.method, 'PATCH');
-      expect(captured!.url.path, endsWith('/api/v1/users/me'));
-      expect(captured!.url.path, contains('/api/v1/users/me'));
-      final body = jsonDecode(captured!.body) as Map<String, dynamic>;
-      expect(body.keys.toSet(), {'name', 'email'});
-      expect(body['name'], 'Renamed Admin');
-      expect(body['email'], 'renamed@agriflow.in');
+        // Contract: PATCH /users/me with ONLY {name, email}.
+        expect(captured, isNotNull);
+        expect(captured!.method, 'PATCH');
+        expect(captured!.url.path, endsWith('/api/v1/users/me'));
+        expect(captured!.url.path, contains('/api/v1/users/me'));
+        final body = jsonDecode(captured!.body) as Map<String, dynamic>;
+        expect(body.keys.toSet(), {'name', 'email'});
+        expect(body['name'], 'Renamed Admin');
+        expect(body['email'], 'renamed@agriflow.in');
 
-      // Sheet closed, account display + auth session refreshed.
-      expect(find.text('Edit Profile'), findsNothing);
-      expect(find.text('Renamed Admin'), findsWidgets);
-      expect(controller.state.session!.user.name, 'Renamed Admin');
-      expect(controller.state.session!.user.email, 'renamed@agriflow.in');
-      expect(find.text('Profile updated successfully'), findsOneWidget);
-      // Drain the AppToast auto-dismiss timer so it isn't pending at teardown.
-      await tester.pump(const Duration(milliseconds: 3000));
-      await tester.pumpAndSettle();
-    });
+        // Sheet closed, account display + auth session refreshed.
+        expect(find.text('Edit Profile'), findsNothing);
+        expect(find.text('Renamed Admin'), findsWidgets);
+        expect(controller.state.session!.user.name, 'Renamed Admin');
+        expect(controller.state.session!.user.email, 'renamed@agriflow.in');
+        expect(find.text('Profile updated successfully'), findsOneWidget);
+        // Drain the AppToast auto-dismiss timer so it isn't pending at teardown.
+        await tester.pump(const Duration(milliseconds: 3000));
+        await tester.pumpAndSettle();
+      },
+    );
 
-    testWidgets('Empty email sends null (contract allows nullable email)', (tester) async {
+    testWidgets('Empty email sends null (contract allows nullable email)', (
+      tester,
+    ) async {
       http.Request? captured;
       final client = MockClient((request) async {
         captured = request;
@@ -313,39 +346,47 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('Server validation error surfaces in the sheet without closing it', (tester) async {
-      final client = MockClient(
-        (_) async => http.Response(
-          jsonEncode({
-            'detail': [
-              {'msg': 'Name is already taken'},
-            ],
-          }),
-          422,
-          headers: {'content-type': 'application/json'},
-        ),
-      );
+    testWidgets(
+      'Server validation error surfaces in the sheet without closing it',
+      (tester) async {
+        final client = MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'detail': [
+                {'msg': 'Name is already taken'},
+              ],
+            }),
+            422,
+            headers: {'content-type': 'application/json'},
+          ),
+        );
 
-      await openSheet(tester, client: client);
+        await openSheet(tester, client: client);
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Name is already taken'), findsOneWidget);
-      expect(find.text('Edit Profile'), findsOneWidget);
-      expect(find.text('Save changes'), findsOneWidget);
-    });
+        expect(find.text('Name is already taken'), findsOneWidget);
+        expect(find.text('Edit Profile'), findsOneWidget);
+        expect(find.text('Save changes'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Network failure surfaces a clean message and keeps the sheet open', (tester) async {
-      final client = MockClient((_) async => throw http.ClientException('connection reset'));
+    testWidgets(
+      'Network failure surfaces a clean message and keeps the sheet open',
+      (tester) async {
+        final client = MockClient(
+          (_) async => throw http.ClientException('connection reset'),
+        );
 
-      await openSheet(tester, client: client);
+        await openSheet(tester, client: client);
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save changes'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Edit Profile'), findsOneWidget);
-      expect(find.textContaining('Unable to connect'), findsOneWidget);
-    });
+        expect(find.text('Edit Profile'), findsOneWidget);
+        expect(find.textContaining('Unable to connect'), findsOneWidget);
+      },
+    );
   });
 }

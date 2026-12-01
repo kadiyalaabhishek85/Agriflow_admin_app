@@ -21,7 +21,9 @@ DatePickerThemeData buildAppDatePickerTheme() {
       color: const Color(0xE0FFFFFF),
       fontWeight: FontWeight.w700,
     ),
-    headerHeadlineStyle: AppTypography.titleLarge(color: Colors.white).copyWith(fontSize: 26),
+    headerHeadlineStyle: AppTypography.titleLarge(
+      color: Colors.white,
+    ).copyWith(fontSize: 26),
     weekdayStyle: AppTypography.bodySmall(
       color: AppColors.textMuted,
       fontWeight: FontWeight.w700,
@@ -77,7 +79,8 @@ Widget _buildCompactCalendarDialog(BuildContext context, Widget child) {
   // DatePickerDialog into a wide side-by-side landscape layout. Forcing a
   // portrait aspect inside the builder keeps the calendar card vertical,
   // centered, and compact without overflowing shorter mobile viewports.
-  final adjustedMq = mq.size.width >= mq.size.height && mq.size.height > compactWidth
+  final adjustedMq =
+      mq.size.width >= mq.size.height && mq.size.height > compactWidth
       ? mq.copyWith(size: Size(compactWidth, mq.size.height))
       : mq;
 

@@ -86,7 +86,8 @@ abstract class SeedsInventoryRemoteDataSource {
 }
 
 /// FastAPI implementation calling `/api/v1/seeds`, `/api/v1/warehouses`, and `/api/v1/uploads`.
-class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataSource {
+class FastApiSeedsInventoryRemoteDataSource
+    implements SeedsInventoryRemoteDataSource {
   static const String defaultBaseUrl = ApiClient.defaultBaseUrl;
   static const String apiPrefix = '/api/v1';
 
@@ -98,8 +99,8 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Uri _uri(String path) => Uri.parse('$baseUrl$apiPrefix$path');
 
@@ -176,7 +177,9 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
   }
 
   @override
-  Future<List<SeedInventoryItem>> getSeeds({required String accessToken}) async {
+  Future<List<SeedInventoryItem>> getSeeds({
+    required String accessToken,
+  }) async {
     final response = await _send(
       'GET',
       '/seeds',
@@ -215,7 +218,8 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
     );
 
     final json = _parseResponse(response);
-    final data = (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
+    final data =
+        (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
         ? json['data'] as Map<String, dynamic>
         : (json is Map<String, dynamic> ? json : <String, dynamic>{});
 
@@ -280,7 +284,8 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
     );
 
     final json = _parseResponse(response);
-    final data = (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
+    final data =
+        (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
         ? json['data'] as Map<String, dynamic>
         : (json is Map<String, dynamic> ? json : <String, dynamic>{});
 
@@ -307,13 +312,16 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
   }) async {
     final payload = <String, dynamic>{};
     if (name != null && name.trim().isNotEmpty) payload['name'] = name.trim();
-    if (cropType != null) payload['crop_type'] = cropType.trim().isEmpty ? null : cropType.trim();
-    if (variety != null) payload['variety'] = variety.trim().isEmpty ? null : variety.trim();
+    if (cropType != null)
+      payload['crop_type'] = cropType.trim().isEmpty ? null : cropType.trim();
+    if (variety != null)
+      payload['variety'] = variety.trim().isEmpty ? null : variety.trim();
     if (pricePerKg != null) payload['price_per_kg'] = pricePerKg;
     if (priceGradeA != null) payload['price_grade_a'] = priceGradeA;
     if (priceGradeB != null) payload['price_grade_b'] = priceGradeB;
     if (priceGradeC != null) payload['price_grade_c'] = priceGradeC;
-    if (maxOrderQuantityKg != null) payload['max_order_quantity_kg'] = maxOrderQuantityKg;
+    if (maxOrderQuantityKg != null)
+      payload['max_order_quantity_kg'] = maxOrderQuantityKg;
     if (stockKg != null) payload['stock_kg'] = stockKg;
     if (warehouseIds != null) payload['warehouse_ids'] = warehouseIds;
     if (description != null) payload['description'] = description.trim();
@@ -329,7 +337,8 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
     );
 
     final json = _parseResponse(response);
-    final data = (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
+    final data =
+        (json is Map<String, dynamic> && json['data'] is Map<String, dynamic>)
         ? json['data'] as Map<String, dynamic>
         : (json is Map<String, dynamic> ? json : <String, dynamic>{});
 
@@ -355,7 +364,9 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
   }
 
   @override
-  Future<List<SeedWarehouseBrief>> getWarehouses({required String accessToken}) async {
+  Future<List<SeedWarehouseBrief>> getWarehouses({
+    required String accessToken,
+  }) async {
     final response = await _send(
       'GET',
       '/warehouses',
@@ -463,21 +474,26 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
       final request = http.MultipartRequest('POST', _uri('/uploads'));
       request.headers['Authorization'] = 'Bearer $token';
       request.fields['bucket'] = 'seeds';
-      request.files.add(http.MultipartFile.fromBytes(
-        'file',
-        fileBytes,
-        filename: fileName,
-        contentType: MediaType.parse(contentType),
-      ));
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          fileBytes,
+          filename: fileName,
+          contentType: MediaType.parse(contentType),
+        ),
+      );
 
-      final streamedResponse = await client.send(request).timeout(const Duration(seconds: 30));
+      final streamedResponse = await client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
       final response = await http.Response.fromStream(streamedResponse);
       final json = _parseResponse(response);
 
       final publicUrl = _extractPublicUrl(json);
       if (publicUrl != null) return publicUrl;
       throw const SeedsInventoryException(
-        message: 'Image upload completed, but the server did not return a public image URL.',
+        message:
+            'Image upload completed, but the server did not return a public image URL.',
       );
     } on SeedsInventoryException catch (e) {
       throw SeedsInventoryException(
@@ -516,16 +532,19 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
   /// Maps any upload-path exception to a fixed, sanitized user message.
   /// Never surfaces backend detail text, transport internals, or tokens.
   static String _uploadErrorMessage(SeedsInventoryException e) {
-    if (e.isNetworkError) return 'Unable to upload image. Check your connection.';
+    if (e.isNetworkError)
+      return 'Unable to upload image. Check your connection.';
     final status = e.statusCode;
     // Null status means the exception was raised on the upload path itself
     // with a fixed message (missing public URL) — already sanitized.
     if (status == null) return e.message;
     if (status == 401) return 'Image upload is not authorized.';
     if (status == 422) return 'Image upload was rejected by the server.';
-    if (status >= 500) return 'Image upload service is temporarily unavailable.';
+    if (status >= 500)
+      return 'Image upload service is temporarily unavailable.';
     // Statuses with fixed constants in the central sanitizer (403/404/409).
-    if (status == 403 || status == 404 || status == 409) return ErrorSanitizer.sanitize(e);
+    if (status == 403 || status == 404 || status == 409)
+      return ErrorSanitizer.sanitize(e);
     // Any other status: generic message, never backend detail.
     return ErrorSanitizer.genericErrorMessage;
   }
@@ -542,14 +561,18 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return {'success': true};
       }
-      _handleHttpError(response.statusCode, 'Malformed or unexpected response from server');
+      _handleHttpError(
+        response.statusCode,
+        'Malformed or unexpected response from server',
+      );
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return json;
     }
 
-    String message = 'Seeds inventory operation failed (${response.statusCode})';
+    String message =
+        'Seeds inventory operation failed (${response.statusCode})';
     if (json is Map<String, dynamic>) {
       if (json.containsKey('detail')) {
         final detail = json['detail'];
@@ -585,10 +608,7 @@ class FastApiSeedsInventoryRemoteDataSource implements SeedsInventoryRemoteDataS
         if (statusCode >= 500) {
           throw SeedsInventoryServerException(message: message);
         }
-        throw SeedsInventoryException(
-          message: message,
-          statusCode: statusCode,
-        );
+        throw SeedsInventoryException(message: message, statusCode: statusCode);
     }
   }
 }

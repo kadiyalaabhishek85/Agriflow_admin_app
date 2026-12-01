@@ -27,14 +27,13 @@ class ManagersForbiddenException extends ManagersException {
 }
 
 class ManagersNotFoundException extends ManagersException {
-  const ManagersNotFoundException({
-    super.message = 'Manager not found.',
-  }) : super(statusCode: 404);
+  const ManagersNotFoundException({super.message = 'Manager not found.'})
+    : super(statusCode: 404);
 }
 
 class ManagersValidationException extends ManagersException {
   const ManagersValidationException({required super.message})
-      : super(statusCode: 422);
+    : super(statusCode: 422);
 }
 
 class ManagersServerException extends ManagersException {

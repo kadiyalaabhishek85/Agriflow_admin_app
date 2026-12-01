@@ -10,8 +10,9 @@ String resolveVisitPhotoMimeType(String fileName, [String? declaredType]) {
     return declared;
   }
   final dot = fileName.lastIndexOf('.');
-  final extension =
-      dot >= 0 && dot < fileName.length - 1 ? fileName.substring(dot + 1).toLowerCase() : '';
+  final extension = dot >= 0 && dot < fileName.length - 1
+      ? fileName.substring(dot + 1).toLowerCase()
+      : '';
   switch (extension) {
     case 'png':
       return 'image/png';
@@ -55,12 +56,13 @@ class VisitPickedPhoto {
       : '${sizeInKb.toStringAsFixed(0)} KB';
 }
 
-typedef VisitCameraPickFn = Future<VisitPickedPhoto?> Function({
-  required ImageSource source,
-  FarmGpsCoordinates? gpsCoordinates,
-  String? farmName,
-  String? farmAddress,
-});
+typedef VisitCameraPickFn =
+    Future<VisitPickedPhoto?> Function({
+      required ImageSource source,
+      FarmGpsCoordinates? gpsCoordinates,
+      String? farmName,
+      String? farmAddress,
+    });
 
 /// Device camera picker for Farm Visits field photo capture with geotagging.
 ///
@@ -72,34 +74,32 @@ class VisitCameraPicker {
   VisitCameraPicker({
     VisitCameraPickFn? pickFn,
     FarmVisitGeoService? geoService,
-  })  : _pickFn = pickFn ?? _defaultPickFromCamera,
-        geoService = geoService ?? const FarmVisitGeoService();
+  }) : _pickFn = pickFn ?? _defaultPickFromCamera,
+       geoService = geoService ?? const FarmVisitGeoService();
 
   /// Captures photo using the device camera with GPS stamping.
   Future<VisitPickedPhoto?> captureFromCamera({
     FarmGpsCoordinates? gpsCoordinates,
     String? farmName,
     String? farmAddress,
-  }) =>
-      _pickFn(
-        source: ImageSource.camera,
-        gpsCoordinates: gpsCoordinates,
-        farmName: farmName,
-        farmAddress: farmAddress,
-      );
+  }) => _pickFn(
+    source: ImageSource.camera,
+    gpsCoordinates: gpsCoordinates,
+    farmName: farmName,
+    farmAddress: farmAddress,
+  );
 
   /// Selects photo from device gallery with GPS stamping.
   Future<VisitPickedPhoto?> pickFromGallery({
     FarmGpsCoordinates? gpsCoordinates,
     String? farmName,
     String? farmAddress,
-  }) =>
-      _pickFn(
-        source: ImageSource.gallery,
-        gpsCoordinates: gpsCoordinates,
-        farmName: farmName,
-        farmAddress: farmAddress,
-      );
+  }) => _pickFn(
+    source: ImageSource.gallery,
+    gpsCoordinates: gpsCoordinates,
+    farmName: farmName,
+    farmAddress: farmAddress,
+  );
 
   static Future<VisitPickedPhoto?> _defaultPickFromCamera({
     required ImageSource source,

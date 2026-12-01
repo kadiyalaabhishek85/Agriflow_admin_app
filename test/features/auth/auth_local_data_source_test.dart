@@ -58,27 +58,33 @@ void main() {
       expect(await dataSource.getSession(), isNull);
     });
 
-    test('updateTokens modifies access and refresh tokens without corrupting user info', () async {
-      await dataSource.saveSession(testSession);
-      await dataSource.updateTokens(
-        accessToken: 'new_access_jwt',
-        refreshToken: 'new_refresh_jwt',
-      );
+    test(
+      'updateTokens modifies access and refresh tokens without corrupting user info',
+      () async {
+        await dataSource.saveSession(testSession);
+        await dataSource.updateTokens(
+          accessToken: 'new_access_jwt',
+          refreshToken: 'new_refresh_jwt',
+        );
 
-      final updated = await dataSource.getSession();
-      expect(updated!.accessToken, equals('new_access_jwt'));
-      expect(updated.refreshToken, equals('new_refresh_jwt'));
-      expect(updated.user.name, equals('Admin User'));
-    });
+        final updated = await dataSource.getSession();
+        expect(updated!.accessToken, equals('new_access_jwt'));
+        expect(updated.refreshToken, equals('new_refresh_jwt'));
+        expect(updated.user.name, equals('Admin User'));
+      },
+    );
 
-    test('security verification: plaintext passwords are never persisted in SharedPreferences', () async {
-      await dataSource.saveSession(testSession);
+    test(
+      'security verification: plaintext passwords are never persisted in SharedPreferences',
+      () async {
+        await dataSource.saveSession(testSession);
 
-      final allKeys = prefs.getKeys();
-      for (final key in allKeys) {
-        final val = prefs.get(key).toString().toLowerCase();
-        expect(val.contains('password'), isFalse);
-      }
-    });
+        final allKeys = prefs.getKeys();
+        for (final key in allKeys) {
+          final val = prefs.get(key).toString().toLowerCase();
+          expect(val.contains('password'), isFalse);
+        }
+      },
+    );
   });
 }

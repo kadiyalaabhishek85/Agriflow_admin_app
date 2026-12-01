@@ -8,7 +8,9 @@ import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purch
 void main() {
   group('ErrorSanitizer Tests (ISSUE-P2-02)', () {
     test('Maps SocketException and network errors to clean user message', () {
-      const socketEx = SocketException('Failed host lookup: agriflow-backend-760e.onrender.com');
+      const socketEx = SocketException(
+        'Failed host lookup: agriflow-backend-760e.onrender.com',
+      );
       final msg = ErrorSanitizer.sanitize(socketEx);
       expect(msg, 'Unable to connect. Please check your internet connection.');
       expect(msg, isNot(contains('SocketException')));
@@ -17,7 +19,10 @@ void main() {
 
     test('Maps TimeoutException to slow backend user message', () {
       final msg = ErrorSanitizer.sanitize('TimeoutException after 25s');
-      expect(msg, 'The server is taking too long to respond. Please check your connection and try again.');
+      expect(
+        msg,
+        'The server is taking too long to respond. Please check your connection and try again.',
+      );
     });
 
     test('Maps 401 / unauthorized to session expired message', () {
@@ -30,7 +35,9 @@ void main() {
     });
 
     test('Maps 403 / forbidden to permission denied message', () {
-      final msg1 = ErrorSanitizer.sanitize('HTTP 403 Forbidden: access restricted');
+      final msg1 = ErrorSanitizer.sanitize(
+        'HTTP 403 Forbidden: access restricted',
+      );
       expect(msg1, "You don't have permission to perform this action.");
 
       const grainEx = GrainSaleForbiddenException();
@@ -49,7 +56,9 @@ void main() {
     });
 
     test('Maps 422 / validation to clean validation message', () {
-      final msg = ErrorSanitizer.sanitize('422 Unprocessable Entity: validation error');
+      final msg = ErrorSanitizer.sanitize(
+        '422 Unprocessable Entity: validation error',
+      );
       expect(msg, 'Some information is invalid. Please check and try again.');
     });
 
@@ -69,13 +78,16 @@ void main() {
     });
 
     test('Safely preserves human-friendly domain message when clean', () {
-      const customEx = SeedPurchaseException('This seed lot has insufficient stock.');
+      const customEx = SeedPurchaseException(
+        'This seed lot has insufficient stock.',
+      );
       final msg = ErrorSanitizer.sanitize(customEx);
       expect(msg, 'This seed lot has insufficient stock.');
     });
 
     test('Never exposes raw stack traces or internal JSON to user', () {
-      final rawError = '{"detail":[{"loc":["body","price"],"msg":"value is not a valid float","type":"type_error.float"}]}';
+      final rawError =
+          '{"detail":[{"loc":["body","price"],"msg":"value is not a valid float","type":"type_error.float"}]}';
       final msg = ErrorSanitizer.sanitize(rawError);
       expect(msg, isNot(contains('{"detail"')));
       expect(msg, isNot(contains('type_error.float')));

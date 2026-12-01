@@ -48,10 +48,15 @@ class SeedPurchaseItem {
       id: (json['id'] ?? '').toString(),
       farmerId: (json['farmer_id'] ?? '').toString(),
       seedId: (json['seed_id'] ?? '').toString(),
-      quantityKg: double.tryParse((json['quantity_kg'] ?? '0').toString()) ?? 0.0,
-      pricePerKg: double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
-      totalAmount: double.tryParse((json['total_amount'] ?? '0').toString()) ?? 0.0,
-      paymentStatus: (json['payment_status'] ?? 'pending').toString().toLowerCase(),
+      quantityKg:
+          double.tryParse((json['quantity_kg'] ?? '0').toString()) ?? 0.0,
+      pricePerKg:
+          double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
+      totalAmount:
+          double.tryParse((json['total_amount'] ?? '0').toString()) ?? 0.0,
+      paymentStatus: (json['payment_status'] ?? 'pending')
+          .toString()
+          .toLowerCase(),
       invoiceNumber: json['invoice_number']?.toString(),
       createdAt: parsedDate,
     );
@@ -101,13 +106,15 @@ class SeedPurchaseItem {
   }
 
   // Helper getters for presentation
-  String get displayName =>
-      enrichedFarmerName?.isNotEmpty == true ? enrichedFarmerName! : 'Farmer #${farmerId.length > 6 ? farmerId.substring(0, 6) : farmerId}';
+  String get displayName => enrichedFarmerName?.isNotEmpty == true
+      ? enrichedFarmerName!
+      : 'Farmer #${farmerId.length > 6 ? farmerId.substring(0, 6) : farmerId}';
 
   String get displayPhone => enrichedFarmerPhone ?? '';
 
-  String get displaySeed =>
-      enrichedSeedName?.isNotEmpty == true ? enrichedSeedName! : 'Seed #${seedId.length > 6 ? seedId.substring(0, 6) : seedId}';
+  String get displaySeed => enrichedSeedName?.isNotEmpty == true
+      ? enrichedSeedName!
+      : 'Seed #${seedId.length > 6 ? seedId.substring(0, 6) : seedId}';
 
   String get displayVariety => enrichedSeedVariety ?? '';
 

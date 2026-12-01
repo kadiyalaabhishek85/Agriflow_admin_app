@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum NavSection {
-  overview,
-  operations,
-  administration,
-  account,
-}
+enum NavSection { overview, operations, administration, account }
 
 class NavDestination {
   final String id;
@@ -200,9 +195,6 @@ class NavDestination {
   ];
 
   static NavDestination fromId(String id) {
-    return allDestinations.firstWhere(
-      (d) => d.id == id,
-      orElse: () => home,
-    );
+    return allDestinations.firstWhere((d) => d.id == id, orElse: () => home);
   }
 }

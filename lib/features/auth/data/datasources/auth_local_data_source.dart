@@ -10,7 +10,10 @@ abstract class AuthLocalDataSource {
   Future<AuthSession?> getSession();
   Future<String?> getAccessToken();
   Future<String?> getRefreshToken();
-  Future<void> updateTokens({required String accessToken, required String refreshToken});
+  Future<void> updateTokens({
+    required String accessToken,
+    required String refreshToken,
+  });
   Future<void> updateUser(AuthUser user);
   Future<void> clearSession();
   Future<bool> isRemembered();
@@ -27,7 +30,10 @@ class SharedPreferencesAuthLocalDataSource implements AuthLocalDataSource {
   SharedPreferencesAuthLocalDataSource(this._prefs);
 
   @override
-  Future<void> saveSession(AuthSession session, {bool rememberMe = true}) async {
+  Future<void> saveSession(
+    AuthSession session, {
+    bool rememberMe = true,
+  }) async {
     await _prefs.setString(_keyAccessToken, session.accessToken);
     await _prefs.setString(_keyRefreshToken, session.refreshToken);
     await _prefs.setString(_keySessionData, jsonEncode(session.toJson()));

@@ -40,9 +40,7 @@ class MarketRateItem {
   static String _parseGrade(dynamic raw) {
     final text = raw?.toString().trim() ?? '';
     if (text.isEmpty) {
-      throw const MarketRatesException(
-        message: 'Market rate data is invalid.',
-      );
+      throw const MarketRatesException(message: 'Market rate data is invalid.');
     }
     return text.toUpperCase();
   }
@@ -52,9 +50,7 @@ class MarketRateItem {
     final text = raw?.toString().trim() ?? '';
     final parsed = double.tryParse(text);
     if (parsed == null || parsed.isNaN || parsed.isInfinite) {
-      throw const MarketRatesException(
-        message: 'Market rate data is invalid.',
-      );
+      throw const MarketRatesException(message: 'Market rate data is invalid.');
     }
     return parsed;
   }
@@ -73,15 +69,19 @@ class MarketRateItem {
   double get displayPricePerQtl => pricePerKg * 100;
 
   /// `₹21.50` — backend value formatted for display.
-  String get displayPricePerKgLabel =>
-      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 2)
-          .format(displayPricePerKg);
+  String get displayPricePerKgLabel => NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 2,
+  ).format(displayPricePerKg);
 
   /// `₹2,150` — quintal conversion formatted for display (rounds away
   /// floating-point artefacts of the `* 100` conversion).
-  String get displayPricePerQtlLabel =>
-      NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0)
-          .format(displayPricePerQtl);
+  String get displayPricePerQtlLabel => NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 0,
+  ).format(displayPricePerQtl);
 
   @override
   bool operator ==(Object other) =>
@@ -98,6 +98,5 @@ class MarketRateItem {
       Object.hash(id, cropType, grade, pricePerKg, effectiveDate);
 
   @override
-  String toString() =>
-      'MarketRateItem($cropType Grade $grade ₹$pricePerKg/kg)';
+  String toString() => 'MarketRateItem($cropType Grade $grade ₹$pricePerKg/kg)';
 }

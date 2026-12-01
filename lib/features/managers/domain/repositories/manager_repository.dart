@@ -13,7 +13,7 @@ import '../entities/manager_pagination.dart';
 /// is intentionally not wrapped yet — M7 scope is list/create/status/reset.
 abstract class ManagerRepository {
   Future<({List<ManagerItem> items, ManagerPagination pagination})>
-      getManagers({
+  getManagers({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

@@ -55,10 +55,9 @@ class SeedPurchaseCard extends StatelessWidget {
                 child: Center(
                   child: Text(
                     initials,
-                    style: AppTypography.titleSmall(color: AppColors.canopyDeep).copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
+                    style: AppTypography.titleSmall(
+                      color: AppColors.canopyDeep,
+                    ).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
                   ),
                 ),
               ),
@@ -70,16 +69,18 @@ class SeedPurchaseCard extends StatelessWidget {
                   children: [
                     Text(
                       item.displayName,
-                      style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTypography.bodyMedium(
+                        color: AppColors.text,
+                      ).copyWith(fontWeight: FontWeight.w700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${item.displaySeed} · ${(item.quantityKg / 100).toStringAsFixed(2)} Qtl',
-                      style: AppTypography.bodySmall(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.textMuted,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -114,10 +115,11 @@ class SeedPurchaseCard extends StatelessWidget {
                 children: [
                   Text(
                     '₹${item.totalAmount.toStringAsFixed(2)}',
-                    style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'RobotoMono',
-                    ),
+                    style: AppTypography.titleMedium(color: AppColors.text)
+                        .copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'RobotoMono',
+                        ),
                   ),
                   Text(
                     '₹${item.pricePerKg.toStringAsFixed(1)}/kg',
@@ -130,7 +132,10 @@ class SeedPurchaseCard extends StatelessWidget {
                   const SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.canopy),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.canopy,
+                    ),
                   )
                 else
                   Row(
@@ -142,13 +147,22 @@ class SeedPurchaseCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.bad,
                           side: const BorderSide(color: Color(0xFFFCA5A5)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           minimumSize: const Size(60, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text('Reject', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: const Text(
+                          'Reject',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       // Approve Button
@@ -157,14 +171,23 @@ class SeedPurchaseCard extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.canopy,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           minimumSize: const Size(68, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                           elevation: 0,
                         ),
-                        child: const Text('Approve', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: const Text(
+                          'Approve',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -172,7 +195,9 @@ class SeedPurchaseCard extends StatelessWidget {
                 Text(
                   item.isPaid ? 'Payment Confirmed' : 'Request Closed',
                   style: AppTypography.caption(
-                    color: item.isPaid ? AppColors.canopyDeep : AppColors.textMuted,
+                    color: item.isPaid
+                        ? AppColors.canopyDeep
+                        : AppColors.textMuted,
                   ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ],

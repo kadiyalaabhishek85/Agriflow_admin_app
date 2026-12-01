@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/forms/business_form_validation.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for correcting grain-sale yield quantities (kg)
@@ -12,7 +14,8 @@ class UpdateYieldSheet extends StatefulWidget {
   final Future<bool> Function({
     required double goodMaterialKg,
     required double wastageKg,
-  }) onSubmit;
+  })
+  onSubmit;
   final String? Function()? errorMessage;
 
   const UpdateYieldSheet({
@@ -32,7 +35,8 @@ class UpdateYieldSheet extends StatefulWidget {
     required Future<bool> Function({
       required double goodMaterialKg,
       required double wastageKg,
-    }) onSubmit,
+    })
+    onSubmit,
     String? Function()? errorMessage,
   }) {
     return showModalBottomSheet<bool>(
@@ -54,34 +58,67 @@ class UpdateYieldSheet extends StatefulWidget {
 }
 
 class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _goodController;
-  late final TextEditingController _wastageController;
+  late final FormGroup _form;
+  final _goodFocusNode = FocusNode();
+  final _wastageFocusNode = FocusNode();
   bool _submitting = false;
   String? _localError;
 
   @override
   void initState() {
     super.initState();
-    _goodController = TextEditingController(text: widget.goodMaterialKg);
-    _wastageController = TextEditingController(text: widget.wastageKg);
+    _form = FormGroup({
+      'good_material_kg': FormControl<String>(
+        value: widget.goodMaterialKg,
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+        ],
+      ),
+      'wastage_kg': FormControl<String>(
+        value: widget.wastageKg,
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+        ],
+      ),
+    });
   }
 
   @override
   void dispose() {
-    _goodController.dispose();
-    _wastageController.dispose();
+    _form.dispose();
+    _goodFocusNode.dispose();
+    _wastageFocusNode.dispose();
     super.dispose();
   }
 
+  void _focusFirstInvalid() {
+    final field = BusinessFormValidation.firstInvalidControl(_form, const [
+      'good_material_kg',
+      'wastage_kg',
+    ]);
+    if (field == 'good_material_kg') _goodFocusNode.requestFocus();
+    if (field == 'wastage_kg') _wastageFocusNode.requestFocus();
+  }
+
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final good = double.tryParse(_goodController.text.trim()) ?? -1;
-    final wastage = double.tryParse(_wastageController.text.trim()) ?? -1;
-    if (good < 0 || wastage < 0) {
-      setState(() => _localError = 'Quantities must be zero or greater.');
+    if (!_form.valid) {
+      _focusFirstInvalid();
       return;
     }
+    final good = double.parse(
+      _form.control('good_material_kg').value.toString().trim(),
+    );
+    final wastage = double.parse(
+      _form.control('wastage_kg').value.toString().trim(),
+    );
 
     setState(() {
       _submitting = true;
@@ -98,9 +135,16 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
       Navigator.of(context).pop(true);
       return;
     }
-    setState(() {
-      _localError = widget.errorMessage?.call() ?? 'Could not update yield. Please try again.';
-    });
+    final message =
+        widget.errorMessage?.call() ??
+        'Could not update yield. Please try again.';
+    final formError = BusinessFormValidation.applyServerMessage(
+      _form,
+      message,
+      fieldOrder: const ['good_material_kg', 'wastage_kg'],
+    );
+    setState(() => _localError = formError);
+    _focusFirstInvalid();
   }
 
   InputDecoration _decoration(String hint) {
@@ -134,8 +178,8 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
         top: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: Form(
-        key: _formKey,
+      child: ReactiveForm(
+        formGroup: _form,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -151,7 +195,9 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                     children: [
                       Text(
                         'YIELD CORRECTION',
-                        style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                        style: AppTypography.eyebrow(
+                          color: AppColors.canopyDeep,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -162,7 +208,10 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                   ),
                   IconButton(
                     onPressed: busy ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -175,21 +224,30 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                       children: [
                         Text(
                           'Good Material (kg) *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _goodController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          key: const Key('update_yield_good_kg'),
+                          formControlName: 'good_material_kg',
+                          focusNode: _goodFocusNode,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: _decoration('e.g. 950.0'),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n < 0) return 'Invalid';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: BusinessFormValidation.clearServerError,
                         ),
                       ],
                     ),
@@ -201,21 +259,30 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                       children: [
                         Text(
                           'Wastage (kg) *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _wastageController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          key: const Key('update_yield_wastage_kg'),
+                          formControlName: 'wastage_kg',
+                          focusNode: _wastageFocusNode,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: _decoration('e.g. 50.0'),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n < 0) return 'Invalid';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: BusinessFormValidation.clearServerError,
                         ),
                       ],
                     ),
@@ -230,7 +297,9 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -245,7 +314,9 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -268,7 +339,9 @@ class _UpdateYieldSheetState extends State<UpdateYieldSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Save Yield',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

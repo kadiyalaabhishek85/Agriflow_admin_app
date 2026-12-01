@@ -60,10 +60,9 @@ class FarmVisitCard extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       item.farmerInitials,
-                      style: AppTypography.titleSmall(color: AppColors.canopyDeep).copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
+                      style: AppTypography.titleSmall(
+                        color: AppColors.canopyDeep,
+                      ).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -74,9 +73,9 @@ class FarmVisitCard extends StatelessWidget {
                       children: [
                         Text(
                           item.displayFarmerName,
-                          style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppTypography.titleMedium(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w800),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -88,29 +87,38 @@ class FarmVisitCard extends StatelessWidget {
                           children: [
                             Text(
                               item.displayCropName,
-                              style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: AppTypography.bodySmall(
+                                color: AppColors.textMuted,
+                              ).copyWith(fontWeight: FontWeight.w600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            if (item.enrichedCropAcres != null && item.enrichedCropAcres!.isNotEmpty)
+                            if (item.enrichedCropAcres != null &&
+                                item.enrichedCropAcres!.isNotEmpty)
                               Text(
                                 '· ${item.enrichedCropAcres} ac',
-                                style: AppTypography.caption(color: AppColors.textFaint),
+                                style: AppTypography.caption(
+                                  color: AppColors.textFaint,
+                                ),
                               ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.surfaceAlt,
                                 borderRadius: BorderRadius.circular(100),
                               ),
                               child: Text(
                                 'M${item.visitMonth}',
-                                style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style:
+                                    AppTypography.caption(
+                                      color: AppColors.textMuted,
+                                    ).copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
                             ),
                           ],
@@ -146,9 +154,9 @@ class FarmVisitCard extends StatelessWidget {
                         constraints: const BoxConstraints(maxWidth: 160),
                         child: Text(
                           '${item.displayStaffName} · ${item.displayVillage}',
-                          style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textMuted,
+                          ).copyWith(fontWeight: FontWeight.w600),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -166,9 +174,9 @@ class FarmVisitCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         _formatDate(item.scheduledDate),
-                        style: AppTypography.bodySmall(color: AppColors.canopyDeep).copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.bodySmall(
+                          color: AppColors.canopyDeep,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),

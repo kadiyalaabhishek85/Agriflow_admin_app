@@ -48,41 +48,51 @@ class SeedInventoryItem {
   bool get isLowStock => stockKg < 500.0;
 
   /// Clean display formatted base price.
-  String get displayPrice =>
-      (pricePerKg % 1 == 0) ? pricePerKg.toStringAsFixed(0) : pricePerKg.toStringAsFixed(2);
+  String get displayPrice => (pricePerKg % 1 == 0)
+      ? pricePerKg.toStringAsFixed(0)
+      : pricePerKg.toStringAsFixed(2);
 
   /// Clean display formatted Grade A price.
   String? get displayPriceGradeA => priceGradeA != null
-      ? ((priceGradeA! % 1 == 0) ? priceGradeA!.toStringAsFixed(0) : priceGradeA!.toStringAsFixed(2))
+      ? ((priceGradeA! % 1 == 0)
+            ? priceGradeA!.toStringAsFixed(0)
+            : priceGradeA!.toStringAsFixed(2))
       : null;
 
   /// Clean display formatted Grade B price.
   String? get displayPriceGradeB => priceGradeB != null
-      ? ((priceGradeB! % 1 == 0) ? priceGradeB!.toStringAsFixed(0) : priceGradeB!.toStringAsFixed(2))
+      ? ((priceGradeB! % 1 == 0)
+            ? priceGradeB!.toStringAsFixed(0)
+            : priceGradeB!.toStringAsFixed(2))
       : null;
 
   /// Clean display formatted Grade C price.
   String? get displayPriceGradeC => priceGradeC != null
-      ? ((priceGradeC! % 1 == 0) ? priceGradeC!.toStringAsFixed(0) : priceGradeC!.toStringAsFixed(2))
+      ? ((priceGradeC! % 1 == 0)
+            ? priceGradeC!.toStringAsFixed(0)
+            : priceGradeC!.toStringAsFixed(2))
       : null;
 
   /// Clean display formatted max order quantity.
   String? get displayMaxOrderQuantity => maxOrderQuantityKg != null
       ? ((maxOrderQuantityKg! % 1 == 0)
-          ? maxOrderQuantityKg!.toStringAsFixed(0)
-          : maxOrderQuantityKg!.toStringAsFixed(2))
+            ? maxOrderQuantityKg!.toStringAsFixed(0)
+            : maxOrderQuantityKg!.toStringAsFixed(2))
       : null;
 
   /// Clean display formatted stock in Quintals.
-  String get displayStockQtl =>
-      (stockQtl % 1 == 0) ? stockQtl.toStringAsFixed(0) : stockQtl.toStringAsFixed(2);
+  String get displayStockQtl => (stockQtl % 1 == 0)
+      ? stockQtl.toStringAsFixed(0)
+      : stockQtl.toStringAsFixed(2);
 
   /// Clean display formatted stock in Kilograms.
-  String get displayStockKg =>
-      (stockKg % 1 == 0) ? stockKg.toStringAsFixed(0) : stockKg.toStringAsFixed(2);
+  String get displayStockKg => (stockKg % 1 == 0)
+      ? stockKg.toStringAsFixed(0)
+      : stockKg.toStringAsFixed(2);
 
   /// Returns list of warehouse names assigned to this seed.
-  List<String> get assignedWarehouseNames => warehouses.map((w) => w.name).toList();
+  List<String> get assignedWarehouseNames =>
+      warehouses.map((w) => w.name).toList();
 
   factory SeedInventoryItem.fromJson(Map<String, dynamic> json) {
     final rawWarehouseIds = json['warehouse_ids'];

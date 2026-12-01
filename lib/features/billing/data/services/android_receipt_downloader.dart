@@ -7,11 +7,10 @@ import '../../domain/receipt/billing_receipt_data.dart';
 import '../../domain/receipt/receipt_pdf_builder.dart';
 import '../../domain/services/receipt_downloader.dart';
 
-typedef ReceiptPdfBuilderFn = Future<Uint8List> Function(
-  BillingReceiptData data,
-  Uint8List fontBytes,
-);
-typedef ReceiptFileSaverFn = Future<String?> Function(Uint8List bytes, String fileName);
+typedef ReceiptPdfBuilderFn =
+    Future<Uint8List> Function(BillingReceiptData data, Uint8List fontBytes);
+typedef ReceiptFileSaverFn =
+    Future<String?> Function(Uint8List bytes, String fileName);
 typedef ReceiptFontLoaderFn = Future<Uint8List> Function();
 
 /// Production receipt downloader for Android.
@@ -33,12 +32,14 @@ class AndroidReceiptDownloader implements ReceiptDownloader {
     ReceiptPdfBuilderFn? buildPdf,
     ReceiptFileSaverFn? saveFile,
     ReceiptFontLoaderFn? loadFont,
-  })  : buildPdf = buildPdf ?? _defaultBuildPdf,
-        saveFile = saveFile ?? _defaultSaveFile,
-        loadFont = loadFont ?? _loadFontFromBundle;
+  }) : buildPdf = buildPdf ?? _defaultBuildPdf,
+       saveFile = saveFile ?? _defaultSaveFile,
+       loadFont = loadFont ?? _loadFontFromBundle;
 
   @override
-  Future<ReceiptDownloadResult> download({required BillingReceiptData data}) async {
+  Future<ReceiptDownloadResult> download({
+    required BillingReceiptData data,
+  }) async {
     // 1. PDF generation (font load + document build).
     final Uint8List pdfBytes;
     try {

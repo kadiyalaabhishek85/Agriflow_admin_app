@@ -28,11 +28,9 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
   final String baseUrl;
   final http.Client client;
 
-  FastApiAuthRemoteDataSource({
-    String? baseUrl,
-    http.Client? client,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  FastApiAuthRemoteDataSource({String? baseUrl, http.Client? client})
+    : baseUrl = baseUrl ?? defaultBaseUrl,
+      client = client ?? http.Client();
 
   Uri _uri(String path) => Uri.parse('$baseUrl$apiPrefix$path');
 
@@ -57,10 +55,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
           .post(
             _uri('/auth/login'),
             headers: _headers(),
-            body: jsonEncode({
-              'phone': phone.trim(),
-              'password': password,
-            }),
+            body: jsonEncode({'phone': phone.trim(), 'password': password}),
           )
           .timeout(const Duration(seconds: 25));
 
@@ -69,7 +64,8 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
       return AuthSession.fromJson(data);
     } on SocketException catch (_) {
       throw const AuthException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -84,10 +80,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
   Future<AuthUser> getMe({required String accessToken}) async {
     try {
       final response = await client
-          .get(
-            _uri('/users/me'),
-            headers: _headers(token: accessToken),
-          )
+          .get(_uri('/users/me'), headers: _headers(token: accessToken))
           .timeout(const Duration(seconds: 12));
 
       final json = _parseResponse(response);
@@ -132,10 +125,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
   Future<void> logout({required String accessToken}) async {
     try {
       final response = await client
-          .post(
-            _uri('/auth/logout'),
-            headers: _headers(token: accessToken),
-          )
+          .post(_uri('/auth/logout'), headers: _headers(token: accessToken))
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200 && response.statusCode != 401) {
@@ -188,7 +178,8 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
       _parseResponse(response);
     } on SocketException catch (_) {
       throw const AuthException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -199,7 +190,10 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
     }
   }
 
-  Map<String, dynamic> _parseResponse(http.Response response, {bool isLogin = false}) {
+  Map<String, dynamic> _parseResponse(
+    http.Response response, {
+    bool isLogin = false,
+  }) {
     Map<String, dynamic> json;
     try {
       json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -233,7 +227,10 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
           (errorMap['details']['errors'] as List).isNotEmpty) {
         final firstErr = (errorMap['details']['errors'] as List).first;
         if (firstErr is Map && firstErr.containsKey('msg')) {
-          errorMessage = firstErr['msg'].toString().replaceFirst('Value error, ', '');
+          errorMessage = firstErr['msg'].toString().replaceFirst(
+            'Value error, ',
+            '',
+          );
         }
       }
     } else if (json.containsKey('detail')) {
@@ -243,7 +240,10 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
       } else if (detail is List && detail.isNotEmpty) {
         final first = detail.first;
         if (first is Map && first.containsKey('msg')) {
-          errorMessage = first['msg'].toString().replaceFirst('Value error, ', '');
+          errorMessage = first['msg'].toString().replaceFirst(
+            'Value error, ',
+            '',
+          );
         }
       }
     }

@@ -38,9 +38,12 @@ class WarehouseController extends ChangeNotifier {
   List<WarehouseItem> get allWarehouses => List.unmodifiable(_warehouses);
   List<WarehouseItem> get warehouses => allWarehouses;
   WarehouseItem? get selectedWarehouse => _selectedWarehouse;
-  List<WarehouseInventoryItem> get selectedInventory => List.unmodifiable(_selectedInventory);
-  List<WarehouseInventoryItem> get selectedBookedStock => List.unmodifiable(_selectedBookedStock);
-  List<WarehouseSlotItem> get selectedSlots => List.unmodifiable(_selectedSlots);
+  List<WarehouseInventoryItem> get selectedInventory =>
+      List.unmodifiable(_selectedInventory);
+  List<WarehouseInventoryItem> get selectedBookedStock =>
+      List.unmodifiable(_selectedBookedStock);
+  List<WarehouseSlotItem> get selectedSlots =>
+      List.unmodifiable(_selectedSlots);
 
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
@@ -53,8 +56,10 @@ class WarehouseController extends ChangeNotifier {
 
   int get totalWarehousesCount => _warehouses.length;
   int get activeWarehousesCount => _warehouses.where((w) => w.isActive).length;
-  int get inactiveWarehousesCount => _warehouses.where((w) => !w.isActive).length;
-  int get nearFullCount => _warehouses.where((w) => w.isNearCapacity || w.isOverCapacity).length;
+  int get inactiveWarehousesCount =>
+      _warehouses.where((w) => !w.isActive).length;
+  int get nearFullCount =>
+      _warehouses.where((w) => w.isNearCapacity || w.isOverCapacity).length;
 
   double get totalCapacityQtl =>
       _warehouses.fold<double>(0.0, (sum, w) => sum + w.totalCapacityQtl);
@@ -63,9 +68,15 @@ class WarehouseController extends ChangeNotifier {
 
   double get averageOccupancyPercent {
     if (_warehouses.isEmpty) return 0.0;
-    final totalCap = _warehouses.fold<double>(0.0, (sum, w) => sum + w.totalCapacityKg);
+    final totalCap = _warehouses.fold<double>(
+      0.0,
+      (sum, w) => sum + w.totalCapacityKg,
+    );
     if (totalCap <= 0.0) return 0.0;
-    final totalLoad = _warehouses.fold<double>(0.0, (sum, w) => sum + w.currentLoadKg);
+    final totalLoad = _warehouses.fold<double>(
+      0.0,
+      (sum, w) => sum + w.currentLoadKg,
+    );
     return (totalLoad / totalCap) * 100.0;
   }
 
@@ -88,7 +99,9 @@ class WarehouseController extends ChangeNotifier {
         final query = _searchQuery.toLowerCase();
         final nameMatch = warehouse.name.toLowerCase().contains(query);
         final addressMatch = warehouse.address.toLowerCase().contains(query);
-        final locationMatch = (warehouse.location ?? '').toLowerCase().contains(query);
+        final locationMatch = (warehouse.location ?? '').toLowerCase().contains(
+          query,
+        );
         if (!nameMatch && !addressMatch && !locationMatch) {
           return false;
         }
@@ -116,7 +129,9 @@ class WarehouseController extends ChangeNotifier {
 
       // If a warehouse was previously selected, refresh its local reference
       if (_selectedWarehouse != null) {
-        final updated = _warehouses.where((w) => w.id == _selectedWarehouse!.id);
+        final updated = _warehouses.where(
+          (w) => w.id == _selectedWarehouse!.id,
+        );
         if (updated.isNotEmpty) {
           _selectedWarehouse = updated.first;
         }
@@ -149,14 +164,15 @@ class WarehouseController extends ChangeNotifier {
           accessToken: accessToken,
           warehouseId: warehouse.id,
         ),
-        repository.getWarehouseSlots(
-          accessToken: accessToken,
-          warehouseId: warehouse.id,
-        ).catchError((_) => <WarehouseSlotItem>[]),
-        repository.getWarehouse(
-          accessToken: accessToken,
-          warehouseId: warehouse.id,
-        ).catchError((_) => warehouse),
+        repository
+            .getWarehouseSlots(
+              accessToken: accessToken,
+              warehouseId: warehouse.id,
+            )
+            .catchError((_) => <WarehouseSlotItem>[]),
+        repository
+            .getWarehouse(accessToken: accessToken, warehouseId: warehouse.id)
+            .catchError((_) => warehouse),
         if (repo is WarehouseRepositoryImpl)
           repo.getBookedStockForWarehouse(
             accessToken: accessToken,
@@ -392,7 +408,8 @@ class WarehouseController extends ChangeNotifier {
         _warehouses[idx] = refreshedWh;
       }
 
-      _successMessage = 'Added ${(added.quantityKg / 100).toStringAsFixed(1)} Qtl of ${added.grainType} successfully.';
+      _successMessage =
+          'Added ${(added.quantityKg / 100).toStringAsFixed(1)} Qtl of ${added.grainType} successfully.';
       return true;
     } on WarehouseException catch (e) {
       _errorMessage = e.message;

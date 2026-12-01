@@ -137,6 +137,7 @@ class _ManagerShellState extends State<ManagerShell>
   late final NotificationController _notificationController;
   late final MarketRatesController _marketRatesController;
   late final SystemNotificationService _systemNotifications;
+  VoidCallback? _previousDashboardChanged;
   bool _resolvingNotificationTap = false;
 
   @override
@@ -148,10 +149,12 @@ class _ManagerShellState extends State<ManagerShell>
     _systemNotifications.setTapHandler((id) {
       NotificationTapBridge.pendingNotificationId.value = id;
     });
-    NotificationTapBridge.pendingNotificationId
-        .addListener(_onPendingNotificationTap);
+    NotificationTapBridge.pendingNotificationId.addListener(
+      _onPendingNotificationTap,
+    );
     _initSystemNotifications();
-    _dashboardController = widget.dashboardController ??
+    _dashboardController =
+        widget.dashboardController ??
         ManagerDashboardController(
           repository: ManagerDashboardRepositoryImpl(
             remoteDataSource: FastApiManagerDashboardRemoteDataSource(
@@ -161,8 +164,10 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
     _dashboardController.loadDashboard();
+    _dashboardController.startAutoRefresh();
 
-    _seedPurchaseController = widget.seedPurchaseController ??
+    _seedPurchaseController =
+        widget.seedPurchaseController ??
         SeedPurchaseController(
           repository: SeedPurchaseRepositoryImpl(
             remoteDataSource: SeedPurchaseRemoteDataSourceImpl(
@@ -172,7 +177,8 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _bookingController = widget.bookingController ??
+    _bookingController =
+        widget.bookingController ??
         BookingController(
           repository: BookingRepositoryImpl(
             remoteDataSource: BookingRemoteDataSourceImpl(
@@ -182,17 +188,20 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _farmVisitsController = widget.farmVisitsController ??
+    _farmVisitsController =
+        widget.farmVisitsController ??
         FarmVisitController(
           repository: FarmVisitRepositoryImpl(
             remoteDataSource: FarmVisitRemoteDataSourceImpl(
               apiClient: widget.apiClient,
+              allowManagerDirectoryLookup: false,
             ),
           ),
           accessToken: widget.session.accessToken,
         );
 
-    _grainSalesController = widget.grainSalesController ??
+    _grainSalesController =
+        widget.grainSalesController ??
         GrainSaleController(
           repository: GrainSaleRepositoryImpl(
             remoteDataSource: GrainSaleRemoteDataSourceImpl(
@@ -205,7 +214,8 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _farmerController = widget.farmerController ??
+    _farmerController =
+        widget.farmerController ??
         FarmerController(
           repository: FarmerRepositoryImpl(
             remoteDataSource: FastApiFarmerRemoteDataSource(
@@ -215,7 +225,8 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _seedsInventoryController = widget.seedsInventoryController ??
+    _seedsInventoryController =
+        widget.seedsInventoryController ??
         SeedsInventoryController(
           repository: SeedsInventoryRepositoryImpl(
             remoteDataSource: FastApiSeedsInventoryRemoteDataSource(
@@ -225,7 +236,8 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _warehouseController = widget.warehouseController ??
+    _warehouseController =
+        widget.warehouseController ??
         WarehouseController(
           repository: WarehouseRepositoryImpl(
             remoteDataSource: FastApiWarehouseRemoteDataSource(
@@ -236,7 +248,8 @@ class _ManagerShellState extends State<ManagerShell>
           isAdmin: false,
         );
 
-    _billingController = widget.billingController ??
+    _billingController =
+        widget.billingController ??
         BillingController(
           repository: BillingRepositoryImpl(
             remoteDataSource: FastApiBillingRemoteDataSource(
@@ -246,7 +259,8 @@ class _ManagerShellState extends State<ManagerShell>
           accessToken: widget.session.accessToken,
         );
 
-    _notificationController = widget.notificationController ??
+    _notificationController =
+        widget.notificationController ??
         NotificationController(
           repository: NotificationRepository(
             remoteDataSource: FastApiNotificationRemoteDataSource(
@@ -254,13 +268,19 @@ class _ManagerShellState extends State<ManagerShell>
             ),
           ),
           accessToken: widget.session.accessToken,
-          systemNotifications: widget.systemNotifications ??
-              _systemNotifications,
+          systemNotifications:
+              widget.systemNotifications ?? _systemNotifications,
         );
+    _previousDashboardChanged = _notificationController.onDashboardChanged;
+    _notificationController.onDashboardChanged = () {
+      _previousDashboardChanged?.call();
+      _dashboardController.refreshDashboard();
+    };
     _notificationController.startPolling();
     _notificationController.startRealtime();
 
-    _marketRatesController = widget.marketRatesController ??
+    _marketRatesController =
+        widget.marketRatesController ??
         MarketRatesController(
           repository: MarketRatesRepositoryImpl(
             remoteDataSource: FastApiMarketRatesRemoteDataSource(
@@ -325,8 +345,9 @@ class _ManagerShellState extends State<ManagerShell>
 
   NotificationItem? _findNotification(String id) {
     try {
-      return _notificationController.notifications
-          .firstWhere((n) => n.id == id);
+      return _notificationController.notifications.firstWhere(
+        (n) => n.id == id,
+      );
     } catch (_) {
       return null;
     }
@@ -338,6 +359,7 @@ class _ManagerShellState extends State<ManagerShell>
       // Timers are throttled while backgrounded — refresh immediately and
       // revive the SSE connection so the badge catches up at once.
       _notificationController.handleAppResumed();
+      _dashboardController.refreshDashboard();
     }
   }
 
@@ -382,6 +404,9 @@ class _ManagerShellState extends State<ManagerShell>
       final tabIdx = destination.managerTabIndex;
       _selectedTabIndex = tabIdx ?? -1;
     });
+    if (destination.id == NavDestination.home.id) {
+      _dashboardController.refreshDashboard();
+    }
   }
 
   void _backToHome() {
@@ -389,13 +414,17 @@ class _ManagerShellState extends State<ManagerShell>
       _currentRoute = NavDestination.home.id;
       _selectedTabIndex = -1;
     });
+    _dashboardController.refreshDashboard();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    NotificationTapBridge.pendingNotificationId
-        .removeListener(_onPendingNotificationTap);
+    NotificationTapBridge.pendingNotificationId.removeListener(
+      _onPendingNotificationTap,
+    );
+    _dashboardController.stopAutoRefresh();
+    _notificationController.onDashboardChanged = _previousDashboardChanged;
     if (widget.dashboardController == null) {
       _dashboardController.dispose();
     }
@@ -567,9 +596,7 @@ class _ManagerShellState extends State<ManagerShell>
     }
 
     if (_currentRoute == NavDestination.help.id) {
-      return HelpScreen(
-        onBack: () => _onNavigate(NavDestination.account.id),
-      );
+      return HelpScreen(onBack: () => _onNavigate(NavDestination.account.id));
     }
 
     final destination = NavDestination.fromId(_currentRoute);

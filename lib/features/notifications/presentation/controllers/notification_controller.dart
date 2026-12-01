@@ -27,6 +27,8 @@ class NotificationController extends ChangeNotifier {
   List<NotificationItem> _notifications = [];
   bool _isLoading = false;
   String? _error;
+  int? _serverUnreadCount;
+  int _refreshGeneration = 0;
   Timer? _pollingTimer;
   bool _disposed = false;
 
@@ -54,7 +56,8 @@ class NotificationController extends ChangeNotifier {
   List<NotificationItem> get notifications => List.unmodifiable(_notifications);
   bool get isLoading => _isLoading;
   String? get error => _error;
-  int get unreadCount => _notifications.where((n) => !n.isRead).length;
+  int get unreadCount =>
+      _serverUnreadCount ?? _notifications.where((n) => !n.isRead).length;
   bool get hasUnread => unreadCount > 0;
 
   /// Whether the real-time SSE channel is currently connected/running.
@@ -153,6 +156,7 @@ class NotificationController extends ChangeNotifier {
   /// Fetches notifications from the backend.
   Future<void> refresh() async {
     if (_disposed) return;
+    final generation = ++_refreshGeneration;
 
     // Don't show loading indicator for background refreshes
     final isFirstLoad = _notifications.isEmpty;
@@ -165,24 +169,25 @@ class NotificationController extends ChangeNotifier {
       final items = await repository.fetchNotifications(
         accessToken: accessToken,
       );
-      if (_disposed) return;
+      if (_disposed || generation != _refreshGeneration) return;
       _notifications = items;
       _error = null;
+      try {
+        _serverUnreadCount = await repository.fetchUnreadCount(
+          accessToken: accessToken,
+        );
+      } catch (e) {
+        if (_disposed || generation != _refreshGeneration) return;
+        _serverUnreadCount = null;
+        _error = 'Unread count unavailable: ${_errorText(e)}';
+        _stopForAuthenticationFailure(e);
+      }
     } catch (e) {
-      if (_disposed) return;
-      final lower = e.toString().toLowerCase();
-      if (lower.contains('session expired') ||
-          lower.contains('401') ||
-          lower.contains('unauthorized')) {
-        stopPolling();
-        stopRealtime();
-      }
-      // Only set error on first load failure
-      if (isFirstLoad) {
-        _error = e.toString().replaceAll('Exception: ', '');
-      }
+      if (_disposed || generation != _refreshGeneration) return;
+      _error = _errorText(e);
+      _stopForAuthenticationFailure(e);
     } finally {
-      if (!_disposed) {
+      if (!_disposed && generation == _refreshGeneration) {
         _isLoading = false;
         notifyListeners();
       }
@@ -191,44 +196,99 @@ class NotificationController extends ChangeNotifier {
 
   /// Marks a single notification as read, updates local state optimistically.
   Future<void> markRead(String notificationId) async {
+    if (_disposed) return;
+
     // Optimistic update
     final idx = _notifications.indexWhere((n) => n.id == notificationId);
-    if (idx >= 0) {
+    final original = idx >= 0 ? _notifications[idx] : null;
+    final wasUnread = original != null && !original.isRead;
+    if (wasUnread) {
       _notifications[idx] = _notifications[idx].copyWith(isRead: true);
-      notifyListeners();
+      if (_serverUnreadCount != null && _serverUnreadCount! > 0) {
+        _serverUnreadCount = _serverUnreadCount! - 1;
+      }
     }
+    notifyListeners();
 
     try {
       await repository.markRead(
         accessToken: accessToken,
         notificationId: notificationId,
       );
-    } catch (_) {
-      // Revert on failure
-      if (idx >= 0 && !_disposed) {
-        _notifications[idx] = _notifications[idx].copyWith(isRead: false);
-        notifyListeners();
+    } catch (e) {
+      if (_disposed) return;
+      _error = _errorText(e);
+      if (wasUnread) {
+        final currentIndex = _notifications.indexWhere(
+          (n) => n.id == notificationId,
+        );
+        if (currentIndex >= 0) {
+          _notifications[currentIndex] = _notifications[currentIndex].copyWith(
+            isRead: original.isRead,
+          );
+        }
+        if (_serverUnreadCount != null) {
+          _serverUnreadCount = _serverUnreadCount! + 1;
+        }
       }
+      _stopForAuthenticationFailure(e);
+      notifyListeners();
     }
   }
 
   /// Marks all notifications as read.
   Future<void> markAllRead() async {
-    // Optimistic update
-    final previousState = List<NotificationItem>.from(_notifications);
-    _notifications =
-        _notifications.map((n) => n.copyWith(isRead: true)).toList();
+    if (_disposed) return;
+
+    final previousReadStates = {
+      for (final item in _notifications) item.id: item.isRead,
+    };
+    final previousUnreadCount = _serverUnreadCount;
+    _notifications = _notifications
+        .map((n) => n.copyWith(isRead: true))
+        .toList();
+    _serverUnreadCount = 0;
     notifyListeners();
 
     try {
       await repository.markAllRead(accessToken: accessToken);
-    } catch (_) {
-      // Revert on failure
-      if (!_disposed) {
-        _notifications = previousState;
-        notifyListeners();
-      }
+    } catch (e) {
+      if (_disposed) return;
+      final newUnreadCount = _notifications
+          .where(
+            (item) => !previousReadStates.containsKey(item.id) && !item.isRead,
+          )
+          .length;
+      _notifications = _notifications.map((item) {
+        final previousIsRead = previousReadStates[item.id];
+        return previousIsRead == null
+            ? item
+            : item.copyWith(isRead: previousIsRead);
+      }).toList();
+      _serverUnreadCount = previousUnreadCount == null
+          ? null
+          : previousUnreadCount + newUnreadCount;
+      _error = _errorText(e);
+      _stopForAuthenticationFailure(e);
+      notifyListeners();
     }
+  }
+
+  void _stopForAuthenticationFailure(Object error) {
+    final lower = error.toString().toLowerCase();
+    if (lower.contains('session expired') ||
+        lower.contains('401') ||
+        lower.contains('unauthorized')) {
+      stopPolling();
+      stopRealtime();
+    }
+  }
+
+  String _errorText(Object error) {
+    return error.toString().replaceFirst(
+      RegExp(r'^(Exception|FormatException): '),
+      '',
+    );
   }
 
   @override

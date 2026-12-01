@@ -22,7 +22,8 @@ class WarehouseUnauthorizedException extends WarehouseException {
 
 class WarehouseForbiddenException extends WarehouseException {
   const WarehouseForbiddenException({
-    super.message = 'You do not have administrative permission to perform this warehouse action.',
+    super.message =
+        'You do not have administrative permission to perform this warehouse action.',
   }) : super(statusCode: 403);
 }
 
@@ -34,14 +35,14 @@ class WarehouseNotFoundException extends WarehouseException {
 
 class WarehouseConflictException extends WarehouseException {
   const WarehouseConflictException({
-    super.message = 'Operation conflicts with existing warehouse or booking state.',
+    super.message =
+        'Operation conflicts with existing warehouse or booking state.',
   }) : super(statusCode: 409);
 }
 
 class WarehouseValidationException extends WarehouseException {
-  const WarehouseValidationException({
-    required super.message,
-  }) : super(statusCode: 422);
+  const WarehouseValidationException({required super.message})
+    : super(statusCode: 422);
 }
 
 class WarehouseServerException extends WarehouseException {
@@ -52,6 +53,7 @@ class WarehouseServerException extends WarehouseException {
 
 class WarehouseNetworkException extends WarehouseException {
   const WarehouseNetworkException({
-    super.message = 'Network connection unavailable. Please check your internet connection.',
+    super.message =
+        'Network connection unavailable. Please check your internet connection.',
   }) : super(isNetworkError: true);
 }

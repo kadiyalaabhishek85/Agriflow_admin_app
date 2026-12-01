@@ -37,7 +37,9 @@ class ManagerDashboardView extends StatelessWidget {
 
         if (state.isError && state.data == null) {
           return DashboardErrorView(
-            message: state.errorMessage ?? 'Unable to connect to the AgriFlow server.',
+            message:
+                state.errorMessage ??
+                'Unable to connect to the AgriFlow server.',
             isNetworkError: state.isNetworkError,
             onRetry: controller.retry,
           );
@@ -136,10 +138,9 @@ class ManagerDashboardView extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Good Morning, $name 👋',
-          style: AppTypography.displayMedium(color: AppColors.text).copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTypography.displayMedium(
+            color: AppColors.text,
+          ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
@@ -248,10 +249,34 @@ class ManagerDashboardView extends StatelessWidget {
   Widget _buildOperationalTools() {
     // Only operational tools allowed for Manager
     final tools = [
-      ('Inventory', Icons.inventory_2_outlined, const Color(0xFF0369A1), const Color(0xFFECF5FD), NavDestination.seedsInventory.id),
-      ('Warehouse', Icons.warehouse_outlined, const Color(0xFF6B4C9A), const Color(0xFFF4F2F7), NavDestination.warehouse.id),
-      ('Billing', Icons.receipt_long_outlined, AppColors.canopy, const Color(0xFFF0F8EC), NavDestination.billing.id),
-      ('Market Rates', Icons.trending_up_rounded, AppColors.amber, const Color(0xFFFDF5EC), NavDestination.marketRates.id),
+      (
+        'Inventory',
+        Icons.inventory_2_outlined,
+        const Color(0xFF0369A1),
+        const Color(0xFFECF5FD),
+        NavDestination.seedsInventory.id,
+      ),
+      (
+        'Warehouse',
+        Icons.warehouse_outlined,
+        const Color(0xFF6B4C9A),
+        const Color(0xFFF4F2F7),
+        NavDestination.warehouse.id,
+      ),
+      (
+        'Billing',
+        Icons.receipt_long_outlined,
+        AppColors.canopy,
+        const Color(0xFFF0F8EC),
+        NavDestination.billing.id,
+      ),
+      (
+        'Market Rates',
+        Icons.trending_up_rounded,
+        AppColors.amber,
+        const Color(0xFFFDF5EC),
+        NavDestination.marketRates.id,
+      ),
     ];
 
     return Column(
@@ -325,10 +350,9 @@ class ManagerDashboardView extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 title,
-                style: AppTypography.caption(color: AppColors.text).copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
-                ),
+                style: AppTypography.caption(
+                  color: AppColors.text,
+                ).copyWith(fontWeight: FontWeight.w700, fontSize: 10),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -340,7 +364,9 @@ class ManagerDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentNotifications(List<ManagerNotificationItem> notifications) {
+  Widget _buildRecentNotifications(
+    List<ManagerNotificationItem> notifications,
+  ) {
     if (notifications.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -367,12 +393,16 @@ class ManagerDashboardView extends StatelessWidget {
                 children: [
                   Text(
                     'View all',
-                    style: AppTypography.caption(color: AppColors.adminNavy).copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.caption(
+                      color: AppColors.adminNavy,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.adminNavy),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 14,
+                    color: AppColors.adminNavy,
+                  ),
                 ],
               ),
             ),
@@ -426,7 +456,9 @@ class ManagerDashboardView extends StatelessWidget {
                         if (notif.message.isNotEmpty)
                           Text(
                             notif.message,
-                            style: AppTypography.caption(color: AppColors.textMuted),
+                            style: AppTypography.caption(
+                              color: AppColors.textMuted,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

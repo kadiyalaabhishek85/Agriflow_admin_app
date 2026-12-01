@@ -31,7 +31,7 @@ class FarmGpsCoordinates {
 /// and image geolocation stamping for field visit photos.
 class FarmVisitGeoService {
   final Future<Position> Function({LocationSettings? locationSettings})?
-      getCurrentPosition;
+  getCurrentPosition;
   final Future<bool> Function()? isLocationServiceEnabled;
   final Future<LocationPermission> Function()? checkPermission;
   final Future<LocationPermission> Function()? requestPermission;
@@ -45,7 +45,7 @@ class FarmVisitGeoService {
 
   /// Obtains the current device GPS coordinates with high accuracy.
   Future<({FarmGpsCoordinates? coords, String? error})>
-      getCurrentGpsLocation() async {
+  getCurrentGpsLocation() async {
     try {
       final serviceEnabled = isLocationServiceEnabled != null
           ? await isLocationServiceEnabled!()
@@ -103,7 +103,8 @@ class FarmVisitGeoService {
       if (position.latitude == 0.0 && position.longitude == 0.0) {
         return (
           coords: null,
-          error: 'Invalid GPS fix (0.0, 0.0). Please wait for a solid satellite fix.',
+          error:
+              'Invalid GPS fix (0.0, 0.0). Please wait for a solid satellite fix.',
         );
       }
 
@@ -140,10 +141,7 @@ class FarmVisitGeoService {
       farmLat,
       farmLng,
     );
-    return (
-      isInside: distance <= radiusMeters,
-      distanceMeters: distance,
-    );
+    return (isInside: distance <= radiusMeters, distanceMeters: distance);
   }
 
   /// Stamps GPS metadata onto the image canvas as a visible high-contrast watermark banner.
@@ -154,7 +152,9 @@ class FarmVisitGeoService {
     String? locationAddress,
   }) async {
     try {
-      final codec = await ui.instantiateImageCodec(Uint8List.fromList(imageBytes));
+      final codec = await ui.instantiateImageCodec(
+        Uint8List.fromList(imageBytes),
+      );
       final frame = await codec.getNextFrame();
       final image = frame.image;
       final w = image.width.toDouble();
@@ -174,7 +174,8 @@ class FarmVisitGeoService {
       final lines = <String>[
         'Lat: ${coords.formattedLat}  Lng: ${coords.formattedLng}${coords.formattedAccuracy.isNotEmpty ? ' (${coords.formattedAccuracy})' : ''}',
         if (farmName != null && farmName.isNotEmpty) 'Farm: $farmName',
-        if (locationAddress != null && locationAddress.isNotEmpty) 'Location: $locationAddress',
+        if (locationAddress != null && locationAddress.isNotEmpty)
+          'Location: $locationAddress',
         'Captured: ${AppDates.dayMonthYear(coords.timestamp.toIso8601String().split('T')[0])} ${coords.timestamp.hour.toString().padLeft(2, '0')}:${coords.timestamp.minute.toString().padLeft(2, '0')}',
       ];
 
@@ -208,8 +209,9 @@ class FarmVisitGeoService {
 
       final picture = recorder.endRecording();
       final stampedImage = await picture.toImage(w.toInt(), h.toInt());
-      final byteData =
-          await stampedImage.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await stampedImage.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
 
       return byteData != null ? byteData.buffer.asUint8List() : imageBytes;
     } catch (_) {

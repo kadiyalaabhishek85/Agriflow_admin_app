@@ -27,7 +27,11 @@ Future<Uint8List> buildSeedInvoicePdf(
             width: 130,
             child: pw.Text(
               label,
-              style: pw.TextStyle(font: font, fontSize: 10, color: PdfColors.grey700),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 10,
+                color: PdfColors.grey700,
+              ),
             ),
           ),
           pw.Expanded(
@@ -54,21 +58,33 @@ Future<Uint8List> buildSeedInvoicePdf(
           pw.Center(
             child: pw.Text(
               'SRI SIVA SAI SEEDS',
-              style: pw.TextStyle(font: font, fontSize: 17, color: PdfColors.grey900),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 17,
+                color: PdfColors.grey900,
+              ),
             ),
           ),
           pw.SizedBox(height: 2),
           pw.Center(
             child: pw.Text(
               'AgriFlow Seed Purchase Invoice',
-              style: pw.TextStyle(font: font, fontSize: 10, color: PdfColors.grey600),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 10,
+                color: PdfColors.grey600,
+              ),
             ),
           ),
           pw.SizedBox(height: 4),
           pw.Center(
             child: pw.Text(
               'INVOICE',
-              style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.green800),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 12,
+                color: PdfColors.green800,
+              ),
             ),
           ),
           pw.SizedBox(height: 10),
@@ -81,8 +97,8 @@ Future<Uint8List> buildSeedInvoicePdf(
             valueColor: data.paymentStatus == 'paid'
                 ? PdfColors.green800
                 : data.paymentStatus == 'failed'
-                    ? PdfColors.red800
-                    : PdfColors.orange800,
+                ? PdfColors.red800
+                : PdfColors.orange800,
           ),
           row('Order Date:', data.orderDate),
           row('Farmer:', data.farmerName),
@@ -93,18 +109,18 @@ Future<Uint8List> buildSeedInvoicePdf(
           row('Quantity:', data.quantity),
           row('Price per kg:', data.pricePerKg),
           pw.SizedBox(height: 6),
-          row(
-            'Grand Total:',
-            data.totalAmount,
-            valueColor: PdfColors.green800,
-          ),
+          row('Grand Total:', data.totalAmount, valueColor: PdfColors.green800),
           pw.SizedBox(height: 12),
           pw.Divider(color: PdfColors.grey400, thickness: 0.8),
           pw.SizedBox(height: 6),
           pw.Center(
             child: pw.Text(
               'Generated from AgriFlow seed purchase record. No signature required.',
-              style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey600),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 9,
+                color: PdfColors.grey600,
+              ),
             ),
           ),
         ];

@@ -51,7 +51,8 @@ abstract class FarmerRepository {
     String? cropAddress,
   });
 
-  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})> getBankChangeRequests({
+  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})>
+  getBankChangeRequests({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -68,7 +69,6 @@ abstract class FarmerRepository {
     String? adminNotes,
   });
 
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  });
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken});
 }

@@ -24,8 +24,7 @@ class ManagerCard extends StatelessWidget {
     final subtitleParts = <String>[
       manager.phone,
       if (manager.role == 'super_admin') 'Super Admin',
-      if (manager.assignedRegion != null &&
-          manager.assignedRegion!.isNotEmpty)
+      if (manager.assignedRegion != null && manager.assignedRegion!.isNotEmpty)
         manager.assignedRegion!,
       if (manager.department != null && manager.department!.isNotEmpty)
         manager.department!,

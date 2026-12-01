@@ -8,14 +8,10 @@ import '../datasources/fast_api_warehouse_remote_data_source.dart';
 class WarehouseRepositoryImpl implements WarehouseRepository {
   final WarehouseRemoteDataSource remoteDataSource;
 
-  WarehouseRepositoryImpl({
-    required this.remoteDataSource,
-  });
+  WarehouseRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<List<WarehouseItem>> getWarehouses({
-    required String accessToken,
-  }) {
+  Future<List<WarehouseItem>> getWarehouses({required String accessToken}) {
     return remoteDataSource.getWarehouses(accessToken: accessToken);
   }
 

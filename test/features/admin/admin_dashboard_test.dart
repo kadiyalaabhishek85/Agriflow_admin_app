@@ -39,9 +39,7 @@ class _QueuedAdminDashboardRepository implements AdminDashboardRepository {
   final List<Completer<AdminDashboardData>> requests = [];
 
   @override
-  Future<AdminDashboardData> getAdminDashboard({
-    required String accessToken,
-  }) {
+  Future<AdminDashboardData> getAdminDashboard({required String accessToken}) {
     final request = Completer<AdminDashboardData>();
     requests.add(request);
     return request.future;
@@ -153,23 +151,26 @@ void main() {
       expect(data.visitsToday, 0);
     });
 
-    test('Gracefully handles null or missing values with fallback defaults', () {
-      final json = <String, dynamic>{};
+    test(
+      'Gracefully handles null or missing values with fallback defaults',
+      () {
+        final json = <String, dynamic>{};
 
-      final data = AdminDashboardData.fromJson(summaryJson: json);
+        final data = AdminDashboardData.fromJson(summaryJson: json);
 
-      expect(data.totalFarmers, 0);
-      expect(data.totalSeedStockKg, 0.0);
-      expect(data.procurementMtdKg, 0.0);
-      expect(data.mandiRates, isEmpty);
-      expect(data.recentAuditLogs, isEmpty);
-    });
+        expect(data.totalFarmers, 0);
+        expect(data.totalSeedStockKg, 0.0);
+        expect(data.procurementMtdKg, 0.0);
+        expect(data.mandiRates, isEmpty);
+        expect(data.recentAuditLogs, isEmpty);
+      },
+    );
 
     test('Parses AdminAuditItem with missing details or unparseable date', () {
       final logJson = {
         'id': 101,
         'action': 'LOGIN_SUCCESS',
-        'user_name': null,
+        'actor_name': 'API Actor',
         'role': 'super_admin',
         'created_at': '2026-09-23T14:00:00Z',
       };
@@ -177,7 +178,7 @@ void main() {
       final item = AdminAuditItem.fromJson(logJson);
       expect(item.id, '101');
       expect(item.action, 'LOGIN_SUCCESS');
-      expect(item.userName, isNull);
+      expect(item.userName, 'API Actor');
     });
   });
 
@@ -213,14 +214,19 @@ void main() {
       expect(mockRepo.getDashboardDataCallCount, 1);
     });
 
-    test('loadDashboard() transitions to error on repository failure', () async {
-      mockRepo.errorToThrow = Exception('Failed to connect to FastAPI backend');
+    test(
+      'loadDashboard() transitions to error on repository failure',
+      () async {
+        mockRepo.errorToThrow = Exception(
+          'Failed to connect to FastAPI backend',
+        );
 
-      await controller.loadDashboard();
+        await controller.loadDashboard();
 
-      expect(controller.state.isError, isTrue);
-      expect(controller.state.errorMessage, contains('Failed to connect'));
-    });
+        expect(controller.state.isError, isTrue);
+        expect(controller.state.errorMessage, contains('Failed to connect'));
+      },
+    );
 
     test('refreshDashboard() maintains data while refreshing', () async {
       mockRepo.dataToReturn = _createSampleAdminData();
@@ -258,43 +264,52 @@ void main() {
       expect(controller.state.data!.activeBookings, 15);
     });
 
-    test('newer dashboard refresh wins when requests finish out of order', () async {
-      final repository = _QueuedAdminDashboardRepository();
-      final dashboardController = AdminDashboardController(
-        repository: repository,
-        accessToken: testSession.accessToken,
-      );
+    test(
+      'newer dashboard refresh wins when requests finish out of order',
+      () async {
+        final repository = _QueuedAdminDashboardRepository();
+        final dashboardController = AdminDashboardController(
+          repository: repository,
+          accessToken: testSession.accessToken,
+        );
 
-      final initialRequest = dashboardController.loadDashboard();
-      final newerRequest = dashboardController.refreshDashboard();
-      final newestData = _createSampleAdminData();
-      final staleData = const AdminDashboardData(
-        totalFarmers: 1,
-        activeFarmers: 1,
-        pendingFarmerApprovals: 0,
-        totalManagers: 1,
-        activeBookings: 1,
-        pendingGrainSales: 0,
-        totalSeedStockKg: 1,
-        warehouseInventoryKg: 1,
-        procurementMtdKg: 1,
-        revenueMtd: 1,
-        procurementCostMtd: 0,
-        profitMtd: 1,
-        pendingPayments: 0,
-        activeCrops: 1,
-        visitsToday: 1,
-      );
+        final initialRequest = dashboardController.loadDashboard();
+        final newerRequest = dashboardController.refreshDashboard();
+        final newestData = _createSampleAdminData();
+        final staleData = const AdminDashboardData(
+          totalFarmers: 1,
+          activeFarmers: 1,
+          pendingFarmerApprovals: 0,
+          totalManagers: 1,
+          activeBookings: 1,
+          pendingGrainSales: 0,
+          totalSeedStockKg: 1,
+          warehouseInventoryKg: 1,
+          procurementMtdKg: 1,
+          revenueMtd: 1,
+          procurementCostMtd: 0,
+          profitMtd: 1,
+          pendingPayments: 0,
+          activeCrops: 1,
+          visitsToday: 1,
+        );
 
-      repository.requests[1].complete(newestData);
-      await newerRequest;
-      repository.requests[0].complete(staleData);
-      await initialRequest;
+        repository.requests[1].complete(newestData);
+        await newerRequest;
+        repository.requests[0].complete(staleData);
+        await initialRequest;
 
-      expect(dashboardController.state.data!.totalFarmers, newestData.totalFarmers);
-      expect(dashboardController.state.data!.revenueMtd, newestData.revenueMtd);
-      dashboardController.dispose();
-    });
+        expect(
+          dashboardController.state.data!.totalFarmers,
+          newestData.totalFarmers,
+        );
+        expect(
+          dashboardController.state.data!.revenueMtd,
+          newestData.revenueMtd,
+        );
+        dashboardController.dispose();
+      },
+    );
   });
 
   group('AdminDashboardView Widget & UI Rendering', () {
@@ -311,13 +326,9 @@ void main() {
 
     Widget createTestWidget({Size? screenSize}) {
       return MaterialApp(
-        theme: ThemeData(
-          scaffoldBackgroundColor: AppColors.background,
-        ),
+        theme: ThemeData(scaffoldBackgroundColor: AppColors.background),
         home: MediaQuery(
-          data: MediaQueryData(
-            size: screenSize ?? const Size(412, 860),
-          ),
+          data: MediaQueryData(size: screenSize ?? const Size(412, 860)),
           child: Scaffold(
             body: AdminDashboardView(
               session: testSession,
@@ -337,7 +348,9 @@ void main() {
       expect(find.byType(DashboardLoadingView), findsOneWidget);
     });
 
-    testWidgets('Renders error view with retry action on failure', (tester) async {
+    testWidgets('Renders error view with retry action on failure', (
+      tester,
+    ) async {
       mockRepo.errorToThrow = Exception('Network error');
       await controller.loadDashboard();
 
@@ -358,7 +371,9 @@ void main() {
       expect(find.byType(DashboardSummaryStrip), findsOneWidget);
     });
 
-    testWidgets('Renders complete Admin dashboard layout with all sections', (tester) async {
+    testWidgets('Renders complete Admin dashboard layout with all sections', (
+      tester,
+    ) async {
       mockRepo.dataToReturn = _createSampleAdminData();
       await controller.loadDashboard();
 
@@ -413,32 +428,41 @@ void main() {
       expect(find.text('Slot approved for Farmer #12'), findsOneWidget);
     });
 
-    testWidgets('Zero RenderFlex overflows across diverse Android screen sizes', (tester) async {
-      mockRepo.dataToReturn = _createSampleAdminData();
-      await controller.loadDashboard();
+    testWidgets(
+      'Zero RenderFlex overflows across diverse Android screen sizes',
+      (tester) async {
+        mockRepo.dataToReturn = _createSampleAdminData();
+        await controller.loadDashboard();
 
-      final screenSizes = [
-        const Size(320, 568), // Small compact screen
-        const Size(360, 640), // Standard Android
-        const Size(412, 860), // Modern Android standard
-        const Size(412, 960), // Tall Android device
-      ];
+        final screenSizes = [
+          const Size(320, 568), // Small compact screen
+          const Size(360, 640), // Standard Android
+          const Size(412, 860), // Modern Android standard
+          const Size(412, 960), // Tall Android device
+        ];
 
-      for (final size in screenSizes) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+        for (final size in screenSizes) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-        await tester.pumpWidget(createTestWidget(screenSize: size));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(createTestWidget(screenSize: size));
+          await tester.pumpAndSettle();
 
-        // Verify no overflow exception was thrown
-        expect(tester.takeException(), isNull, reason: 'Overflow occurred on size $size');
-        expect(find.byType(AdminDashboardView), findsOneWidget);
-      }
-    });
+          // Verify no overflow exception was thrown
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow occurred on size $size',
+          );
+          expect(find.byType(AdminDashboardView), findsOneWidget);
+        }
+      },
+    );
 
-    testWidgets('Surfaces section warnings and triggers View all navigation', (tester) async {
+    testWidgets('Surfaces section warnings and triggers View all navigation', (
+      tester,
+    ) async {
       mockRepo.dataToReturn = AdminDashboardData(
         totalFarmers: 10,
         activeFarmers: 8,
@@ -457,9 +481,17 @@ void main() {
         visitsToday: 0,
         visitsFetchFailed: true,
         warehousesFetchFailed: true,
-        sectionWarnings: const ['Mandi rates unavailable', 'Farm visits count unavailable'],
+        sectionWarnings: const [
+          'Mandi rates unavailable',
+          'Farm visits count unavailable',
+        ],
         mandiRates: const [
-          MandiRateItem(cropType: 'Wheat', grade: 'A', pricePerKg: 25, effectiveDate: '2026-11-26'),
+          MandiRateItem(
+            cropType: 'Wheat',
+            grade: 'A',
+            pricePerKg: 25,
+            effectiveDate: '2026-11-26',
+          ),
         ],
       );
       await controller.loadDashboard();
@@ -479,10 +511,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Some dashboard sections failed to load'), findsOneWidget);
+      expect(
+        find.textContaining('Some dashboard sections failed to load'),
+        findsOneWidget,
+      );
       expect(find.text('—'), findsOneWidget);
       expect(find.text('Hub count unavailable'), findsOneWidget);
-      expect(find.text('150 kg procured · 4 active bookings · 1 pending sales'), findsOneWidget);
+      expect(
+        find.text('150 kg procured · 4 active bookings · 1 pending sales'),
+        findsOneWidget,
+      );
       expect(find.text('● Data Incomplete'), findsOneWidget);
 
       await tester.ensureVisible(find.text('View all'));
@@ -490,7 +528,9 @@ void main() {
       expect(navigatedRoute, NavDestination.marketRates.id);
     });
 
-    testWidgets('Tapping Total Seed Stock opens Seeds Inventory', (tester) async {
+    testWidgets('Tapping Total Seed Stock opens Seeds Inventory', (
+      tester,
+    ) async {
       mockRepo.dataToReturn = _createSampleAdminData();
       await controller.loadDashboard();
 
@@ -516,16 +556,19 @@ void main() {
   });
 
   group('Audit model parsing fixes', () {
-    test('AdminAuditItem falls back to entity_type and new_value when details is null', () {
-      final item = AdminAuditItem.fromJson({
-        'id': '1',
-        'action': 'farmer.create',
-        'entity_type': 'user',
-        'details': null,
-        'new_value': {'status': 'active'},
-      });
-      expect(item.details, 'user · status: active');
-    });
+    test(
+      'AdminAuditItem falls back to entity_type and new_value when details is null',
+      () {
+        final item = AdminAuditItem.fromJson({
+          'id': '1',
+          'action': 'farmer.create',
+          'entity_type': 'user',
+          'details': null,
+          'new_value': {'status': 'active'},
+        });
+        expect(item.details, 'user · status: active');
+      },
+    );
 
     test('BookingItem parses optional slot_time from backend JSON', () {
       final booking = BookingItem.fromJson({
@@ -541,28 +584,31 @@ void main() {
       expect(booking.enrichedSlotTime, '09:00 AM - 12:00 PM');
     });
 
-    testWidgets('DashboardEmptyView renders without RenderFlex overflow in tight 170px constraints', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 322,
-                height: 170,
-                child: DashboardEmptyView(
-                  title: 'No matching grain sales',
-                  message: 'Clear filters or search text to see all records.',
-                  onRefresh: () {},
+    testWidgets(
+      'DashboardEmptyView renders without RenderFlex overflow in tight 170px constraints',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 322,
+                  height: 170,
+                  child: DashboardEmptyView(
+                    title: 'No matching grain sales',
+                    message: 'Clear filters or search text to see all records.',
+                    onRefresh: () {},
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('No matching grain sales'), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('No matching grain sales'), findsOneWidget);
+      },
+    );
   });
 }

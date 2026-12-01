@@ -64,7 +64,9 @@ class ErrorSanitizer {
     } catch (_) {}
 
     // Check status codes if present in string representation
-    if (errStr.contains('401') || errStr.contains('unauthorized') || errStr.contains('session_expired')) {
+    if (errStr.contains('401') ||
+        errStr.contains('unauthorized') ||
+        errStr.contains('session_expired')) {
       return sessionExpiredMessage;
     }
 
@@ -83,7 +85,9 @@ class ErrorSanitizer {
       return conflictMessage;
     }
 
-    if (errStr.contains('422') || errStr.contains('validation') || errStr.contains('unprocessable')) {
+    if (errStr.contains('422') ||
+        errStr.contains('validation') ||
+        errStr.contains('unprocessable')) {
       return validationMessage;
     }
 

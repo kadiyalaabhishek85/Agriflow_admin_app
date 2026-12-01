@@ -80,6 +80,81 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
     }
   }
 
+  Future<void> _confirmApproval() async {
+    if (widget.onReview == null || _busy || widget.isSubmitting) return;
+    final item = widget.item;
+    final rawKg = double.tryParse(item.rawMaterialKg) ?? 0;
+    final goodKg = double.tryParse(item.goodMaterialKg) ?? 0;
+    final wastageKg = double.tryParse(item.wastageKg) ?? 0;
+    final quantitiesBalance =
+        rawKg > 0 && (goodKg + wastageKg - rawKg).abs() <= 0.01;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('grain_sale_approval_preview'),
+        title: const Text('Approval preview'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Read-only preview'),
+              const SizedBox(height: 12),
+              Text(
+                'Raw intake: ${item.rawMaterialKg} kg '
+                '(${item.rawMaterialQuintals} qtl)',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Accepted: ${item.goodMaterialKg} kg '
+                '(${item.goodMaterialQuintals} qtl)',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Wastage: ${item.wastageKg} kg '
+                '(${item.wastageQuintals} qtl)',
+              ),
+              const SizedBox(height: 6),
+              Text('Current rate: ${item.displayRate}'),
+              const SizedBox(height: 6),
+              Text('Current recorded payout: ${item.displayTotalPayout}'),
+              const SizedBox(height: 12),
+              const Text(
+                'Approval uses the backend market rate at approval time. '
+                'The final payout may differ from this preview.',
+              ),
+              if (!quantitiesBalance) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Accepted quantity plus wastage must equal raw intake. '
+                  'Close this preview and update the yield before approval.',
+                  style: TextStyle(color: AppColors.alert),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('grain_sale_approval_preview_cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('grain_sale_approve_confirm_btn'),
+            onPressed: quantitiesBalance
+                ? () => Navigator.of(context).pop(true)
+                : null,
+            child: const Text('Confirm approval'),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true && mounted) {
+      await _runAction(widget.onReview);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -116,7 +191,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                     children: [
                       Text(
                         'GRAIN SALE #$shortId',
-                        style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                        style: AppTypography.eyebrow(
+                          color: AppColors.canopyDeep,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -128,7 +205,10 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                 ),
                 IconButton(
                   onPressed: busy ? null : () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -150,12 +230,16 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                     decoration: BoxDecoration(
                       color: AppColors.canopyLight,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.canopy.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: AppColors.canopy.withValues(alpha: 0.3),
+                      ),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       item.farmerInitials,
-                      style: AppTypography.titleMedium(color: AppColors.canopyDeep),
+                      style: AppTypography.titleMedium(
+                        color: AppColors.canopyDeep,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -165,16 +249,21 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                       children: [
                         Text(
                           item.displayFarmerName,
-                          style: AppTypography.titleSmall(color: AppColors.text),
+                          style: AppTypography.titleSmall(
+                            color: AppColors.text,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          item.enrichedFarmerPhone != null && item.enrichedFarmerPhone!.isNotEmpty
+                          item.enrichedFarmerPhone != null &&
+                                  item.enrichedFarmerPhone!.isNotEmpty
                               ? '${item.enrichedFarmerPhone} · ${item.displayVillage}'
                               : item.displayVillage,
-                          style: AppTypography.bodySmall(color: AppColors.textMuted),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textMuted,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -202,20 +291,28 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                   const Divider(color: AppColors.line, height: 16),
                   DetailRow(
                     'Raw Intake',
-                    '${item.rawMaterialQuintals} qtl (${item.rawMaterialKg} kg)',
+                    '${item.rawMaterialKg} kg (${item.rawMaterialQuintals} qtl)',
                   ),
                   DetailRow(
                     'Good Material',
-                    '${item.goodMaterialQuintals} qtl (${item.goodMaterialKg} kg)',
+                    '${item.goodMaterialKg} kg (${item.goodMaterialQuintals} qtl)',
                     valueColor: AppColors.good,
                   ),
                   DetailRow(
                     'Wastage / Moisture',
-                    '${item.wastageQuintals} qtl (${item.wastageKg} kg)',
+                    '${item.wastageKg} kg (${item.wastageQuintals} qtl)',
                     valueColor: AppColors.alert,
                   ),
                   const Divider(color: AppColors.line, height: 16),
                   DetailRow('Procurement Rate', item.displayRate),
+                  DetailRow(
+                    'Created',
+                    '${MaterialLocalizations.of(context).formatFullDate(item.createdAt.toLocal())} '
+                        '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(item.createdAt.toLocal()))}',
+                  ),
+                  DetailRow('Farmer ID', item.farmerId),
+                  if (item.cropId != null) DetailRow('Crop ID', item.cropId!),
+                  DetailRow('Sale ID', item.id),
                 ],
               ),
             ),
@@ -234,9 +331,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                 children: [
                   Text(
                     'Total Payout Amount',
-                    style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.bodySmall(
+                      color: AppColors.textMuted,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     item.displayTotalPayout,
@@ -254,7 +351,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                 decoration: BoxDecoration(
                   color: AppColors.alert.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: AppColors.alert.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Text(
                   _actionError!,
@@ -268,22 +367,31 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
             if (item.isPaid) ...[
               Container(
                 key: const Key('grain_sale_paid_banner'),
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.good.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.good.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.good.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: AppColors.good, size: 20),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.good,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'This transaction has been paid.',
-                      style: AppTypography.bodySmall(color: AppColors.good).copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.good,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -291,22 +399,31 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
             ] else if (item.isRejected) ...[
               Container(
                 key: const Key('grain_sale_rejected_banner'),
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.alert.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.alert.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.alert.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.cancel_outlined, color: AppColors.alert, size: 20),
+                    const Icon(
+                      Icons.cancel_outlined,
+                      color: AppColors.alert,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'This procurement was rejected.',
-                      style: AppTypography.bodySmall(color: AppColors.alert).copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.alert,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -314,11 +431,15 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
             ] else if (item.isApproved) ...[
               ElevatedButton(
                 key: const Key('grain_sale_mark_as_paid_btn'),
-                onPressed: (busy || widget.onPay == null) ? null : () => _runAction(widget.onPay),
+                onPressed: (busy || widget.onPay == null)
+                    ? null
+                    : () => _runAction(widget.onPay),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -341,12 +462,15 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Mark as Paid',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),
               ),
-            ] else if (item.isReceived || item.status.toLowerCase() == 'pending') ...[
+            ] else if (item.isReceived ||
+                item.status.toLowerCase() == 'pending') ...[
               Row(
                 children: [
                   if (widget.onReject != null) ...[
@@ -354,7 +478,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                       flex: 2,
                       child: OutlinedButton(
                         key: const Key('grain_sale_reject_btn'),
-                        onPressed: busy ? null : () => _runAction(widget.onReject),
+                        onPressed: busy
+                            ? null
+                            : () => _runAction(widget.onReject),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.alert,
                           side: const BorderSide(color: AppColors.alert),
@@ -377,11 +503,12 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                       key: const Key('grain_sale_review_approve_btn'),
                       onPressed: (busy || widget.onReview == null)
                           ? null
-                          : () => _runAction(widget.onReview),
+                          : _confirmApproval,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.canopyDeep,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                        disabledBackgroundColor: AppColors.canopyDeep
+                            .withValues(alpha: 0.6),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -407,7 +534,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                                     'Review & Approve',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.titleSmall(color: Colors.white),
+                                    style: AppTypography.titleSmall(
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -420,7 +549,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
 
             // Yield correction — allowed while the sale is still open
             // (not paid, not rejected); backend enforces final state rules.
-            if (widget.onUpdateYield != null && !item.isPaid && !item.isRejected) ...[
+            if (widget.onUpdateYield != null &&
+                !item.isPaid &&
+                !item.isRejected) ...[
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('grain_sale_update_yield_btn'),

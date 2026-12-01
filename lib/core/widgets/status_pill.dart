@@ -57,7 +57,9 @@ class StatusPill extends StatelessWidget {
   factory StatusPill.fromStatus(String? status, {String? customLabel}) {
     final s = (status ?? '').toLowerCase().trim();
     PillType resolvedType = PillType.neutral;
-    String display = customLabel ?? (s.isEmpty ? 'Unknown' : s[0].toUpperCase() + s.substring(1));
+    String display =
+        customLabel ??
+        (s.isEmpty ? 'Unknown' : s[0].toUpperCase() + s.substring(1));
     if (customLabel == null) {
       display = display.replaceAll('_', ' ');
     }
@@ -100,10 +102,7 @@ class StatusPill extends StatelessWidget {
         break;
     }
 
-    return StatusPill(
-      label: display,
-      type: resolvedType,
-    );
+    return StatusPill(label: display, type: resolvedType);
   }
 
   @override
@@ -118,10 +117,7 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (icon != null) ...[
-            icon!,
-            const SizedBox(width: 5),
-          ],
+          if (icon != null) ...[icon!, const SizedBox(width: 5)],
           Flexible(
             child: Text(
               label,

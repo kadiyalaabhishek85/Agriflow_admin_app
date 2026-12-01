@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
@@ -7,21 +7,19 @@ import '../../domain/entities/monthly_report.dart';
 import '../../domain/report_export/report_export_builder.dart';
 import '../../domain/services/report_exporter.dart';
 
-typedef ReportPdfBuilderFn = Future<Uint8List> Function(
-  MonthlyReport report,
-  String monthLabel,
-  Uint8List fontBytes,
-);
-typedef ReportCsvBuilderFn = Uint8List Function(
-  MonthlyReport report,
-  String monthLabel,
-);
-typedef ReportFileSaverFn = Future<String?> Function(
-  Uint8List bytes,
-  String fileName,
-  String mimeType,
-);
+typedef ReportPdfBuilderFn =
+    Future<Uint8List> Function(
+      MonthlyReport report,
+      String monthLabel,
+      Uint8List fontBytes,
+      Uint8List? logoBytes,
+    );
+typedef ReportCsvBuilderFn =
+    Uint8List Function(MonthlyReport report, String monthLabel);
+typedef ReportFileSaverFn =
+    Future<String?> Function(Uint8List bytes, String fileName, String mimeType);
 typedef ReportFontLoaderFn = Future<Uint8List> Function();
+typedef ReportLogoLoaderFn = Future<Uint8List?> Function();
 
 /// Cross-platform (Web + Android) exporter for Monthly Reports (PDF & CSV).
 class PlatformReportExporter implements ReportExporter {
@@ -29,16 +27,19 @@ class PlatformReportExporter implements ReportExporter {
   final ReportCsvBuilderFn buildCsv;
   final ReportFileSaverFn saveFile;
   final ReportFontLoaderFn loadFont;
+  final ReportLogoLoaderFn loadLogo;
 
   PlatformReportExporter({
     ReportPdfBuilderFn? buildPdf,
     ReportCsvBuilderFn? buildCsv,
     ReportFileSaverFn? saveFile,
     ReportFontLoaderFn? loadFont,
-  })  : buildPdf = buildPdf ?? _defaultBuildPdf,
-        buildCsv = buildCsv ?? buildMonthlyReportCsv,
-        saveFile = saveFile ?? _defaultSaveFile,
-        loadFont = loadFont ?? _loadFontFromBundle;
+    ReportLogoLoaderFn? loadLogo,
+  }) : buildPdf = buildPdf ?? _defaultBuildPdf,
+       buildCsv = buildCsv ?? buildMonthlyReportCsv,
+       saveFile = saveFile ?? _defaultSaveFile,
+       loadFont = loadFont ?? _loadFontFromBundle,
+       loadLogo = loadLogo ?? _loadLogoFromBundle;
 
   @override
   Future<ReportExportResult> export({
@@ -57,7 +58,8 @@ class PlatformReportExporter implements ReportExporter {
     try {
       if (isPdf) {
         final fontBytes = await loadFont();
-        bytes = await buildPdf(report, monthLabel, fontBytes);
+        final logoBytes = await loadLogo();
+        bytes = await buildPdf(report, monthLabel, fontBytes, logoBytes);
       } else {
         bytes = buildCsv(report, monthLabel);
       }
@@ -112,8 +114,14 @@ class PlatformReportExporter implements ReportExporter {
     MonthlyReport report,
     String monthLabel,
     Uint8List fontBytes,
+    Uint8List? logoBytes,
   ) {
-    return buildMonthlyReportPdf(report, monthLabel, fontBytes: fontBytes);
+    return buildMonthlyReportPdf(
+      report,
+      monthLabel,
+      fontBytes: fontBytes,
+      logoBytes: logoBytes,
+    );
   }
 
   static Future<String?> _defaultSaveFile(
@@ -136,5 +144,16 @@ class PlatformReportExporter implements ReportExporter {
   static Future<Uint8List> _loadFontFromBundle() async {
     final data = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  static Future<Uint8List?> _loadLogoFromBundle() async {
+    try {
+      final data = await rootBundle.load(
+        'assets/images/sri_siva_sai_seeds_logo.png',
+      );
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    } on FlutterError {
+      return null;
+    }
   }
 }

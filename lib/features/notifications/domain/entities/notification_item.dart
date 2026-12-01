@@ -52,7 +52,8 @@ class NotificationItem {
       isRead: json['is_read'] == true,
       referenceType: json['reference_type']?.toString(),
       referenceId: json['reference_id']?.toString(),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
     );
   }

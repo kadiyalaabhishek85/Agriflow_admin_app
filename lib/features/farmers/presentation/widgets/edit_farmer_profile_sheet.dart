@@ -20,7 +20,8 @@ class EditFarmerProfileSheet extends StatefulWidget {
     String? irrigationType,
     String? primaryCrop,
     String? secondaryCrop,
-  }) onSubmit;
+  })
+  onSubmit;
   final String? Function()? errorMessage;
 
   const EditFarmerProfileSheet({
@@ -45,7 +46,8 @@ class EditFarmerProfileSheet extends StatefulWidget {
       String? irrigationType,
       String? primaryCrop,
       String? secondaryCrop,
-    }) onSubmit,
+    })
+    onSubmit,
     String? Function()? errorMessage,
   }) {
     return showModalBottomSheet<bool>(
@@ -90,12 +92,20 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     _emailController = TextEditingController(text: farmer.email ?? '');
     _addressController = TextEditingController(text: profile?.address ?? '');
     _acresController = TextEditingController(
-      text: (profile?.acresOfLand.isNotEmpty ?? false) ? profile!.acresOfLand : '',
+      text: (profile?.acresOfLand.isNotEmpty ?? false)
+          ? profile!.acresOfLand
+          : '',
     );
     _soilController = TextEditingController(text: profile?.soilType ?? '');
-    _irrigationController = TextEditingController(text: profile?.irrigationType ?? '');
-    _primaryCropController = TextEditingController(text: profile?.primaryCrop ?? '');
-    _secondaryCropController = TextEditingController(text: profile?.secondaryCrop ?? '');
+    _irrigationController = TextEditingController(
+      text: profile?.irrigationType ?? '',
+    );
+    _primaryCropController = TextEditingController(
+      text: profile?.primaryCrop ?? '',
+    );
+    _secondaryCropController = TextEditingController(
+      text: profile?.secondaryCrop ?? '',
+    );
   }
 
   @override
@@ -141,7 +151,8 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     }
     setState(() {
       _localError =
-          widget.errorMessage?.call() ?? 'Could not update farmer profile. Please try again.';
+          widget.errorMessage?.call() ??
+          'Could not update farmer profile. Please try again.';
     });
   }
 
@@ -163,10 +174,11 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
   }
 
   Widget _label(String text) => Text(
-        text,
-        style: AppTypography.bodySmall(color: AppColors.text)
-            .copyWith(fontWeight: FontWeight.w700),
-      );
+    text,
+    style: AppTypography.bodySmall(
+      color: AppColors.text,
+    ).copyWith(fontWeight: FontWeight.w700),
+  );
 
   Widget _field({
     required Key key,
@@ -224,7 +236,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                     children: [
                       Text(
                         'FARMER PROFILE',
-                        style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                        style: AppTypography.eyebrow(
+                          color: AppColors.canopyDeep,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -236,7 +250,10 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                   ),
                   IconButton(
                     onPressed: busy ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -247,7 +264,8 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                 hint: 'Full Name *',
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Name is required';
-                  if (v.trim().length < 2) return 'Name must be at least 2 characters';
+                  if (v.trim().length < 2)
+                    return 'Name must be at least 2 characters';
                   return null;
                 },
               ),
@@ -274,7 +292,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                 validator: (v) {
                   final email = (v ?? '').trim();
                   if (email.isEmpty) return null;
-                  final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+                  final valid = RegExp(
+                    r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                  ).hasMatch(email);
                   return valid ? null : 'Enter a valid email';
                 },
               ),
@@ -289,7 +309,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                 key: const Key('edit_farmer_acres_field'),
                 controller: _acresController,
                 hint: 'Acres of Land (optional)',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: (v) {
                   final text = (v ?? '').trim();
                   if (text.isEmpty) return null;
@@ -330,7 +352,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -345,7 +369,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -368,7 +394,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Save Changes',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

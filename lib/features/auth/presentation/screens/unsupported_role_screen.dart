@@ -58,9 +58,7 @@ class UnsupportedRoleScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'Your account role ($roleName) is not authorized to access the Sri Siva Sai Seeds Admin & Manager console.\n\nPlease log in with an authorized Admin or Manager account.',
-                    style: AppTypography.bodyMedium(
-                      color: AppColors.textMuted,
-                    ),
+                    style: AppTypography.bodyMedium(color: AppColors.textMuted),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),

@@ -114,12 +114,13 @@ class NotificationEventStream {
     http.Client? client,
     this.reconnectDelay = const Duration(seconds: 3),
     this.idleTimeout = const Duration(seconds: 60),
-  })  : baseUrl = baseUrl ??
-            (dataSource is FastApiNotificationRemoteDataSource
-                ? dataSource.baseUrl
-                : FastApiNotificationRemoteDataSource.defaultBaseUrl),
-        client = client ?? http.Client(),
-        _ownsClient = client == null;
+  }) : baseUrl =
+           baseUrl ??
+           (dataSource is FastApiNotificationRemoteDataSource
+               ? dataSource.baseUrl
+               : FastApiNotificationRemoteDataSource.defaultBaseUrl),
+       client = client ?? http.Client(),
+       _ownsClient = client == null;
 
   /// Broadcast stream of incoming events. Remains open across reconnects
   /// and across [stop]/[start] cycles; closed only by [dispose].
@@ -173,7 +174,8 @@ class NotificationEventStream {
         }
         if (!_active || _disposed || epoch != _epoch) break;
         failures++;
-        final isServerOrCorsError = lower.contains('500') ||
+        final isServerOrCorsError =
+            lower.contains('500') ||
             lower.contains('502') ||
             lower.contains('503') ||
             lower.contains('xmlhttprequest error') ||
@@ -203,11 +205,13 @@ class NotificationEventStream {
 
   Uri _streamUri(String ticket) {
     if (dataSource is FastApiNotificationRemoteDataSource) {
-      return (dataSource as FastApiNotificationRemoteDataSource)
-          .buildStreamUri(ticket);
+      return (dataSource as FastApiNotificationRemoteDataSource).buildStreamUri(
+        ticket,
+      );
     }
     return Uri.parse(
-        '$baseUrl/api/v1/events/stream?ticket=${Uri.encodeQueryComponent(ticket)}');
+      '$baseUrl/api/v1/events/stream?ticket=${Uri.encodeQueryComponent(ticket)}',
+    );
   }
 
   /// Opens one SSE connection and processes frames until the stream ends,
@@ -225,8 +229,9 @@ class NotificationEventStream {
     _stopSignal = stopSignal;
 
     final request = http.Request('GET', _streamUri(ticket));
-    final response =
-        await client.send(request).timeout(const Duration(seconds: 15));
+    final response = await client
+        .send(request)
+        .timeout(const Duration(seconds: 15));
 
     // stop()/dispose() may have run while the connection was opening — bail
     // out before subscribing so a stale loop can never emit events after stop.
@@ -234,26 +239,30 @@ class NotificationEventStream {
 
     if (response.statusCode != 200) {
       throw http.ClientException(
-          'SSE connect failed (HTTP ${response.statusCode})');
+        'SSE connect failed (HTTP ${response.statusCode})',
+      );
     }
 
     final parser = SseFrameParser();
     final completer = Completer<void>();
 
-    _liveSub = response.stream.timeout(idleTimeout).transform(utf8.decoder).listen(
-      (chunk) {
-        for (final event in parser.feed(chunk)) {
-          if (!_disposed) _controller.add(event);
-        }
-      },
-      onError: (Object e) {
-        if (!completer.isCompleted) completer.completeError(e);
-      },
-      onDone: () {
-        if (!completer.isCompleted) completer.complete();
-      },
-      cancelOnError: true,
-    );
+    _liveSub = response.stream
+        .timeout(idleTimeout)
+        .transform(utf8.decoder)
+        .listen(
+          (chunk) {
+            for (final event in parser.feed(chunk)) {
+              if (!_disposed) _controller.add(event);
+            }
+          },
+          onError: (Object e) {
+            if (!completer.isCompleted) completer.completeError(e);
+          },
+          onDone: () {
+            if (!completer.isCompleted) completer.complete();
+          },
+          cancelOnError: true,
+        );
 
     try {
       await Future.any<void>([completer.future, stopSignal.future]);

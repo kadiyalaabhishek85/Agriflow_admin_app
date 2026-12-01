@@ -19,7 +19,8 @@ class MandiRateItem {
     return MandiRateItem(
       cropType: (json['crop_type'] ?? json['crop'] ?? 'Crop').toString(),
       grade: (json['grade'] ?? 'Standard').toString(),
-      pricePerKg: double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
+      pricePerKg:
+          double.tryParse((json['price_per_kg'] ?? '0').toString()) ?? 0.0,
       effectiveDate: json['effective_date']?.toString(),
     );
   }
@@ -77,18 +78,25 @@ class DashboardMandiStrip extends StatelessWidget {
                 onTap: onViewAll,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 2,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'View all',
-                        style: AppTypography.caption(color: AppColors.adminNavy).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.caption(
+                          color: AppColors.adminNavy,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.adminNavy),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 14,
+                        color: AppColors.adminNavy,
+                      ),
                     ],
                   ),
                 ),
@@ -154,16 +162,23 @@ class DashboardMandiStrip extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.primaryLight,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   rate.grade,
-                                  style: AppTypography.caption(
-                                    color: AppColors.canopyDeep,
-                                  ).copyWith(fontSize: 9, fontWeight: FontWeight.bold),
+                                  style:
+                                      AppTypography.caption(
+                                        color: AppColors.canopyDeep,
+                                      ).copyWith(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 ),
                               ),
                             ],
@@ -171,17 +186,25 @@ class DashboardMandiStrip extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             '₹${(rate.pricePerKg * 100).toStringAsFixed(0)}/Qtl',
-                            style: AppTypography.titleSmall(
-                              color: AppColors.text,
-                            ).copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
+                            style:
+                                AppTypography.titleSmall(
+                                  color: AppColors.text,
+                                ).copyWith(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             '₹${rate.pricePerKg.toStringAsFixed(1)}/kg',
-                            style: AppTypography.caption(
-                              color: AppColors.canopyDeep,
-                            ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
+                            style:
+                                AppTypography.caption(
+                                  color: AppColors.canopyDeep,
+                                ).copyWith(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

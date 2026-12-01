@@ -5,9 +5,7 @@ import '../entities/warehouse_slot_item.dart';
 /// Domain contract for Warehouse operations.
 abstract class WarehouseRepository {
   /// Fetch all active warehouse locations.
-  Future<List<WarehouseItem>> getWarehouses({
-    required String accessToken,
-  });
+  Future<List<WarehouseItem>> getWarehouses({required String accessToken});
 
   /// Fetch single warehouse details by UUID.
   Future<WarehouseItem> getWarehouse({

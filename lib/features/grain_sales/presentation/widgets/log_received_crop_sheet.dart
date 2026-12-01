@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/forms/business_form_validation.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for logging received crop procurement.
@@ -15,7 +17,8 @@ class LogReceivedCropSheet extends StatefulWidget {
     required double rawMaterialKg,
     required double goodMaterialKg,
     required double wastageKg,
-  }) onSubmit;
+  })
+  onSubmit;
 
   const LogReceivedCropSheet({
     super.key,
@@ -27,7 +30,8 @@ class LogReceivedCropSheet extends StatefulWidget {
 
   static Future<bool?> show({
     required BuildContext context,
-    required Map<String, ({String name, String phone, String? village})> farmers,
+    required Map<String, ({String name, String phone, String? village})>
+    farmers,
     required bool isSubmitting,
     String? Function()? errorMessage,
     required Future<bool> Function({
@@ -37,7 +41,8 @@ class LogReceivedCropSheet extends StatefulWidget {
       required double rawMaterialKg,
       required double goodMaterialKg,
       required double wastageKg,
-    }) onSubmit,
+    })
+    onSubmit,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -57,17 +62,17 @@ class LogReceivedCropSheet extends StatefulWidget {
 }
 
 class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
-  final _formKey = GlobalKey<FormState>();
-
-  String? _selectedFarmerId;
-  String _selectedGrainType = 'Rice';
-  String _selectedGrade = 'A';
+  late final FormGroup _form;
+  final Map<String, FocusNode> _focusNodes = {
+    'farmer_id': FocusNode(),
+    'grain_type': FocusNode(),
+    'grade': FocusNode(),
+    'raw_material_qtl': FocusNode(),
+    'good_material_qtl': FocusNode(),
+    'wastage_qtl': FocusNode(),
+  };
   bool _submitting = false;
   String? _localError;
-
-  final _rawController = TextEditingController();
-  final _goodController = TextEditingController();
-  final _wastageController = TextEditingController();
 
   final List<String> _grainTypes = const [
     'Rice',
@@ -83,47 +88,133 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
   @override
   void initState() {
     super.initState();
-    if (widget.farmers.isNotEmpty) {
-      _selectedFarmerId = widget.farmers.keys.first;
-    }
+    _form = FormGroup({
+      'farmer_id': FormControl<String>(
+        value: widget.farmers.isNotEmpty ? widget.farmers.keys.first : null,
+        validators: [BusinessFormValidation.trimmedText(isRequired: true)],
+      ),
+      'grain_type': FormControl<String>(
+        value: 'Rice',
+        validators: [Validators.required],
+      ),
+      'grade': FormControl<String>(
+        value: 'A',
+        validators: [Validators.required],
+      ),
+      'raw_material_qtl': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0.000001,
+          ),
+        ],
+      ),
+      'good_material_qtl': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+        ],
+      ),
+      'wastage_qtl': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+          BusinessFormValidation.sumEquals(
+            firstControl: 'good_material_qtl',
+            secondControl: 'wastage_qtl',
+            totalControl: 'raw_material_qtl',
+          ),
+        ],
+      ),
+    });
+    _form.control('raw_material_qtl').valueChanges.listen((_) {
+      _updateWastage();
+    });
+    _form.control('good_material_qtl').valueChanges.listen((_) {
+      _updateWastage();
+    });
+    _form.control('wastage_qtl').updateValueAndValidity();
   }
 
   @override
   void dispose() {
-    _rawController.dispose();
-    _goodController.dispose();
-    _wastageController.dispose();
+    _form.dispose();
+    for (final focusNode in _focusNodes.values) {
+      focusNode.dispose();
+    }
     super.dispose();
   }
 
-  void _onRawOrGoodChanged() {
-    final raw = double.tryParse(_rawController.text.trim()) ?? 0.0;
-    final good = double.tryParse(_goodController.text.trim()) ?? 0.0;
-    if (raw > 0 && good >= 0 && raw >= good) {
-      final wastage = raw - good;
-      _wastageController.text = wastage.toStringAsFixed(1);
+  void _updateWastage() {
+    final raw = double.tryParse(
+      _form.control('raw_material_qtl').value?.toString().trim() ?? '',
+    );
+    final good = double.tryParse(
+      _form.control('good_material_qtl').value?.toString().trim() ?? '',
+    );
+    if (raw != null && good != null && raw > 0 && good >= 0 && raw >= good) {
+      _form.control('wastage_qtl').value = (raw - good).toStringAsFixed(2);
+    } else {
+      _form.control('wastage_qtl').updateValueAndValidity();
     }
-    setState(() {});
+  }
+
+  void _clearServerError(AbstractControl<dynamic> control) {
+    BusinessFormValidation.clearServerError(control);
+    if (_localError != null) setState(() => _localError = null);
+  }
+
+  String _sumMismatchMessage() {
+    String quantity(String field) {
+      final value = double.tryParse(
+        _form.control(field).value?.toString().trim() ?? '',
+      );
+      return value?.toStringAsFixed(1) ?? '';
+    }
+
+    return 'Good Quantity (${quantity('good_material_qtl')}) + Wastage '
+        '(${quantity('wastage_qtl')}) must equal Raw Quantity '
+        '(${quantity('raw_material_qtl')}).';
+  }
+
+  void _focusFirstInvalid() {
+    final field = BusinessFormValidation.firstInvalidControl(_form, const [
+      'farmer_id',
+      'grain_type',
+      'grade',
+      'raw_material_qtl',
+      'good_material_qtl',
+      'wastage_qtl',
+    ]);
+    if (field != null) _focusNodes[field]?.requestFocus();
   }
 
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedFarmerId == null || _selectedFarmerId!.isEmpty) {
-      setState(() => _localError = 'Please select a farmer.');
+    _form.control('wastage_qtl').updateValueAndValidity();
+    if (!_form.valid) {
+      _focusFirstInvalid();
       return;
     }
 
-    final rawQtl = double.tryParse(_rawController.text.trim()) ?? 0.0;
-    final goodQtl = double.tryParse(_goodController.text.trim()) ?? 0.0;
-    final wastageQtl = double.tryParse(_wastageController.text.trim()) ?? 0.0;
-
-    if ((goodQtl + wastageQtl - rawQtl).abs() > 0.01) {
-      setState(() {
-        _localError =
-            'Good Quantity (${goodQtl.toStringAsFixed(1)}) + Wastage (${wastageQtl.toStringAsFixed(1)}) must equal Raw Quantity (${rawQtl.toStringAsFixed(1)}).';
-      });
-      return;
-    }
+    final farmerId = _form.control('farmer_id').value as String;
+    final grainType = _form.control('grain_type').value as String;
+    final grade = _form.control('grade').value as String;
+    final rawQtl = double.parse(
+      _form.control('raw_material_qtl').value.toString().trim(),
+    );
+    final goodQtl = double.parse(
+      _form.control('good_material_qtl').value.toString().trim(),
+    );
+    final wastageQtl = double.parse(
+      _form.control('wastage_qtl').value.toString().trim(),
+    );
 
     setState(() {
       _submitting = true;
@@ -132,9 +223,9 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
 
     // Convert Quintals to Kilograms for backend (1 Qtl = 100 Kg)
     final success = await widget.onSubmit(
-      farmerId: _selectedFarmerId!,
-      grainType: _selectedGrainType,
-      grade: _selectedGrade,
+      farmerId: farmerId.trim(),
+      grainType: grainType.trim(),
+      grade: grade.trim(),
       rawMaterialKg: rawQtl * 100.0,
       goodMaterialKg: goodQtl * 100.0,
       wastageKg: wastageQtl * 100.0,
@@ -146,10 +237,23 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
     if (success) {
       Navigator.of(context).pop(true);
     } else {
-      setState(() {
-        _localError = widget.errorMessage?.call() ??
-            'Failed to save procurement entry. Please try again.';
-      });
+      final errorMessage =
+          widget.errorMessage?.call() ??
+          'Failed to save procurement entry. Please try again.';
+      final formError = BusinessFormValidation.applyServerMessage(
+        _form,
+        errorMessage,
+        fieldOrder: const [
+          'farmer_id',
+          'grain_type',
+          'grade',
+          'raw_material_kg',
+          'good_material_kg',
+          'wastage_kg',
+        ],
+      );
+      setState(() => _localError = formError);
+      _focusFirstInvalid();
     }
   }
 
@@ -166,8 +270,8 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
         top: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: Form(
-        key: _formKey,
+      child: ReactiveForm(
+        formGroup: _form,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -185,19 +289,28 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'NEW PROCUREMENT INTAKE',
-                          style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                          style: AppTypography.eyebrow(
+                            color: AppColors.canopyDeep,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Log Received Crop',
-                          style: AppTypography.titleLarge(color: AppColors.text),
+                          style: AppTypography.titleLarge(
+                            color: AppColors.text,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    onPressed: _submitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -206,19 +319,23 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
               // Farmer Selection
               Text(
                 'Farmer *',
-                style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTypography.bodySmall(
+                  color: AppColors.text,
+                ).copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               if (widget.farmers.isNotEmpty)
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedFarmerId,
+                ReactiveDropdownField<String>(
+                  formControlName: 'farmer_id',
+                  focusNode: _focusNodes['farmer_id'],
                   isExpanded: true,
                   decoration: InputDecoration(
                     fillColor: AppColors.surfaceAlt,
                     filled: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: AppColors.line),
@@ -238,24 +355,32 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       ),
                     );
                   }).toList(),
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedFarmerId = val);
+                  onChanged: (control) {
+                    _clearServerError(control);
                   },
                 )
               else
-                TextFormField(
+                ReactiveTextField<String>(
+                  key: const Key('grain_farmer_id'),
+                  formControlName: 'farmer_id',
+                  focusNode: _focusNodes['farmer_id'],
                   decoration: InputDecoration(
                     hintText: 'Enter farmer ID',
                     fillColor: AppColors.surfaceAlt,
                     filled: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: AppColors.line),
                     ),
                   ),
-                  onChanged: (val) => _selectedFarmerId = val.trim(),
-                  validator: (val) => val == null || val.trim().isEmpty ? 'Farmer ID required' : null,
+                  validationMessages: {
+                    ValidationMessage.required: (_) => 'Farmer ID required',
+                  },
+                  onChanged: _clearServerError,
                 ),
 
               const SizedBox(height: 14),
@@ -269,32 +394,38 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'Crop Type *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: _selectedGrainType,
+                        ReactiveDropdownField<String>(
+                          formControlName: 'grain_type',
+                          focusNode: _focusNodes['grain_type'],
                           decoration: InputDecoration(
                             fillColor: AppColors.surfaceAlt,
                             filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                           ),
                           items: _grainTypes.map((t) {
                             return DropdownMenuItem(value: t, child: Text(t));
                           }).toList(),
-                          onChanged: (val) {
-                            if (val != null) setState(() => _selectedGrainType = val);
-                          },
+                          onChanged: _clearServerError,
                         ),
                       ],
                     ),
@@ -306,32 +437,41 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'Grade *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        DropdownButtonFormField<String>(
-                          initialValue: _selectedGrade,
+                        ReactiveDropdownField<String>(
+                          formControlName: 'grade',
+                          focusNode: _focusNodes['grade'],
                           decoration: InputDecoration(
                             fillColor: AppColors.surfaceAlt,
                             filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                           ),
                           items: _grades.map((g) {
-                            return DropdownMenuItem(value: g, child: Text('Grade $g'));
+                            return DropdownMenuItem(
+                              value: g,
+                              child: Text('Grade $g'),
+                            );
                           }).toList(),
-                          onChanged: (val) {
-                            if (val != null) setState(() => _selectedGrade = val);
-                          },
+                          onChanged: _clearServerError,
                         ),
                       ],
                     ),
@@ -349,31 +489,44 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'Raw Quantity (Quintals) *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _rawController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          key: const Key('grain_raw_quantity'),
+                          formControlName: 'raw_material_qtl',
+                          focusNode: _focusNodes['raw_material_qtl'],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: InputDecoration(
                             hintText: 'e.g. 10.0',
                             fillColor: AppColors.surfaceAlt,
                             filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                           ),
-                          onChanged: (_) => _onRawOrGoodChanged(),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n <= 0) return 'Must be > 0';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be greater than 0.',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: _clearServerError,
                         ),
                       ],
                     ),
@@ -385,31 +538,44 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'Good Quantity (Quintals) *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _goodController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          key: const Key('grain_good_quantity'),
+                          formControlName: 'good_material_qtl',
+                          focusNode: _focusNodes['good_material_qtl'],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: InputDecoration(
                             hintText: 'e.g. 9.5',
                             fillColor: AppColors.surfaceAlt,
                             filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                           ),
-                          onChanged: (_) => _onRawOrGoodChanged(),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n < 0) return 'Invalid';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: _clearServerError,
                         ),
                       ],
                     ),
@@ -421,24 +587,46 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                       children: [
                         Text(
                           'Wastage (Quintals) *',
-                          style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _wastageController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          key: const Key('grain_wastage_quantity'),
+                          formControlName: 'wastage_qtl',
+                          focusNode: _focusNodes['wastage_qtl'],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: InputDecoration(
                             hintText: 'e.g. 0.5',
                             fillColor: AppColors.surfaceAlt,
                             filled: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(color: AppColors.line),
+                              borderSide: const BorderSide(
+                                color: AppColors.line,
+                              ),
                             ),
                           ),
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.sumMismatch: (_) =>
+                                _sumMismatchMessage(),
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
+                          },
+                          onChanged: _clearServerError,
                         ),
                       ],
                     ),
@@ -453,7 +641,9 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -465,11 +655,15 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
 
               // Submit Button
               ElevatedButton(
-                onPressed: (widget.isSubmitting || _submitting) ? null : _handleSubmit,
+                onPressed: (widget.isSubmitting || _submitting)
+                    ? null
+                    : _handleSubmit,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -492,7 +686,9 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Save Procurement Entry',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

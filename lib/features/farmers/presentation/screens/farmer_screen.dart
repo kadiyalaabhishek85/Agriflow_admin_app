@@ -69,7 +69,8 @@ class _FarmerScreenState extends State<FarmerScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       widget.controller.loadMoreFarmers();
     }
   }
@@ -102,7 +103,9 @@ class _FarmerScreenState extends State<FarmerScreen> {
                   nav.pop();
                   messenger.showSnackBar(
                     SnackBar(
-                      content: Text('Farmer ${current.name} approved successfully.'),
+                      content: Text(
+                        'Farmer ${current.name} approved successfully.',
+                      ),
                       backgroundColor: AppColors.good,
                     ),
                   );
@@ -141,13 +144,17 @@ class _FarmerScreenState extends State<FarmerScreen> {
                   ? () async {
                       final nav = Navigator.of(sheetContext);
                       final messenger = ScaffoldMessenger.of(context);
-                      final ok = await widget.controller.suspendFarmer(current.id);
+                      final ok = await widget.controller.suspendFarmer(
+                        current.id,
+                      );
                       if (!mounted) return;
                       if (ok) {
                         nav.pop();
                         messenger.showSnackBar(
                           SnackBar(
-                            content: Text('Farmer ${current.name} account suspended.'),
+                            content: Text(
+                              'Farmer ${current.name} account suspended.',
+                            ),
                             backgroundColor: AppColors.warn,
                           ),
                         );
@@ -162,7 +169,9 @@ class _FarmerScreenState extends State<FarmerScreen> {
                     }
                   : null,
               onEdit: !widget.isManagerRole
-                  ? () => _openEditSheet(widget.controller.selectedFarmer ?? current)
+                  ? () => _openEditSheet(
+                      widget.controller.selectedFarmer ?? current,
+                    )
                   : null,
             );
           },
@@ -178,36 +187,39 @@ class _FarmerScreenState extends State<FarmerScreen> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return AddFarmerSheet(
-          onSubmit: ({
-            required String name,
-            required String phone,
-            required String password,
-            String? email,
-            String? address,
-            double? acresOfLand,
-            String? cropAddress,
-          }) async {
-            final created = await widget.controller.createFarmer(
-              name: name,
-              phone: phone,
-              password: password,
-              email: email,
-              address: address,
-              acresOfLand: acresOfLand,
-              cropAddress: cropAddress,
-            );
+          onSubmit:
+              ({
+                required String name,
+                required String phone,
+                required String password,
+                String? email,
+                String? address,
+                double? acresOfLand,
+                String? cropAddress,
+              }) async {
+                final created = await widget.controller.createFarmer(
+                  name: name,
+                  phone: phone,
+                  password: password,
+                  email: email,
+                  address: address,
+                  acresOfLand: acresOfLand,
+                  cropAddress: cropAddress,
+                );
 
-            if (created != null && mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Farmer ${created.name} registered successfully.'),
-                  backgroundColor: AppColors.good,
-                ),
-              );
-              return true;
-            }
-            return false;
-          },
+                if (created != null && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Farmer ${created.name} registered successfully.',
+                      ),
+                      backgroundColor: AppColors.good,
+                    ),
+                  );
+                  return true;
+                }
+                return false;
+              },
           errorMessage: () => widget.controller.errorMessage,
         );
       },
@@ -220,30 +232,31 @@ class _FarmerScreenState extends State<FarmerScreen> {
       context: context,
       farmer: farmer,
       isSubmitting: widget.controller.isSubmitting,
-      onSubmit: ({
-        required String name,
-        required String phone,
-        String? email,
-        String? address,
-        double? acresOfLand,
-        String? soilType,
-        String? irrigationType,
-        String? primaryCrop,
-        String? secondaryCrop,
-      }) {
-        return widget.controller.updateFarmerProfile(
-          farmerId: farmer.id,
-          name: name,
-          phone: phone,
-          email: email,
-          address: address,
-          acresOfLand: acresOfLand,
-          soilType: soilType,
-          irrigationType: irrigationType,
-          primaryCrop: primaryCrop,
-          secondaryCrop: secondaryCrop,
-        );
-      },
+      onSubmit:
+          ({
+            required String name,
+            required String phone,
+            String? email,
+            String? address,
+            double? acresOfLand,
+            String? soilType,
+            String? irrigationType,
+            String? primaryCrop,
+            String? secondaryCrop,
+          }) {
+            return widget.controller.updateFarmerProfile(
+              farmerId: farmer.id,
+              name: name,
+              phone: phone,
+              email: email,
+              address: address,
+              acresOfLand: acresOfLand,
+              soilType: soilType,
+              irrigationType: irrigationType,
+              primaryCrop: primaryCrop,
+              secondaryCrop: secondaryCrop,
+            );
+          },
       errorMessage: () => widget.controller.errorMessage,
     );
 
@@ -273,18 +286,20 @@ class _FarmerScreenState extends State<FarmerScreen> {
               hasMore: widget.controller.bankRequestsHasMore,
               isLoadingMore: widget.controller.isLoadingMoreBankRequests,
               onLoadMore: () => widget.controller.loadMoreBankRequests(),
-              onRefresh: () => widget.controller.loadBankChangeRequests(refresh: true),
-              onReview: ({
-                required String requestId,
-                required bool approve,
-                String? adminNotes,
-              }) async {
-                return await widget.controller.reviewBankChangeRequest(
-                  requestId: requestId,
-                  approve: approve,
-                  adminNotes: adminNotes,
-                );
-              },
+              onRefresh: () =>
+                  widget.controller.loadBankChangeRequests(refresh: true),
+              onReview:
+                  ({
+                    required String requestId,
+                    required bool approve,
+                    String? adminNotes,
+                  }) async {
+                    return await widget.controller.reviewBankChangeRequest(
+                      requestId: requestId,
+                      approve: approve,
+                      adminNotes: adminNotes,
+                    );
+                  },
             );
           },
         );
@@ -333,9 +348,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
                 ],
 
                 // Farmers List
-                Expanded(
-                  child: _buildFarmersList(ctrl),
-                ),
+                Expanded(child: _buildFarmersList(ctrl)),
               ],
             ),
           ),
@@ -345,15 +358,15 @@ class _FarmerScreenState extends State<FarmerScreen> {
   }
 
   Widget _buildHeader(FarmerController ctrl) {
-    final eyebrow = widget.isManagerRole ? 'FARMER DIRECTORY' : 'GLOBAL FARMER DIRECTORY';
+    final eyebrow = widget.isManagerRole
+        ? 'FARMER DIRECTORY'
+        : 'GLOBAL FARMER DIRECTORY';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          SquircleIconButton.back(
-            onTap: widget.onBack,
-          ),
+          SquircleIconButton.back(onTap: widget.onBack),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -504,12 +517,11 @@ class _FarmerScreenState extends State<FarmerScreen> {
           ),
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: bgColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
             child: Icon(
-              label == 'ACTIVE' ? Icons.check_circle_outline_rounded : Icons.pending_outlined,
+              label == 'ACTIVE'
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.pending_outlined,
               size: 16,
               color: color,
             ),
@@ -543,10 +555,18 @@ class _FarmerScreenState extends State<FarmerScreen> {
               fontSize: 13,
               color: AppColors.textFaint,
             ),
-            prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textFaint),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: AppColors.textFaint,
+            ),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textFaint),
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                     onPressed: () {
                       _searchDebounce?.cancel();
                       _searchController.clear();
@@ -602,8 +622,9 @@ class _FarmerScreenState extends State<FarmerScreen> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final title =
-        filter == 'all' ? 'All' : filter[0].toUpperCase() + filter.substring(1);
+    final title = filter == 'all'
+        ? 'All'
+        : filter[0].toUpperCase() + filter.substring(1);
 
     return Material(
       color: isSelected ? AppColors.forest : AppColors.surface,
@@ -644,12 +665,20 @@ class _FarmerScreenState extends State<FarmerScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, size: 16, color: AppColors.bad),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: AppColors.bad,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.bad, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.bad,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -671,7 +700,11 @@ class _FarmerScreenState extends State<FarmerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.bad),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: AppColors.bad,
+              ),
               const SizedBox(height: 12),
               Text(
                 ctrl.errorMessage!,
@@ -705,7 +738,11 @@ class _FarmerScreenState extends State<FarmerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: const [
-              Icon(Icons.people_outline_rounded, size: 48, color: AppColors.textFaint),
+              Icon(
+                Icons.people_outline_rounded,
+                size: 48,
+                color: AppColors.textFaint,
+              ),
               SizedBox(height: 12),
               Text(
                 'No farmers found',
@@ -718,10 +755,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
               SizedBox(height: 4),
               Text(
                 'Try a different name or phone number.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -744,7 +778,10 @@ class _FarmerScreenState extends State<FarmerScreen> {
                 child: SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.canopy),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.canopy,
+                  ),
                 ),
               ),
             );

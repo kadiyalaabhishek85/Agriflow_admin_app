@@ -27,11 +27,7 @@ class NotificationPreferences {
     } catch (_) {
       // Platform store unavailable (fresh install edge cases) — fall back to
       // the HTML defaults instead of blocking the screen on a spinner.
-      return {
-        pushKey: pushDefault,
-        emailKey: emailDefault,
-        smsKey: smsDefault,
-      };
+      return {pushKey: pushDefault, emailKey: emailDefault, smsKey: smsDefault};
     }
   }
 

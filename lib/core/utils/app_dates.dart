@@ -10,8 +10,18 @@
 /// - Day is zero-padded to match the historical card/detail output.
 abstract class AppDates {
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   /// `'2026-09-28'`, `'2026-09-28T10:32:00Z'` or `'2026-09-28 10:32:00'`

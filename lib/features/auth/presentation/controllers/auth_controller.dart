@@ -25,8 +25,6 @@ class AuthController extends ChangeNotifier {
 
   AuthController({required this.repository});
 
-
-
   void _setState(AuthState newState) {
     if (_state == newState) return;
     _state = newState;

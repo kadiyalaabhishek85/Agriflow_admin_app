@@ -75,4 +75,3 @@ enum UserRole {
   bool get canDeleteFarmer => isSuperAdmin;
   bool get canAccessCreditsAdmin => isAdmin;
 }
-

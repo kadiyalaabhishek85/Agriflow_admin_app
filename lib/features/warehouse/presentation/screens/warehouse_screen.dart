@@ -32,7 +32,8 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.controller.allWarehouses.isEmpty && !widget.controller.isLoading) {
+    if (widget.controller.allWarehouses.isEmpty &&
+        !widget.controller.isLoading) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.controller.loadWarehouses();
       });
@@ -53,31 +54,33 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => AddEditWarehouseSheet(
         errorMessage: () => widget.controller.errorMessage,
-        onSave: ({
-          required name,
-          required address,
-          required totalCapacityKg,
-          location,
-          contactNumber,
-          managerId,
-          isActive,
-        }) async {
-          final ok = await widget.controller.createWarehouse(
-            name: name,
-            address: address,
-            totalCapacityKg: totalCapacityKg,
-            location: location,
-            contactNumber: contactNumber,
-            managerId: managerId,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Warehouse created successfully.',
-            );
-          }
-          return ok;
-        },
+        onSave:
+            ({
+              required name,
+              required address,
+              required totalCapacityKg,
+              location,
+              contactNumber,
+              managerId,
+              isActive,
+            }) async {
+              final ok = await widget.controller.createWarehouse(
+                name: name,
+                address: address,
+                totalCapacityKg: totalCapacityKg,
+                location: location,
+                contactNumber: contactNumber,
+                managerId: managerId,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ??
+                      'Warehouse created successfully.',
+                );
+              }
+              return ok;
+            },
       ),
     ).whenComplete(() {
       if (mounted && widget.controller.allWarehouses.isNotEmpty) {
@@ -95,33 +98,35 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       builder: (ctx) => AddEditWarehouseSheet(
         warehouse: warehouse,
         errorMessage: () => widget.controller.errorMessage,
-        onSave: ({
-          required name,
-          required address,
-          required totalCapacityKg,
-          location,
-          contactNumber,
-          managerId,
-          isActive,
-        }) async {
-          final ok = await widget.controller.updateWarehouse(
-            warehouseId: warehouse.id,
-            name: name,
-            address: address,
-            totalCapacityKg: totalCapacityKg,
-            location: location,
-            contactNumber: contactNumber,
-            managerId: managerId,
-            isActive: isActive,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Warehouse updated successfully.',
-            );
-          }
-          return ok;
-        },
+        onSave:
+            ({
+              required name,
+              required address,
+              required totalCapacityKg,
+              location,
+              contactNumber,
+              managerId,
+              isActive,
+            }) async {
+              final ok = await widget.controller.updateWarehouse(
+                warehouseId: warehouse.id,
+                name: name,
+                address: address,
+                totalCapacityKg: totalCapacityKg,
+                location: location,
+                contactNumber: contactNumber,
+                managerId: managerId,
+                isActive: isActive,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ??
+                      'Warehouse updated successfully.',
+                );
+              }
+              return ok;
+            },
       ),
     ).whenComplete(() {
       if (mounted && widget.controller.allWarehouses.isNotEmpty) {
@@ -164,11 +169,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
           widget.controller.successMessage ?? 'Warehouse deleted.',
         );
       } else if (mounted && widget.controller.errorMessage != null) {
-        AppToast.show(
-          context,
-          widget.controller.errorMessage!,
-          isError: true,
-        );
+        AppToast.show(context, widget.controller.errorMessage!, isError: true);
       }
     }
   }
@@ -180,9 +181,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => WarehouseDetailSheet(
-        controller: widget.controller,
-      ),
+      builder: (ctx) => WarehouseDetailSheet(controller: widget.controller),
     );
   }
 
@@ -199,7 +198,13 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               ? FloatingActionButton.extended(
                   backgroundColor: AppColors.canopy,
                   icon: const Icon(Icons.add_rounded, color: Colors.white),
-                  label: const Text('Add Warehouse', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Add Warehouse',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   onPressed: _openAddWarehouseSheet,
                 )
               : null,
@@ -215,9 +220,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                       child: Row(
                         children: [
-                          SquircleIconButton.back(
-                            onTap: widget.onBack,
-                          ),
+                          SquircleIconButton.back(onTap: widget.onBack),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -225,21 +228,30 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               children: [
                                 Text(
                                   'Storage locations',
-                                  style: AppTypography.eyebrow(color: AppColors.canopy),
+                                  style: AppTypography.eyebrow(
+                                    color: AppColors.canopy,
+                                  ),
                                 ),
                                 Text(
                                   'Warehouses',
-                                  style: AppTypography.displayMedium(color: AppColors.text).copyWith(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style:
+                                      AppTypography.displayMedium(
+                                        color: AppColors.text,
+                                      ).copyWith(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                 ),
                               ],
                             ),
                           ),
                           if (widget.isAdmin) ...[
                             SquircleIconButton(
-                              icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                              icon: const Icon(
+                                Icons.add_rounded,
+                                size: 20,
+                                color: Colors.white,
+                              ),
                               backgroundColor: AppColors.canopy,
                               onTap: _openAddWarehouseSheet,
                             ),
@@ -252,11 +264,16 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                   // Search Bar
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                          borderRadius: BorderRadius.circular(
+                            AppColors.radiusSm,
+                          ),
                           border: Border.all(color: AppColors.line),
                           boxShadow: AppColors.shadowSm,
                         ),
@@ -264,12 +281,21 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                           controller: _searchController,
                           onChanged: widget.controller.setSearchQuery,
                           decoration: InputDecoration(
-                            hintText: 'Search warehouse by name, city, location...',
-                            hintStyle: AppTypography.bodySmall(color: AppColors.textFaint),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
+                            hintText:
+                                'Search warehouse by name, city, location...',
+                            hintStyle: AppTypography.bodySmall(
+                              color: AppColors.textFaint,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.textMuted,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 18),
+                                    icon: const Icon(
+                                      Icons.clear_rounded,
+                                      size: 18,
+                                    ),
                                     onPressed: () {
                                       _searchController.clear();
                                       widget.controller.setSearchQuery('');
@@ -277,7 +303,10 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                   )
                                 : null,
                             border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                           ),
                         ),
                       ),
@@ -287,51 +316,59 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                   // Metrics Summary Banner
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildMetricItem(
-                                'Facilities',
-                                '${widget.controller.totalWarehousesCount}',
-                                AppColors.text,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth = (constraints.maxWidth - 10) / 2;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              SizedBox(
+                                width: cardWidth,
+                                child: _buildMetricCard(
+                                  'Facilities',
+                                  '${widget.controller.totalWarehousesCount}',
+                                  AppColors.text,
+                                  Icons.warehouse_outlined,
+                                ),
                               ),
-                            ),
-                            _buildMetricDivider(),
-                            Expanded(
-                              child: _buildMetricItem(
-                                'Total Cap',
-                                '${widget.controller.totalCapacityQtl.toStringAsFixed(0)} Qtl',
-                                AppColors.canopyDeep,
+                              SizedBox(
+                                width: cardWidth,
+                                child: _buildMetricCard(
+                                  'Total Capacity',
+                                  '${widget.controller.totalCapacityQtl.toStringAsFixed(1)} Qtl',
+                                  AppColors.canopyDeep,
+                                  Icons.inventory_2_outlined,
+                                ),
                               ),
-                            ),
-                            _buildMetricDivider(),
-                            Expanded(
-                              child: _buildMetricItem(
-                                'Current Load',
-                                '${widget.controller.totalLoadQtl.toStringAsFixed(0)} Qtl',
-                                AppColors.amber,
+                              SizedBox(
+                                width: cardWidth,
+                                child: _buildMetricCard(
+                                  'Current Load',
+                                  '${widget.controller.totalLoadQtl.toStringAsFixed(1)} Qtl',
+                                  AppColors.amber,
+                                  Icons.local_shipping_outlined,
+                                ),
                               ),
-                            ),
-                            _buildMetricDivider(),
-                            Expanded(
-                              child: _buildMetricItem(
-                                'Avg Occupancy',
-                                '${widget.controller.averageOccupancyPercent.toStringAsFixed(0)}%',
-                                widget.controller.averageOccupancyPercent > 80.0
-                                    ? AppColors.alert
-                                    : AppColors.forest,
+                              SizedBox(
+                                width: cardWidth,
+                                child: _buildMetricCard(
+                                  'Avg Occupancy',
+                                  '${widget.controller.averageOccupancyPercent.toStringAsFixed(1)}%',
+                                  widget.controller.averageOccupancyPercent >
+                                          80.0
+                                      ? AppColors.alert
+                                      : AppColors.forest,
+                                  Icons.donut_large_rounded,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -339,7 +376,10 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                   // Filter Chips Row (single-line clean fit)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       child: SizedBox(
                         width: double.infinity,
                         child: FittedBox(
@@ -348,13 +388,25 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildFilterChip('all', 'All Locations (${widget.controller.totalWarehousesCount})'),
+                              _buildFilterChip(
+                                'all',
+                                'All Locations (${widget.controller.totalWarehousesCount})',
+                              ),
                               const SizedBox(width: 6),
-                              _buildFilterChip('active', 'Active (${widget.controller.activeWarehousesCount})'),
+                              _buildFilterChip(
+                                'active',
+                                'Active (${widget.controller.activeWarehousesCount})',
+                              ),
                               const SizedBox(width: 6),
-                              _buildFilterChip('inactive', 'Inactive (${widget.controller.inactiveWarehousesCount})'),
+                              _buildFilterChip(
+                                'inactive',
+                                'Inactive (${widget.controller.inactiveWarehousesCount})',
+                              ),
                               const SizedBox(width: 6),
-                              _buildFilterChip('near_full', 'Near/Over Full (${widget.controller.nearFullCount})'),
+                              _buildFilterChip(
+                                'near_full',
+                                'Near/Over Full (${widget.controller.nearFullCount})',
+                              ),
                             ],
                           ),
                         ),
@@ -363,29 +415,48 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                   ),
 
                   // Error Banner
-                  if (widget.controller.errorMessage != null && !widget.controller.isLoading) ...[
+                  if (widget.controller.errorMessage != null &&
+                      !widget.controller.isLoading) ...[
                     SliverToBoxAdapter(
                       child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.badBg,
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                          border: Border.all(color: AppColors.bad.withValues(alpha: 0.3)),
+                          borderRadius: BorderRadius.circular(
+                            AppColors.radiusSm,
+                          ),
+                          border: Border.all(
+                            color: AppColors.bad.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: AppColors.bad, size: 20),
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.bad,
+                              size: 20,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 widget.controller.errorMessage!,
-                                style: AppTypography.caption(color: AppColors.bad),
+                                style: AppTypography.caption(
+                                  color: AppColors.bad,
+                                ),
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.refresh, color: AppColors.bad, size: 18),
-                              onPressed: () => widget.controller.loadWarehouses(),
+                              icon: const Icon(
+                                Icons.refresh,
+                                color: AppColors.bad,
+                                size: 18,
+                              ),
+                              onPressed: () =>
+                                  widget.controller.loadWarehouses(),
                             ),
                           ],
                         ),
@@ -398,7 +469,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: CircularProgressIndicator(color: AppColors.canopy),
+                        child: CircularProgressIndicator(
+                          color: AppColors.canopy,
+                        ),
                       ),
                     ),
                   ] else if (warehouses.isEmpty) ...[
@@ -427,9 +500,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               const SizedBox(height: 16),
                               Text(
                                 'No Warehouses Found',
-                                style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: AppTypography.titleMedium(
+                                  color: AppColors.text,
+                                ).copyWith(fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 6),
                               Text(
@@ -437,7 +510,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                     ? 'No warehouses match "${_searchController.text}".'
                                     : 'No warehouse facilities are currently registered on file.',
                                 textAlign: TextAlign.center,
-                                style: AppTypography.bodySmall(color: AppColors.textMuted),
+                                style: AppTypography.bodySmall(
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                               if (widget.isAdmin) ...[
                                 const SizedBox(height: 18),
@@ -445,9 +520,14 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.canopy,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                                      borderRadius: BorderRadius.circular(
+                                        AppColors.radiusSm,
+                                      ),
                                     ),
                                   ),
                                   icon: const Icon(Icons.add, size: 18),
@@ -465,22 +545,20 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                       sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final warehouse = warehouses[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: WarehouseCard(
-                                warehouse: warehouse,
-                                isAdmin: widget.isAdmin,
-                                onTap: () => _openDetailSheet(warehouse),
-                                onEdit: () => _openEditWarehouseSheet(warehouse),
-                                onDelete: () => _confirmDeleteWarehouse(warehouse),
-                              ),
-                            );
-                          },
-                          childCount: warehouses.length,
-                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final warehouse = warehouses[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: WarehouseCard(
+                              warehouse: warehouse,
+                              isAdmin: widget.isAdmin,
+                              onTap: () => _openDetailSheet(warehouse),
+                              onEdit: () => _openEditWarehouseSheet(warehouse),
+                              onDelete: () =>
+                                  _confirmDeleteWarehouse(warehouse),
+                            ),
+                          );
+                        }, childCount: warehouses.length),
                       ),
                     ),
                   ],
@@ -493,39 +571,63 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
     );
   }
 
-  Widget _buildMetricItem(String label, String value, Color color) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: AppTypography.titleSmall(color: color).copyWith(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-              fontSize: 10,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMetricDivider() {
+  Widget _buildMetricCard(
+    String label,
+    String value,
+    Color color,
+    IconData icon,
+  ) {
     return Container(
-      width: 1,
-      height: 24,
-      color: AppColors.line,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusMd),
+        border: Border.all(color: AppColors.line),
+        boxShadow: AppColors.shadowSm,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 18, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption(
+                    color: AppColors.textMuted,
+                  ).copyWith(fontSize: 10),
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: AppTypography.titleSmall(
+                      color: color,
+                    ).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -548,9 +650,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: isSelected ? AppColors.canopy : AppColors.line,
-        ),
+        side: BorderSide(color: isSelected ? AppColors.canopy : AppColors.line),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     );

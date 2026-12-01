@@ -17,8 +17,10 @@ void main() async {
   );
   final authController = AuthController(repository: authRepository);
 
-  runApp(AgriFlowApp(
-    authController: authController,
-    localDataSource: localDataSource,
-  ));
+  runApp(
+    AgriFlowApp(
+      authController: authController,
+      localDataSource: localDataSource,
+    ),
+  );
 }

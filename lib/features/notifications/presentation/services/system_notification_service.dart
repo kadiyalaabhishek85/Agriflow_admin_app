@@ -40,10 +40,7 @@ class NotificationDestinationResolver {
   ///
   /// Missing/unresolvable reference → Notifications screen.
   /// Admin-only destinations are never exposed to a Manager.
-  static String resolveRoute(
-    NotificationItem item, {
-    required bool isAdmin,
-  }) {
+  static String resolveRoute(NotificationItem item, {required bool isAdmin}) {
     final route = routeFor(item.referenceType);
     if (route == null) return NavDestination.notifications.id;
     final destination = NavDestination.fromId(route);
@@ -137,8 +134,7 @@ class LocalSystemNotificationService implements SystemNotificationService {
   static const String channelDescription =
       'Real-time business event notifications (bookings, seed purchases, '
       'farm visits, grain sales, payments).';
-  static const String _permissionAskedKey =
-      'agriflow_post_notifications_asked';
+  static const String _permissionAskedKey = 'agriflow_post_notifications_asked';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -165,7 +161,8 @@ class LocalSystemNotificationService implements SystemNotificationService {
       );
       await _plugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               channelId,
@@ -219,7 +216,8 @@ class LocalSystemNotificationService implements SystemNotificationService {
     try {
       final enabled = await _plugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.areNotificationsEnabled();
       return enabled ?? false;
     } catch (_) {
@@ -230,8 +228,10 @@ class LocalSystemNotificationService implements SystemNotificationService {
   @override
   Future<void> ensurePermissionRequested() async {
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       if (android == null) return;
       if (await android.areNotificationsEnabled() ?? false) return;
 

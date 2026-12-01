@@ -10,14 +10,21 @@ class ReportController extends ChangeNotifier {
   final ReportRepository repository;
   final String accessToken;
 
-  ReportController({
-    required this.repository,
-    required this.accessToken,
-  });
+  ReportController({required this.repository, required this.accessToken});
 
   static const List<String> _monthNames = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   final DateTime _now = DateTime.now();
@@ -58,8 +65,10 @@ class ReportController extends ChangeNotifier {
       _errorMessage = e.message;
       if (refresh) _report = null;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Loading report');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading report',
+      );
       if (refresh) _report = null;
     } finally {
       _isLoading = false;

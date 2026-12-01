@@ -27,14 +27,13 @@ class MarketRatesForbiddenException extends MarketRatesException {
 }
 
 class MarketRatesNotFoundException extends MarketRatesException {
-  const MarketRatesNotFoundException({
-    super.message = 'Market rate not found.',
-  }) : super(statusCode: 404);
+  const MarketRatesNotFoundException({super.message = 'Market rate not found.'})
+    : super(statusCode: 404);
 }
 
 class MarketRatesValidationException extends MarketRatesException {
   const MarketRatesValidationException({required super.message})
-      : super(statusCode: 422);
+    : super(statusCode: 422);
 }
 
 class MarketRatesServerException extends MarketRatesException {

@@ -61,8 +61,9 @@ class FarmerLookupService {
     required http.Client client,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$apiPrefix/farmers')
-          .replace(queryParameters: {'page': '1', 'page_size': '100'});
+      final uri = Uri.parse(
+        '$baseUrl$apiPrefix/farmers',
+      ).replace(queryParameters: {'page': '1', 'page_size': '100'});
       final response = await client
           .get(
             uri,

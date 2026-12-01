@@ -8,10 +8,13 @@ import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/da
 import 'package:agriflow_admin/features/manager/dashboard/domain/entities/manager_dashboard_data.dart';
 
 abstract class ManagerDashboardRemoteDataSource {
-  Future<ManagerDashboardData> fetchDashboardData({required String accessToken});
+  Future<ManagerDashboardData> fetchDashboardData({
+    required String accessToken,
+  });
 }
 
-class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteDataSource {
+class FastApiManagerDashboardRemoteDataSource
+    implements ManagerDashboardRemoteDataSource {
   static const String defaultBaseUrl = ApiClient.defaultBaseUrl;
   static const String apiPrefix = '/api/v1';
 
@@ -23,8 +26,8 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _get(
     String path, {
@@ -38,10 +41,7 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
       return authClient.get(uri, timeout: timeout);
     }
     return client
-        .get(
-          uri,
-          headers: authenticated ? _headers(token: accessToken) : null,
-        )
+        .get(uri, headers: authenticated ? _headers(token: accessToken) : null)
         .timeout(timeout);
   }
 
@@ -54,13 +54,15 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
   }
 
   Map<String, String> _headers({required String token}) => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
 
   @override
-  Future<ManagerDashboardData> fetchDashboardData({required String accessToken}) async {
+  Future<ManagerDashboardData> fetchDashboardData({
+    required String accessToken,
+  }) async {
     try {
       int pendingSeeds = 0;
       int todaySeeds = 0;
@@ -76,7 +78,8 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
         if (seedRes.statusCode == 200) {
           final sJson = jsonDecode(seedRes.body);
           final items = (sJson['data'] is List) ? sJson['data'] as List : [];
-          if (sJson['pagination'] != null && sJson['pagination']['total'] != null) {
+          if (sJson['pagination'] != null &&
+              sJson['pagination']['total'] != null) {
             pendingSeeds = (sJson['pagination']['total'] as num).toInt();
           } else {
             pendingSeeds = items.length;
@@ -84,7 +87,9 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
           final today = DateTime.now();
           todaySeeds = items.where((item) {
             if (item is! Map<String, dynamic>) return false;
-            final created = DateTime.tryParse(item['created_at']?.toString() ?? '');
+            final created = DateTime.tryParse(
+              item['created_at']?.toString() ?? '',
+            );
             if (created == null) return false;
             final local = created.toLocal();
             return local.year == today.year &&
@@ -99,7 +104,8 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
         final bookRes = await _get('/bookings', accessToken: accessToken);
         if (bookRes.statusCode == 200) {
           final bJson = jsonDecode(bookRes.body);
-          if (bJson['pagination'] != null && bJson['pagination']['total'] != null) {
+          if (bJson['pagination'] != null &&
+              bJson['pagination']['total'] != null) {
             bookingsTotal = (bJson['pagination']['total'] as num).toInt();
           } else if (bJson['data'] is List) {
             bookingsTotal = (bJson['data'] as List).length;
@@ -114,7 +120,9 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
           final vJson = jsonDecode(visitRes.body);
           final items = (vJson['data'] is List) ? vJson['data'] as List : [];
           farmVisitsCount = items.length;
-          visitsScheduled = items.where((v) => v['status'] == 'scheduled').length;
+          visitsScheduled = items
+              .where((v) => v['status'] == 'scheduled')
+              .length;
         }
       } catch (_) {}
 
@@ -123,7 +131,8 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
         final saleRes = await _get('/grain-sales', accessToken: accessToken);
         if (saleRes.statusCode == 200) {
           final gJson = jsonDecode(saleRes.body);
-          if (gJson['pagination'] != null && gJson['pagination']['total'] != null) {
+          if (gJson['pagination'] != null &&
+              gJson['pagination']['total'] != null) {
             grainSalesTotal = (gJson['pagination']['total'] as num).toInt();
           } else if (gJson['data'] is List) {
             grainSalesTotal = (gJson['data'] as List).length;
@@ -131,24 +140,7 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
         }
       } catch (_) {}
 
-      // 5. Try /admin/dashboard for precise aggregated values if permitted
-      try {
-        final dashRes = await _get(
-          '/admin/dashboard',
-          accessToken: accessToken,
-          timeout: const Duration(seconds: 10),
-        );
-        if (dashRes.statusCode == 200) {
-          final dJson = jsonDecode(dashRes.body);
-          final d = dJson['data'] as Map<String, dynamic>? ?? dJson;
-          if (d['active_bookings'] != null) bookingsTotal = (d['active_bookings'] as num).toInt();
-          if (d['pending_grain_sales'] != null) grainSalesTotal = (d['pending_grain_sales'] as num).toInt();
-          if (d['visits_today'] != null) farmVisitsCount = (d['visits_today'] as num).toInt();
-          if (d['revenue_mtd'] != null) revenueMtd = double.tryParse(d['revenue_mtd'].toString()) ?? 0.0;
-        }
-      } catch (_) {}
-
-      // 6. Mandi Rates
+      // 5. Mandi Rates
       List<MandiRateItem> mandiRates = [];
       try {
         final ratesRes = await _get(
@@ -168,7 +160,7 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
         }
       } catch (_) {}
 
-      // 7. Recent Notifications
+      // 6. Recent Notifications
       List<ManagerNotificationItem> notifications = [];
       try {
         final notifRes = await _get(
@@ -180,7 +172,10 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
           final nJson = jsonDecode(notifRes.body);
           final list = (nJson['data'] is List) ? nJson['data'] as List : [];
           notifications = list
-              .map((i) => ManagerNotificationItem.fromJson(i as Map<String, dynamic>))
+              .map(
+                (i) =>
+                    ManagerNotificationItem.fromJson(i as Map<String, dynamic>),
+              )
               .toList();
         }
       } catch (_) {}
@@ -198,7 +193,8 @@ class FastApiManagerDashboardRemoteDataSource implements ManagerDashboardRemoteD
       );
     } on SocketException catch (_) {
       throw const AuthException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {

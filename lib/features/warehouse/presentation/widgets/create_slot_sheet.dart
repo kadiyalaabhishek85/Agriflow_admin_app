@@ -16,7 +16,8 @@ class CreateSlotSheet extends StatefulWidget {
     required String startTime,
     required String endTime,
     required double capacityKg,
-  }) onCreate;
+  })
+  onCreate;
 
   const CreateSlotSheet({
     super.key,
@@ -160,7 +161,8 @@ class _CreateSlotSheetState extends State<CreateSlotSheet> {
       setState(() {
         _isSubmitting = false;
         if (!success) {
-          _serverError = widget.errorMessage?.call() ??
+          _serverError =
+              widget.errorMessage?.call() ??
               'Failed to create booking slot. Please try again.';
         }
       });
@@ -175,7 +177,9 @@ class _CreateSlotSheetState extends State<CreateSlotSheet> {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
     return Material(
       color: AppColors.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppColors.radiusLg),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
@@ -187,264 +191,325 @@ class _CreateSlotSheetState extends State<CreateSlotSheet> {
             bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
           ),
           child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              SheetDragHandle(margin: const EdgeInsets.only(bottom: 16)),
-
-              // Title
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Open Booking Window',
-                          style: AppTypography.titleMedium(
-                            color: AppColors.text,
-                          ).copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Facility: ${widget.warehouseName}',
-                          style: AppTypography.caption(color: AppColors.textMuted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textMuted),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
+                  // Drag Handle
+                  SheetDragHandle(margin: const EdgeInsets.only(bottom: 16)),
 
-              // Date Picker Field
-              Text(
-                'Slot Date *',
-                style: AppTypography.caption(color: AppColors.text).copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              InkWell(
-                onTap: _pickDate,
-                borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: Row(
+                  // Title
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        _formatDate(_selectedDate),
-                        style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.canopy),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Time Window Pickers (Start - End)
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Start Time *',
-                          style: AppTypography.caption(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: _pickStartTime,
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceAlt,
-                              borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                              border: Border.all(color: AppColors.line),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _startTime.format(context),
-                                    style: AppTypography.bodySmall(color: AppColors.text),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(Icons.access_time, size: 16, color: AppColors.textMuted),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'End Time *',
-                          style: AppTypography.caption(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: _pickEndTime,
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceAlt,
-                              borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                              border: Border.all(color: AppColors.line),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _endTime.format(context),
-                                    style: AppTypography.bodySmall(color: AppColors.text),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(Icons.access_time, size: 16, color: AppColors.textMuted),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // Slot Intake Capacity in Quintals
-              AppTextField(
-                label: 'Slot Intake Capacity (Quintals) *',
-                hint: 'e.g. 100 (equivalent to 10,000 kg)',
-                controller: _capacityQtlController,
-                errorText: _capacityError,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                enabled: !_isSubmitting,
-              ),
-
-              if (_serverError != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.badBg,
-                    borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                    border: Border.all(color: AppColors.bad.withValues(alpha: 0.35)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline, size: 16, color: AppColors.bad),
-                      const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          _serverError!,
-                          style: AppTypography.caption(color: AppColors.bad),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Open Booking Window',
+                              style: AppTypography.titleMedium(
+                                color: AppColors.text,
+                              ).copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Facility: ${widget.warehouseName}',
+                              style: AppTypography.caption(
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppColors.textMuted,
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Date Picker Field
+                  Text(
+                    'Slot Date *',
+                    style: AppTypography.caption(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceAlt,
+                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _formatDate(_selectedDate),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 16,
+                            color: AppColors.canopy,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Time Window Pickers (Start - End)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Start Time *',
+                              style: AppTypography.caption(
+                                color: AppColors.text,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 6),
+                            InkWell(
+                              onTap: _pickStartTime,
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceAlt,
+                                  borderRadius: BorderRadius.circular(
+                                    AppColors.radiusSm,
+                                  ),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _startTime.format(context),
+                                        style: AppTypography.bodySmall(
+                                          color: AppColors.text,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.access_time,
+                                      size: 16,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'End Time *',
+                              style: AppTypography.caption(
+                                color: AppColors.text,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 6),
+                            InkWell(
+                              onTap: _pickEndTime,
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceAlt,
+                                  borderRadius: BorderRadius.circular(
+                                    AppColors.radiusSm,
+                                  ),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _endTime.format(context),
+                                        style: AppTypography.bodySmall(
+                                          color: AppColors.text,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.access_time,
+                                      size: 16,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
 
-              const SizedBox(height: 24),
-
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                        ),
-                        side: const BorderSide(color: AppColors.line),
-                      ),
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                      child: Text(
-                        'Cancel',
-                        style: AppTypography.bodySmall(color: AppColors.text),
-                      ),
+                  // Slot Intake Capacity in Quintals
+                  AppTextField(
+                    label: 'Slot Intake Capacity (Quintals) *',
+                    hint: 'e.g. 100 (equivalent to 10,000 kg)',
+                    controller: _capacityQtlController,
+                    errorText: _capacityError,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    enabled: !_isSubmitting,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.canopy,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppColors.radiusSm),
+
+                  if (_serverError != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.badBg,
+                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                        border: Border.all(
+                          color: AppColors.bad.withValues(alpha: 0.35),
                         ),
                       ),
-                      onPressed: _isSubmitting ? null : _handleSubmit,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              'Create Slot',
-                              style: AppTypography.bodySmall(color: Colors.white).copyWith(
-                                fontWeight: FontWeight.bold,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 16,
+                            color: AppColors.bad,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _serverError!,
+                              style: AppTypography.caption(
+                                color: AppColors.bad,
                               ),
                             ),
+                          ),
+                        ],
+                      ),
                     ),
+                  ],
+
+                  const SizedBox(height: 24),
+
+                  // Action Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
+                            ),
+                            side: const BorderSide(color: AppColors.line),
+                          ),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: Text(
+                            'Cancel',
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.canopy,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
+                            ),
+                          ),
+                          onPressed: _isSubmitting ? null : _handleSubmit,
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Create Slot',
+                                  style: AppTypography.bodySmall(
+                                    color: Colors.white,
+                                  ).copyWith(fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
-      ),
       ),
     );
   }

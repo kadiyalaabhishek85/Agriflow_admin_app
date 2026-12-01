@@ -39,11 +39,14 @@ class SeedInventoryCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   color: AppColors.surfaceAlt,
-                  child: (seed.imageUrl != null && seed.imageUrl!.trim().isNotEmpty)
+                  child:
+                      (seed.imageUrl != null &&
+                          seed.imageUrl!.trim().isNotEmpty)
                       ? Image.network(
                           seed.imageUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => _buildFallbackThumbnail(),
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildFallbackThumbnail(),
                         )
                       : _buildFallbackThumbnail(),
                 ),
@@ -106,25 +109,29 @@ class SeedInventoryCard extends StatelessWidget {
                 '${seed.displayStockQtl} Qtl (${seed.displayStockKg} kg)',
                 style: AppTypography.bodySmall(
                   color: seed.isLowStock ? AppColors.bad : AppColors.textMuted,
-                  fontWeight: seed.isLowStock ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: seed.isLowStock
+                      ? FontWeight.w800
+                      : FontWeight.w600,
                 ),
               ),
 
               // Low-stock alert badge (< 5 Qtl / < 500 Kg)
               if (seed.isLowStock)
-                const StatusPill(
-                  label: 'LOW STOCK',
-                  type: PillType.bad,
-                ),
+                const StatusPill(label: 'LOW STOCK', type: PillType.bad),
 
               // Max Order Quantity badge
               if (seed.maxOrderQuantityKg != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.infoBg,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.adminNavyLight.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.adminNavyLight.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     'Max: ${seed.displayMaxOrderQuantity} kg',
@@ -138,7 +145,9 @@ class SeedInventoryCard extends StatelessWidget {
           ),
 
           // Grade Pricing Breakdown if configured
-          if (seed.priceGradeA != null || seed.priceGradeB != null || seed.priceGradeC != null) ...[
+          if (seed.priceGradeA != null ||
+              seed.priceGradeB != null ||
+              seed.priceGradeC != null) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -195,47 +204,66 @@ class SeedInventoryCard extends StatelessWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2, right: 6),
-                child: Icon(Icons.warehouse_outlined, size: 14, color: AppColors.textFaint),
+                child: Icon(
+                  Icons.warehouse_outlined,
+                  size: 14,
+                  color: AppColors.textFaint,
+                ),
               ),
               Expanded(
                 child: seed.warehouses.isNotEmpty
                     ? Wrap(
                         spacing: 6,
                         runSpacing: 4,
-                        children: seed.warehouses.map((w) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.infoBg,
+                        children: [
+                          ...seed.warehouses
+                              .take(2)
+                              .map(
+                                (warehouse) => _warehouseChip(warehouse.name),
+                              ),
+                          if (seed.warehouses.length > 2)
+                            InkWell(
+                              key: const ValueKey('seed-card-more-warehouses'),
                               borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              w.name,
-                              style: AppTypography.caption(
-                                color: AppColors.adminNavyDeep,
-                                fontWeight: FontWeight.w600,
+                              onTap: () => _showAllWarehouses(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceAlt,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: Text(
+                                  '+${seed.warehouses.length - 2} more',
+                                  style: AppTypography.caption(
+                                    color: AppColors.adminNavyDeep,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
-                          );
-                        }).toList(),
+                        ],
                       )
                     : Text(
                         'Unassigned to any warehouse',
-                        style: AppTypography.caption(color: AppColors.textFaint)
-                            .copyWith(fontStyle: FontStyle.italic),
+                        style: AppTypography.caption(
+                          color: AppColors.textFaint,
+                        ).copyWith(fontStyle: FontStyle.italic),
                       ),
               ),
             ],
           ),
 
           // Description snippet if available
-          if (seed.description != null && seed.description!.trim().isNotEmpty) ...[
+          if (seed.description != null &&
+              seed.description!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               seed.description!,
-              style: AppTypography.caption(
-                color: AppColors.textFaint,
-              ),
+              style: AppTypography.caption(color: AppColors.textFaint),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -296,13 +324,75 @@ class SeedInventoryCard extends StatelessWidget {
     );
   }
 
+  Widget _warehouseChip(String name) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.infoBg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        name,
+        style: AppTypography.caption(
+          color: AppColors.adminNavyDeep,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  void _showAllWarehouses(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                child: Text(
+                  'Fulfillment warehouses',
+                  style: AppTypography.titleSmall(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: seed.warehouses.length,
+                  itemBuilder: (context, index) {
+                    final warehouse = seed.warehouses[index];
+                    return ListTile(
+                      leading: const Icon(
+                        Icons.warehouse_outlined,
+                        color: AppColors.canopy,
+                      ),
+                      title: Text(warehouse.name),
+                      subtitle: warehouse.location?.isNotEmpty == true
+                          ? Text(warehouse.location!)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFallbackThumbnail() {
     return const Center(
-      child: Icon(
-        Icons.grass,
-        color: AppColors.canopy,
-        size: 24,
-      ),
+      child: Icon(Icons.grass, color: AppColors.canopy, size: 24),
     );
   }
 

@@ -14,7 +14,7 @@ Step 9 delivered the **Market Rates / Mandi Price Board** in the Flutter Admin &
 - `GET  /api/v1/public/market-rates` — anonymous read, identical `MarketRatePublic` payload
 - `POST /api/v1/market-rates` — Set Market Rate, one grade per request (`MarketRateCreate`)
 
-Implemented per approved decision **D1**: view, client-side search, pull-to-refresh, kept dashboard mandi strip functional, Admin/Super Admin **Set Rate** creation, Manager read-only. Per **D1**, Edit is retained only as a disabled affordance showing the exact gate notice `"Backend API required — to be supplied by Syed."`, Delete is omitted entirely, and change-% arrows / variety display are not implemented. Per **D2**, backend values stay `price_per_kg`; display converts to **₹/quintal** (`price_per_kg * 100`) at presentation time only.
+Implemented per approved decision **D1**: view, client-side search, pull-to-refresh, kept dashboard mandi strip functional, Admin/Super Admin rate changes, Manager read-only. The later admin request added an Edit action that opens the saved crop and grade values and submits a new effective-dated rate through the existing `POST` contract. It preserves prior rate rows; it is not an in-place update because the backend has no update route. Delete remains omitted. Per **D2**, backend values stay `price_per_kg`; display converts to **₹/quintal** (`price_per_kg * 100`) at presentation time only.
 
 **No backend, database, migration, or Supabase changes were made. No endpoint, payload field, or business rule was invented.**
 
@@ -58,7 +58,7 @@ Implemented per approved decision **D1**: view, client-side search, pull-to-refr
 
 ### 4.2 Gated / Not Implemented (contract does not exist)
 
-- **Edit Rate** — `"Backend API required — to be supplied by Syed."` (shown by `EditRateDisabledAction`; no network call, no state mutation)
+- **Edit Rate** — the UI creates a new rate revision via `POST /api/v1/market-rates` with today's effective date; historical rows are retained. The API has no in-place update endpoint.
 - **Delete Rate** — `"Delete Rate — Backend API required — to be supplied by Syed."` (action omitted from UI; documented only)
 - Change-% arrows and variety breakdown — excluded by decision D1.
 
@@ -77,7 +77,7 @@ Implemented per approved decision **D1**: view, client-side search, pull-to-refr
 | Manager read-only | Implemented | Set Rate button not rendered (RBAC, not just disabled) |
 | Partial-failure reporting | Implemented | accurate `succeeded/failed` + first backend message + always reload |
 | Read fallback (auth → public) | Implemented | documented; mutations never fall back |
-| Edit | Gated (D1) | disabled affordance + exact backend notice |
+| Edit | Implemented as a rate revision | Admin/Super Admin can edit the prefilled crop/grade values; submission creates a new effective-dated rate using the existing POST contract. No historical row is mutated. |
 | Delete | Omitted (D1) | documented gate string |
 | Change-% arrows, variety | Not implemented (D1) | out of approved scope |
 | Dashboard mandi strip | Unchanged | `dashboard_mandi_strip.dart` untouched, remains functional |
@@ -102,8 +102,7 @@ Implemented per approved decision **D1**: view, client-side search, pull-to-refr
 **Presentation**
 - `presentation/controllers/market_rates_controller.dart` — generation-guarded loads, `SetRatesResult` record, `canSetRate` via `UserRole.canEditMarketRates`, search state, `updatedLabel`, ErrorSanitizer integration
 - `presentation/screens/market_rates_screen.dart` — header ("Live mandi prices" / "Market Rates" / "Updated HH:mm"), search field, states, SnackBar feedback, Set Rate entry point
-- `presentation/widgets/market_rate_card.dart` — crop header + disabled edit + 3-column grade grid + "Rates per quintal" footer
-- `presentation/widgets/edit_rate_disabled_action.dart` — disabled edit → dialog with exact gate message
+- `presentation/widgets/market_rate_card.dart` — crop header + 3-column grade grid + "Rates per quintal" footer
 - `presentation/widgets/set_rate_sheet.dart` — 6 React crops, 3 price inputs (₹/kg), validation, "Save Rates"
 
 ### 6.2 Modified files
@@ -155,7 +154,7 @@ Implemented per approved decision **D1**: view, client-side search, pull-to-refr
 - **Data source (12):** authenticated GET path/headers/parse; public fallback on 401 (2 requests, no auth header on second); both-fail propagation; anonymous public read; exact POST payload keys + date format + 201; 401/403/422(with `detail`)/404/500 mappings; SocketException and TimeoutException → network errors.
 - **Repository (1):** delegation of `getRates`/`setRate`.
 - **Controller (14):** load success/failure, ErrorSanitizer path, refresh flag, search filter/clear, group ordering, RBAC matrix, one POST per filled grade + reload, filled-grades-only, **partial failure accuracy**, Manager blocked with zero requests, empty-map and empty-crop validation.
-- **UI (15):** card grid + ₹/quintal + footer; Edit gate dialog with exact message; header/search/Set Rate render; Manager read-only; search filter + clear; no-match state; empty state; error state + retry; pull-to-refresh reloads; sheet structure; crop/grade/price validations; successful submit posts only filled grades; full-screen success SnackBar.
+- **UI:** card grid + ₹/quintal + footer; Admin effective-dated edit form prefilled with saved prices; Manager read-only; search filter + clear; no-match, empty, and retry states; pull-to-refresh; crop/grade/price validation; create and revision submissions; success feedback.
 - **Responsive (4):** 320×568, 360×640, 412×860, 412×960 — zero overflow exceptions.
 - **Shell (2):** AdminShell → `MarketRatesScreen` with Set Rate + data; ManagerShell → screen without Set Rate.
 
@@ -192,7 +191,7 @@ Navigation suite additions (2): drawer routing to `MarketRatesScreen` for both r
 
 ## 15. Known Gaps & Deferred Items
 
-1. **Edit Rate** — backend `PATCH/PUT /api/v1/market-rates/{id}` required → `"Backend API required — to be supplied by Syed."`
+1. **In-place Edit Rate** — backend `PATCH/PUT /api/v1/market-rates/{id}` is still required if historical rows must be mutated. The current edit sheet writes a new effective-dated rate instead.
 2. **Delete Rate** — backend `DELETE` required → documented gate string; no UI action.
 3. **Change-% arrows / variety display** — excluded by approved decision D1.
 4. **Dashboard mandi strip** — left untouched by design (D1: keep functional as-is).

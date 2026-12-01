@@ -8,7 +8,9 @@ class ManagerDashboardRepositoryImpl implements ManagerDashboardRepository {
   ManagerDashboardRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<ManagerDashboardData> getManagerDashboard({required String accessToken}) async {
+  Future<ManagerDashboardData> getManagerDashboard({
+    required String accessToken,
+  }) async {
     return await remoteDataSource.fetchDashboardData(accessToken: accessToken);
   }
 }

@@ -69,23 +69,24 @@ class _ManagerScreenState extends State<ManagerScreen> {
   Future<void> _openCreateSheet() async {
     final created = await CreateManagerSheet.show(
       context: context,
-      onSubmit: ({
-        required String name,
-        required String phone,
-        required String password,
-        String? email,
-        String? assignedRegion,
-        String? department,
-      }) {
-        return widget.controller.createManager(
-          name: name,
-          phone: phone,
-          password: password,
-          email: email,
-          assignedRegion: assignedRegion,
-          department: department,
-        );
-      },
+      onSubmit:
+          ({
+            required String name,
+            required String phone,
+            required String password,
+            String? email,
+            String? assignedRegion,
+            String? department,
+          }) {
+            return widget.controller.createManager(
+              name: name,
+              phone: phone,
+              password: password,
+              email: email,
+              assignedRegion: assignedRegion,
+              department: department,
+            );
+          },
       errorMessage: () => widget.controller.errorMessage,
     );
 
@@ -143,8 +144,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 ? '${manager.name} activated successfully.'
                 : '${manager.name} suspended.',
           ),
-          backgroundColor:
-              activating ? AppColors.good : AppColors.warn,
+          backgroundColor: activating ? AppColors.good : AppColors.warn,
         ),
       );
     } else if (widget.controller.errorMessage != null) {
@@ -203,9 +203,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 if (ctrl.errorMessage != null && ctrl.managers.isNotEmpty) ...[
                   _buildErrorBanner(ctrl.errorMessage!),
                 ],
-                Expanded(
-                  child: _buildManagerList(ctrl),
-                ),
+                Expanded(child: _buildManagerList(ctrl)),
               ],
             ),
           ),
@@ -219,9 +217,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          SquircleIconButton.back(
-            onTap: widget.onBack,
-          ),
+          SquircleIconButton.back(onTap: widget.onBack),
           const SizedBox(width: 12),
           const Expanded(
             child: Column(
@@ -337,10 +333,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
           ),
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: bgColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
             child: Icon(icon, size: 16, color: color),
           ),
         ],
@@ -373,13 +366,19 @@ class _ManagerScreenState extends State<ManagerScreen> {
               fontSize: 13,
               color: AppColors.textFaint,
             ),
-            prefixIcon: const Icon(Icons.search_rounded,
-                size: 20, color: AppColors.textFaint),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: AppColors.textFaint,
+            ),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
                     key: const Key('manager_search_clear_btn'),
-                    icon: const Icon(Icons.clear_rounded,
-                        size: 18, color: AppColors.textFaint),
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                     onPressed: () {
                       _searchDebounce?.cancel();
                       _searchController.clear();
@@ -410,8 +409,9 @@ class _ManagerScreenState extends State<ManagerScreen> {
         itemBuilder: (context, index) {
           final filter = filters[index];
           final isSelected = ctrl.statusFilter == filter;
-          final title =
-              filter == 'all' ? 'All' : filter[0].toUpperCase() + filter.substring(1);
+          final title = filter == 'all'
+              ? 'All'
+              : filter[0].toUpperCase() + filter.substring(1);
 
           return ChoiceChip(
             key: Key('manager_chip_$filter'),
@@ -452,16 +452,20 @@ class _ManagerScreenState extends State<ManagerScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded,
-              size: 16, color: AppColors.bad),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: AppColors.bad,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.bad,
-                  fontWeight: FontWeight.w600),
+                fontSize: 11.5,
+                color: AppColors.bad,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -483,8 +487,11 @@ class _ManagerScreenState extends State<ManagerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 48, color: AppColors.bad),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: AppColors.bad,
+              ),
               const SizedBox(height: 12),
               Text(
                 ctrl.errorMessage!,
@@ -519,8 +526,11 @@ class _ManagerScreenState extends State<ManagerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: const [
-              Icon(Icons.manage_accounts_outlined,
-                  size: 48, color: AppColors.textFaint),
+              Icon(
+                Icons.manage_accounts_outlined,
+                size: 48,
+                color: AppColors.textFaint,
+              ),
               SizedBox(height: 12),
               Text(
                 'No managers found',
@@ -533,10 +543,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
               SizedBox(height: 4),
               Text(
                 'Try a different name or phone number.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -560,7 +567,9 @@ class _ManagerScreenState extends State<ManagerScreen> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: AppColors.canopy),
+                    strokeWidth: 2,
+                    color: AppColors.canopy,
+                  ),
                 ),
               ),
             );

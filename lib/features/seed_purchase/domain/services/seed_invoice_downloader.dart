@@ -6,11 +6,10 @@ import 'seed_invoice_data.dart';
 import 'seed_invoice_pdf_builder.dart';
 import 'seed_invoice_web_saver.dart';
 
-typedef SeedInvoicePdfBuilderFn = Future<Uint8List> Function(
-  SeedInvoiceData data,
-  Uint8List fontBytes,
-);
-typedef SeedInvoiceFileSaverFn = Future<String?> Function(Uint8List bytes, String fileName);
+typedef SeedInvoicePdfBuilderFn =
+    Future<Uint8List> Function(SeedInvoiceData data, Uint8List fontBytes);
+typedef SeedInvoiceFileSaverFn =
+    Future<String?> Function(Uint8List bytes, String fileName);
 typedef SeedInvoiceFontLoaderFn = Future<Uint8List> Function();
 
 /// Outcome of an invoice download attempt. [message] is always a fixed,
@@ -63,12 +62,14 @@ class AndroidInvoiceDownloader implements InvoiceDownloader {
     SeedInvoicePdfBuilderFn? buildPdf,
     SeedInvoiceFileSaverFn? saveFile,
     SeedInvoiceFontLoaderFn? loadFont,
-  })  : buildPdf = buildPdf ?? _defaultBuildPdf,
-        saveFile = saveFile ?? _defaultSaveFile,
-        loadFont = loadFont ?? _loadFontFromBundle;
+  }) : buildPdf = buildPdf ?? _defaultBuildPdf,
+       saveFile = saveFile ?? _defaultSaveFile,
+       loadFont = loadFont ?? _loadFontFromBundle;
 
   @override
-  Future<InvoiceDownloadResult> download({required SeedInvoiceData data}) async {
+  Future<InvoiceDownloadResult> download({
+    required SeedInvoiceData data,
+  }) async {
     final Uint8List pdfBytes;
     try {
       final fontBytes = await loadFont();

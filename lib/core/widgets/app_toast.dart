@@ -66,10 +66,7 @@ class _ToastWidgetState extends State<_ToastWidget>
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.4),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
     _controller.forward();
 
@@ -102,7 +99,10 @@ class _ToastWidgetState extends State<_ToastWidget>
             child: Material(
               color: Colors.transparent,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: widget.isError ? AppColors.alert : AppColors.forest,
                   borderRadius: BorderRadius.circular(100),
@@ -116,7 +116,9 @@ class _ToastWidgetState extends State<_ToastWidget>
                           ? Icons.error_outline_rounded
                           : Icons.check_circle_rounded,
                       size: 16,
-                      color: widget.isError ? Colors.white : AppColors.canopyLight,
+                      color: widget.isError
+                          ? Colors.white
+                          : AppColors.canopyLight,
                     ),
                     const SizedBox(width: 8),
                     Flexible(

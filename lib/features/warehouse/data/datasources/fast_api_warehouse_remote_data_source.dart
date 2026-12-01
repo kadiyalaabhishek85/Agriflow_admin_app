@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:agriflow_admin/core/network/api_client.dart';
+import 'package:agriflow_admin/core/network/fastapi_error_formatter.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import '../../domain/entities/warehouse_inventory_item.dart';
 import '../../domain/entities/warehouse_item.dart';
@@ -103,8 +104,8 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -168,7 +169,9 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
   }
 
   Uri _uri(String path, [Map<String, dynamic>? queryParams]) {
-    final cleanedBase = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    final cleanedBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
     final urlString = '$cleanedBase$apiPrefix$path';
     final baseUri = Uri.parse(urlString);
     if (queryParams != null && queryParams.isNotEmpty) {
@@ -192,7 +195,9 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
   }
 
   @override
-  Future<List<WarehouseItem>> getWarehouses({required String accessToken}) async {
+  Future<List<WarehouseItem>> getWarehouses({
+    required String accessToken,
+  }) async {
     final response = await _send(
       'GET',
       '/warehouses',
@@ -232,12 +237,16 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
     } else {
-      throw const WarehouseException(message: 'Invalid warehouse response structure.');
+      throw const WarehouseException(
+        message: 'Invalid warehouse response structure.',
+      );
     }
 
     return WarehouseItem.fromJson(dataMap);
@@ -258,7 +267,8 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
       'address': address,
       'total_capacity_kg': totalCapacityKg,
       if (location != null && location.isNotEmpty) 'location': location,
-      if (contactNumber != null && contactNumber.isNotEmpty) 'contact_number': contactNumber,
+      if (contactNumber != null && contactNumber.isNotEmpty)
+        'contact_number': contactNumber,
       if (managerId != null && managerId.isNotEmpty) 'manager_id': managerId,
     };
 
@@ -272,12 +282,16 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
     } else {
-      throw const WarehouseException(message: 'Invalid create warehouse response.');
+      throw const WarehouseException(
+        message: 'Invalid create warehouse response.',
+      );
     }
 
     return WarehouseItem.fromJson(dataMap);
@@ -314,12 +328,16 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
     } else {
-      throw const WarehouseException(message: 'Invalid update warehouse response.');
+      throw const WarehouseException(
+        message: 'Invalid update warehouse response.',
+      );
     }
 
     return WarehouseItem.fromJson(dataMap);
@@ -385,7 +403,8 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
           '/bookings',
           accessToken: accessToken,
           queryParams: {'page': page.toString(), 'page_size': '100'},
-          timeoutMessage: 'Request timed out while loading booked warehouse grain.',
+          timeoutMessage:
+              'Request timed out while loading booked warehouse grain.',
         );
         final json = _parseResponse(response);
         if (json is! Map<String, dynamic>) break;
@@ -396,14 +415,16 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
           final status = (raw['status'] ?? '').toString().toLowerCase();
           if (status == 'cancelled') continue;
           final grain = (raw['grain_type'] ?? 'Grain').toString().trim();
-          final qty = double.tryParse((raw['quantity_kg'] ?? '0').toString()) ?? 0.0;
+          final qty =
+              double.tryParse((raw['quantity_kg'] ?? '0').toString()) ?? 0.0;
           if (qty <= 0) continue;
           final key = grain.isEmpty ? 'Grain' : grain;
           totalsByGrain[key] = (totalsByGrain[key] ?? 0.0) + qty;
         }
         final pagination = json['pagination'];
         if (pagination is Map<String, dynamic>) {
-          totalPages = int.tryParse((pagination['total_pages'] ?? 1).toString()) ?? 1;
+          totalPages =
+              int.tryParse((pagination['total_pages'] ?? 1).toString()) ?? 1;
         } else {
           break;
         }
@@ -447,12 +468,16 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
     } else {
-      throw const WarehouseException(message: 'Invalid add inventory response.');
+      throw const WarehouseException(
+        message: 'Invalid add inventory response.',
+      );
     }
 
     return WarehouseInventoryItem.fromJson(dataMap);
@@ -547,7 +572,9 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
@@ -579,7 +606,9 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
 
     final json = _parseResponse(response);
     Map<String, dynamic> dataMap;
-    if (json is Map<String, dynamic> && json.containsKey('data') && json['data'] is Map<String, dynamic>) {
+    if (json is Map<String, dynamic> &&
+        json.containsKey('data') &&
+        json['data'] is Map<String, dynamic>) {
       dataMap = json['data'] as Map<String, dynamic>;
     } else if (json is Map<String, dynamic>) {
       dataMap = json;
@@ -617,7 +646,10 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return {'success': true};
       }
-      _handleHttpError(response.statusCode, 'Malformed or unexpected response from server');
+      _handleHttpError(
+        response.statusCode,
+        'Malformed or unexpected response from server',
+      );
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -628,18 +660,11 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
     if (json is Map<String, dynamic>) {
       if (json.containsKey('detail')) {
         final detail = json['detail'];
-        if (detail is String) {
-          message = detail;
-        } else if (detail is List && detail.isNotEmpty) {
-          final first = detail.first;
-          if (first is Map && first.containsKey('msg')) {
-            message = first['msg'].toString().replaceFirst('Value error, ', '');
-          }
-        }
+        message = FastApiErrorFormatter.format(detail);
       } else if (json.containsKey('error') && json['error'] is Map) {
-        message = json['error']['message'] as String? ?? message;
+        message = FastApiErrorFormatter.format(json['error']);
       } else if (json.containsKey('message')) {
-        message = json['message'] as String? ?? message;
+        message = FastApiErrorFormatter.format(json['message']);
       }
     }
 
@@ -662,10 +687,7 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
         if (statusCode >= 500) {
           throw WarehouseServerException(message: message);
         }
-        throw WarehouseException(
-          message: message,
-          statusCode: statusCode,
-        );
+        throw WarehouseException(message: message, statusCode: statusCode);
     }
   }
 }

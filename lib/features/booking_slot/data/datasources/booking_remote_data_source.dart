@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:agriflow_admin/core/network/api_client.dart';
+import 'package:agriflow_admin/core/network/fastapi_error_formatter.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import 'package:agriflow_admin/features/farmers/data/farmer_lookup_service.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_exception.dart';
@@ -11,7 +12,8 @@ import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_pag
 import 'package:agriflow_admin/features/booking_slot/domain/entities/warehouse_item.dart';
 
 abstract class BookingRemoteDataSource {
-  Future<({List<BookingItem> items, BookingPagination pagination})> getBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  getBookings({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -38,7 +40,9 @@ abstract class BookingRemoteDataSource {
 
   Future<List<WarehouseItem>> getWarehouses({required String accessToken});
 
-  Future<Map<String, ({String name, String phone})>> getFarmerLookup({required String accessToken});
+  Future<Map<String, ({String name, String phone})>> getFarmerLookup({
+    required String accessToken,
+  });
 }
 
 class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
@@ -53,8 +57,8 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -82,16 +86,21 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         case 'GET':
           return await client.get(uri, headers: headers).timeout(timeout);
         case 'POST':
-          return await client.post(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .post(uri, headers: headers, body: body)
+              .timeout(timeout);
         case 'PATCH':
-          return await client.patch(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .patch(uri, headers: headers, body: body)
+              .timeout(timeout);
         default:
           throw ArgumentError('Unsupported HTTP method: $method');
       }
     } on AuthException catch (e) {
       throw BookingException(
         e.message,
-        statusCode: e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : 0),
+        statusCode:
+            e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : 0),
         isNetworkError: e.isNetworkError,
       );
     } on SocketException {
@@ -124,10 +133,10 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   }
 
   Map<String, String> _buildHeaders(String token) => {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+  };
 
   Never _handleErrorResponse(http.Response response) {
     String message = 'Request failed with status ${response.statusCode}';
@@ -135,20 +144,27 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
         if (decoded['detail'] != null) {
-          message = decoded['detail'].toString();
-        } else if (decoded['error'] is Map && decoded['error']['message'] != null) {
-          message = decoded['error']['message'].toString();
+          message = FastApiErrorFormatter.format(decoded['detail']);
+        } else if (decoded['error'] is Map &&
+            decoded['error']['message'] != null) {
+          message = FastApiErrorFormatter.format(decoded['error']);
         } else if (decoded['message'] != null) {
-          message = decoded['message'].toString();
+          message = FastApiErrorFormatter.format(decoded['message']);
         }
       }
     } catch (_) {}
 
     switch (response.statusCode) {
       case 401:
-        throw BookingException('Session expired. Please log in again.', statusCode: 401);
+        throw BookingException(
+          'Session expired. Please log in again.',
+          statusCode: 401,
+        );
       case 403:
-        throw BookingException('Access denied. You do not have permission for this action.', statusCode: 403);
+        throw BookingException(
+          'Access denied. You do not have permission for this action.',
+          statusCode: 403,
+        );
       case 404:
         throw BookingException('Booking record not found.', statusCode: 404);
       case 409:
@@ -157,14 +173,18 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         throw BookingException('Validation error: $message', statusCode: 422);
       default:
         if (response.statusCode >= 500) {
-          throw BookingException('Server error (${response.statusCode}). Please try again shortly.', statusCode: response.statusCode);
+          throw BookingException(
+            'Server error (${response.statusCode}). Please try again shortly.',
+            statusCode: response.statusCode,
+          );
         }
         throw BookingException(message, statusCode: response.statusCode);
     }
   }
 
   @override
-  Future<({List<BookingItem> items, BookingPagination pagination})> getBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  getBookings({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -183,7 +203,9 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       queryParams['search'] = search.trim();
     }
 
-    if (status != null && status.trim().isNotEmpty && status.toLowerCase() != 'all') {
+    if (status != null &&
+        status.trim().isNotEmpty &&
+        status.toLowerCase() != 'all') {
       queryParams['status'] = status.trim().toLowerCase();
     }
 
@@ -213,7 +235,9 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         }
 
         final pagination = decoded['pagination'] is Map<String, dynamic>
-            ? BookingPagination.fromJson(decoded['pagination'] as Map<String, dynamic>)
+            ? BookingPagination.fromJson(
+                decoded['pagination'] as Map<String, dynamic>,
+              )
             : BookingPagination(
                 page: page,
                 pageSize: pageSize,
@@ -235,9 +259,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     required String newStatus,
     String? notes,
   }) async {
-    final body = <String, dynamic>{
-      'status': newStatus.toLowerCase(),
-    };
+    final body = <String, dynamic>{'status': newStatus.toLowerCase()};
     if (notes != null && notes.isNotEmpty) {
       body['notes'] = notes;
     }
@@ -294,7 +316,9 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
   }
 
   @override
-  Future<List<WarehouseItem>> getWarehouses({required String accessToken}) async {
+  Future<List<WarehouseItem>> getWarehouses({
+    required String accessToken,
+  }) async {
     try {
       final response = await _send(
         'GET',
@@ -305,7 +329,9 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         final list = <WarehouseItem>[];
-        final data = decoded is Map<String, dynamic> ? decoded['data'] : decoded;
+        final data = decoded is Map<String, dynamic>
+            ? decoded['data']
+            : decoded;
 
         if (data is List) {
           for (final raw in data) {
@@ -335,7 +361,9 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         apiPrefix: apiPrefix,
         client: client,
       );
-      return full.map((id, entry) => MapEntry(id, (name: entry.name, phone: entry.phone)));
+      return full.map(
+        (id, entry) => MapEntry(id, (name: entry.name, phone: entry.phone)),
+      );
     } catch (_) {
       return {};
     }

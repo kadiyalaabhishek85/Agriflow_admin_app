@@ -8,7 +8,9 @@ class AdminDashboardRepositoryImpl implements AdminDashboardRepository {
   AdminDashboardRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<AdminDashboardData> getAdminDashboard({required String accessToken}) async {
+  Future<AdminDashboardData> getAdminDashboard({
+    required String accessToken,
+  }) async {
     return await remoteDataSource.fetchDashboardData(accessToken: accessToken);
   }
 }

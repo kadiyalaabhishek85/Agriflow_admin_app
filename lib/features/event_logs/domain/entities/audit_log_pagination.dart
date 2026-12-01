@@ -25,12 +25,8 @@ class AuditLogPagination {
     );
   }
 
-  factory AuditLogPagination.empty() => const AuditLogPagination(
-        page: 1,
-        pageSize: 20,
-        total: 0,
-        totalPages: 1,
-      );
+  factory AuditLogPagination.empty() =>
+      const AuditLogPagination(page: 1, pageSize: 20, total: 0, totalPages: 1);
 
   int get totalRecords => total;
   bool get hasNext => page < totalPages;

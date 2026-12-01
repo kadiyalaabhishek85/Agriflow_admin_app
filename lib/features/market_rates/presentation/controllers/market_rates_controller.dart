@@ -11,11 +11,7 @@ import '../../domain/repositories/market_rates_repository.dart';
 /// Outcome of a Set Rate submission.
 /// `failed > 0` means the operation did NOT fully succeed — the caller must
 /// never present a full-success message when `failed > 0`.
-typedef SetRatesResult = ({
-  int succeeded,
-  int failed,
-  String? errorMessage,
-});
+typedef SetRatesResult = ({int succeeded, int failed, String? errorMessage});
 
 /// State management controller for the Market Rates / Mandi Price Board.
 class MarketRatesController extends ChangeNotifier {
@@ -89,7 +85,10 @@ class MarketRatesController extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (e) {
       if (generation != _requestGeneration) return;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading market rates');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading market rates',
+      );
     } finally {
       if (generation == _requestGeneration) {
         _isLoading = false;
@@ -169,7 +168,10 @@ class MarketRatesController extends ChangeNotifier {
         firstError ??= e.message;
       } catch (e) {
         failed++;
-        firstError ??= ErrorSanitizer.sanitize(e, defaultAction: 'Setting rate');
+        firstError ??= ErrorSanitizer.sanitize(
+          e,
+          defaultAction: 'Setting rate',
+        );
       }
     }
 

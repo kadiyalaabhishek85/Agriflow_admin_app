@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -113,7 +114,15 @@ void main() {
       expect(MonthlyReport.formatAmount('1234.56'), '₹1,234.56');
       expect(MonthlyReport.formatAmount('-2500'), '₹-2,500');
       expect(MonthlyReport.formatAmount('12345678'), '₹1,23,45,678');
+      expect(MonthlyReport.formatAmount('1.999'), '₹2.00');
       expect(MonthlyReport.formatAmount('not-a-number'), 'not-a-number');
+      expect(MonthlyReport.formatAmount('NaN'), 'NaN');
+    });
+
+    test('formatCount uses Indian grouping without a currency symbol', () {
+      expect(MonthlyReport.formatCount(12345678), '1,23,45,678');
+      expect(MonthlyReport.formatCount(0), '0');
+      expect(MonthlyReport.formatCount(-1234), '-1,234');
     });
   });
 
@@ -154,29 +163,33 @@ void main() {
       expect(report.newFarmers, 5);
     });
 
-    test('HTTP error statuses throw typed ReportsException subclasses',
-        () async {
-      for (final code in [401, 403, 422, 500]) {
-        final mockClient = MockClient((request) async {
-          return http.Response(jsonEncode({'detail': 'Error $code'}), code);
-        });
+    test(
+      'HTTP error statuses throw typed ReportsException subclasses',
+      () async {
+        for (final code in [401, 403, 422, 500]) {
+          final mockClient = MockClient((request) async {
+            return http.Response(jsonEncode({'detail': 'Error $code'}), code);
+          });
 
-        final ds = FastApiReportRemoteDataSource(
-          baseUrl: 'https://test-api.agriflow.com',
-          client: mockClient,
-        );
+          final ds = FastApiReportRemoteDataSource(
+            baseUrl: 'https://test-api.agriflow.com',
+            client: mockClient,
+          );
 
-        expect(
-          () => ds.getMonthlyReport(accessToken: 'token', month: '2026-08'),
-          throwsA(predicate((e) {
-            if (code == 401) return e is ReportsUnauthorizedException;
-            if (code == 403) return e is ReportsForbiddenException;
-            if (code == 422) return e is ReportsValidationException;
-            return e is ReportsServerException;
-          })),
-        );
-      }
-    });
+          expect(
+            () => ds.getMonthlyReport(accessToken: 'token', month: '2026-08'),
+            throwsA(
+              predicate((e) {
+                if (code == 401) return e is ReportsUnauthorizedException;
+                if (code == 403) return e is ReportsForbiddenException;
+                if (code == 422) return e is ReportsValidationException;
+                return e is ReportsServerException;
+              }),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('ReportController State Tests', () {
@@ -238,8 +251,9 @@ void main() {
     });
 
     test('loadReport handles error correctly', () async {
-      mockDs.errorToThrow =
-          const ReportsServerException(message: 'Report unavailable');
+      mockDs.errorToThrow = const ReportsServerException(
+        message: 'Report unavailable',
+      );
 
       await controller.loadReport();
 
@@ -261,16 +275,15 @@ void main() {
       );
     });
 
-    testWidgets('ReportScreen shows stat cards with formatted values',
-        (tester) async {
+    testWidgets('ReportScreen shows stat cards with formatted values', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ReportScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
@@ -285,54 +298,75 @@ void main() {
       expect(find.text('5'), findsOneWidget);
       expect(find.text('SEED PURCHASES'), findsOneWidget);
       expect(find.text('GRAIN SALES'), findsOneWidget);
+      expect(find.byKey(const Key('report_preview_header')), findsOneWidget);
+      expect(find.text('Monthly Operations Report'), findsOneWidget);
     });
 
-    testWidgets('Export controls download PDF and CSV and surface inline status',
-        (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
+    testWidgets('Report preview fits a narrow phone viewport', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final fakeExporter = _FakeReportExporter();
-
       await tester.pumpWidget(
-        _buildTestApp(
-          ReportScreen(
-            controller: controller,
-            onBack: () {},
-            exporter: fakeExporter,
-          ),
-        ),
+        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('report_export_btn')), findsOneWidget);
-      expect(find.byKey(const Key('report_export_pdf_btn')), findsOneWidget);
-      expect(find.byKey(const Key('report_export_csv_btn')), findsOneWidget);
-      expect(find.textContaining('to be supplied by Syed'), findsNothing);
-
-      // Tap PDF export button
-      await tester.tap(find.byKey(const Key('report_export_pdf_btn')));
-      await tester.pumpAndSettle();
-      expect(fakeExporter.requestedFormats, [ReportExportFormat.pdf]);
-      expect(find.byKey(const Key('report_export_status')), findsOneWidget);
-
-      // Tap top-right download button -> opens bottom sheet -> choose CSV
-      fakeExporter.resultToReturn = const ReportExportResult(
-        success: true,
-        message: ReportMessages.csvExportSuccess,
-        location: 'AgriFlow_Report_2026-10.csv',
-      );
-      await tester.tap(find.byKey(const Key('report_export_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('report_sheet_csv_btn')));
-      await tester.pumpAndSettle();
-      expect(
-        fakeExporter.requestedFormats,
-        [ReportExportFormat.pdf, ReportExportFormat.csv],
-      );
-      expect(find.textContaining(ReportMessages.csvExportSuccess), findsOneWidget);
+      expect(find.byKey(const Key('report_preview_header')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'Export controls download PDF and CSV and surface inline status',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final fakeExporter = _FakeReportExporter();
+
+        await tester.pumpWidget(
+          _buildTestApp(
+            ReportScreen(
+              controller: controller,
+              onBack: () {},
+              exporter: fakeExporter,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('report_export_btn')), findsOneWidget);
+        expect(find.byKey(const Key('report_export_pdf_btn')), findsOneWidget);
+        expect(find.byKey(const Key('report_export_csv_btn')), findsOneWidget);
+        expect(find.textContaining('to be supplied by Syed'), findsNothing);
+
+        // Tap PDF export button
+        await tester.tap(find.byKey(const Key('report_export_pdf_btn')));
+        await tester.pumpAndSettle();
+        expect(fakeExporter.requestedFormats, [ReportExportFormat.pdf]);
+        expect(find.byKey(const Key('report_export_status')), findsOneWidget);
+
+        // Tap top-right download button -> opens bottom sheet -> choose CSV
+        fakeExporter.resultToReturn = const ReportExportResult(
+          success: true,
+          message: ReportMessages.csvExportSuccess,
+          location: 'AgriFlow_Report_2026-10.csv',
+        );
+        await tester.tap(find.byKey(const Key('report_export_btn')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('report_sheet_csv_btn')));
+        await tester.pumpAndSettle();
+        expect(fakeExporter.requestedFormats, [
+          ReportExportFormat.pdf,
+          ReportExportFormat.csv,
+        ]);
+        expect(
+          find.textContaining(ReportMessages.csvExportSuccess),
+          findsOneWidget,
+        );
+      },
+    );
 
     test('CSV builder formats verified report metrics cleanly', () {
       const report = MonthlyReport(
@@ -346,6 +380,38 @@ void main() {
       final text = utf8.decode(bytes);
       expect(text, contains('2026-10,Oct 2026,120,5000,4,2'));
     });
+
+    test(
+      'PDF builder includes the bundled Noto Sans font and brand logo',
+      () async {
+        final fontData = await rootBundle.load(
+          'assets/fonts/NotoSans-Regular.ttf',
+        );
+        final logoData = await rootBundle.load(
+          'assets/images/sri_siva_sai_seeds_logo.png',
+        );
+        final bytes = await buildMonthlyReportPdf(
+          const MonthlyReport(
+            month: '2026-10',
+            totalSeedPurchasesAmount: '125000',
+            totalGrainSalesAmount: '80000',
+            totalBookings: 12,
+            newFarmers: 5,
+          ),
+          'Oct 2026',
+          fontBytes: fontData.buffer.asUint8List(
+            fontData.offsetInBytes,
+            fontData.lengthInBytes,
+          ),
+          logoBytes: logoData.buffer.asUint8List(
+            logoData.offsetInBytes,
+            logoData.lengthInBytes,
+          ),
+        );
+
+        expect(utf8.decode(bytes.take(5).toList()), '%PDF-');
+      },
+    );
 
     test('PlatformReportExporter saves CSV via injected saver', () async {
       String? savedName;
@@ -375,16 +441,15 @@ void main() {
       expect(savedMime, 'text/csv');
     });
 
-    testWidgets('Prev/next month buttons reload for adjacent months',
-        (tester) async {
+    testWidgets('Prev/next month buttons reload for adjacent months', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ReportScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
       expect(mockDs.callCount, 1);
@@ -411,13 +476,12 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      mockDs.errorToThrow =
-          const ReportsServerException(message: 'Report unavailable');
+      mockDs.errorToThrow = const ReportsServerException(
+        message: 'Report unavailable',
+      );
 
       await tester.pumpWidget(
-        _buildTestApp(
-          ReportScreen(controller: controller, onBack: () {}),
-        ),
+        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
       );
       await tester.pumpAndSettle();
 

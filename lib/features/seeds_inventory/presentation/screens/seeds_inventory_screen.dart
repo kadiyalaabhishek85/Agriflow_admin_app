@@ -55,72 +55,75 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => AddEditSeedSheet(
         availableWarehouses: widget.controller.warehouses,
+        inventorySeeds: widget.controller.allSeeds,
         errorProvider: () => widget.controller.errorMessage,
-        onAdd: ({
-          required name,
-          required pricePerKg,
-          required stockKg,
-          cropType,
-          variety,
-          priceGradeA,
-          priceGradeB,
-          priceGradeC,
-          maxOrderQuantityKg,
-          warehouseIds,
-          description,
-          imageUrl,
-        }) async {
-          final ok = await widget.controller.addSeed(
-            name: name,
-            pricePerKg: pricePerKg,
-            stockKg: stockKg,
-            cropType: cropType,
-            variety: variety,
-            priceGradeA: priceGradeA,
-            priceGradeB: priceGradeB,
-            priceGradeC: priceGradeC,
-            maxOrderQuantityKg: maxOrderQuantityKg,
-            warehouseIds: warehouseIds,
-            description: description,
-            imageUrl: imageUrl,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Seed added successfully',
-            );
-          } else if (mounted && widget.controller.errorMessage != null) {
-            AppToast.show(
-              context,
-              widget.controller.errorMessage!,
-              isError: true,
-            );
-          }
-          return ok;
-        },
-        onEdit: ({
-          required seedId,
-          name,
-          cropType,
-          variety,
-          pricePerKg,
-          priceGradeA,
-          priceGradeB,
-          priceGradeC,
-          maxOrderQuantityKg,
-          stockKg,
-          warehouseIds,
-          description,
-          imageUrl,
-          isActive,
-        }) async =>
-            false,
-        onUploadImage: ({required fileBytes, required fileName, required contentType}) =>
-            widget.controller.uploadImage(
-          fileBytes: fileBytes,
-          fileName: fileName,
-          contentType: contentType,
-        ),
+        onAdd:
+            ({
+              required name,
+              required pricePerKg,
+              required stockKg,
+              cropType,
+              variety,
+              priceGradeA,
+              priceGradeB,
+              priceGradeC,
+              maxOrderQuantityKg,
+              warehouseIds,
+              description,
+              imageUrl,
+            }) async {
+              final ok = await widget.controller.addSeed(
+                name: name,
+                pricePerKg: pricePerKg,
+                stockKg: stockKg,
+                cropType: cropType,
+                variety: variety,
+                priceGradeA: priceGradeA,
+                priceGradeB: priceGradeB,
+                priceGradeC: priceGradeC,
+                maxOrderQuantityKg: maxOrderQuantityKg,
+                warehouseIds: warehouseIds,
+                description: description,
+                imageUrl: imageUrl,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ?? 'Seed added successfully',
+                );
+              } else if (mounted && widget.controller.errorMessage != null) {
+                AppToast.show(
+                  context,
+                  widget.controller.errorMessage!,
+                  isError: true,
+                );
+              }
+              return ok;
+            },
+        onEdit:
+            ({
+              required seedId,
+              name,
+              cropType,
+              variety,
+              pricePerKg,
+              priceGradeA,
+              priceGradeB,
+              priceGradeC,
+              maxOrderQuantityKg,
+              stockKg,
+              warehouseIds,
+              description,
+              imageUrl,
+              isActive,
+            }) async => false,
+        onUploadImage:
+            ({required fileBytes, required fileName, required contentType}) =>
+                widget.controller.uploadImage(
+                  fileBytes: fileBytes,
+                  fileName: fileName,
+                  contentType: contentType,
+                ),
       ),
     );
   }
@@ -133,74 +136,78 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
       builder: (ctx) => AddEditSeedSheet(
         seed: seed,
         availableWarehouses: widget.controller.warehouses,
+        inventorySeeds: widget.controller.allSeeds,
         errorProvider: () => widget.controller.errorMessage,
-        onAdd: ({
-          required name,
-          required pricePerKg,
-          required stockKg,
-          cropType,
-          variety,
-          priceGradeA,
-          priceGradeB,
-          priceGradeC,
-          maxOrderQuantityKg,
-          warehouseIds,
-          description,
-          imageUrl,
-        }) async =>
-            false,
-        onEdit: ({
-          required seedId,
-          name,
-          cropType,
-          variety,
-          pricePerKg,
-          priceGradeA,
-          priceGradeB,
-          priceGradeC,
-          maxOrderQuantityKg,
-          stockKg,
-          warehouseIds,
-          description,
-          imageUrl,
-          isActive,
-        }) async {
-          final ok = await widget.controller.updateSeed(
-            seedId: seedId,
-            name: name,
-            cropType: cropType,
-            variety: variety,
-            pricePerKg: pricePerKg,
-            priceGradeA: priceGradeA,
-            priceGradeB: priceGradeB,
-            priceGradeC: priceGradeC,
-            maxOrderQuantityKg: maxOrderQuantityKg,
-            stockKg: stockKg,
-            warehouseIds: warehouseIds,
-            description: description,
-            imageUrl: imageUrl,
-            isActive: isActive,
-          );
-          if (ok && mounted) {
-            AppToast.show(
-              context,
-              widget.controller.successMessage ?? 'Seed updated successfully',
-            );
-          } else if (mounted && widget.controller.errorMessage != null) {
-            AppToast.show(
-              context,
-              widget.controller.errorMessage!,
-              isError: true,
-            );
-          }
-          return ok;
-        },
-        onUploadImage: ({required fileBytes, required fileName, required contentType}) =>
-            widget.controller.uploadImage(
-          fileBytes: fileBytes,
-          fileName: fileName,
-          contentType: contentType,
-        ),
+        onAdd:
+            ({
+              required name,
+              required pricePerKg,
+              required stockKg,
+              cropType,
+              variety,
+              priceGradeA,
+              priceGradeB,
+              priceGradeC,
+              maxOrderQuantityKg,
+              warehouseIds,
+              description,
+              imageUrl,
+            }) async => false,
+        onEdit:
+            ({
+              required seedId,
+              name,
+              cropType,
+              variety,
+              pricePerKg,
+              priceGradeA,
+              priceGradeB,
+              priceGradeC,
+              maxOrderQuantityKg,
+              stockKg,
+              warehouseIds,
+              description,
+              imageUrl,
+              isActive,
+            }) async {
+              final ok = await widget.controller.updateSeed(
+                seedId: seedId,
+                name: name,
+                cropType: cropType,
+                variety: variety,
+                pricePerKg: pricePerKg,
+                priceGradeA: priceGradeA,
+                priceGradeB: priceGradeB,
+                priceGradeC: priceGradeC,
+                maxOrderQuantityKg: maxOrderQuantityKg,
+                stockKg: stockKg,
+                warehouseIds: warehouseIds,
+                description: description,
+                imageUrl: imageUrl,
+                isActive: isActive,
+              );
+              if (ok && mounted) {
+                AppToast.show(
+                  context,
+                  widget.controller.successMessage ??
+                      'Seed updated successfully',
+                );
+              } else if (mounted && widget.controller.errorMessage != null) {
+                AppToast.show(
+                  context,
+                  widget.controller.errorMessage!,
+                  isError: true,
+                );
+              }
+              return ok;
+            },
+        onUploadImage:
+            ({required fileBytes, required fileName, required contentType}) =>
+                widget.controller.uploadImage(
+                  fileBytes: fileBytes,
+                  fileName: fileName,
+                  contentType: contentType,
+                ),
       ),
     );
   }
@@ -233,7 +240,8 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
               if (ok && mounted) {
                 AppToast.show(
                   context,
-                  widget.controller.successMessage ?? 'Seed deleted successfully',
+                  widget.controller.successMessage ??
+                      'Seed deleted successfully',
                 );
               } else if (mounted && widget.controller.errorMessage != null) {
                 AppToast.show(
@@ -284,7 +292,9 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                           children: [
                             Text(
                               'Stock levels',
-                              style: AppTypography.eyebrow(color: AppColors.textMuted),
+                              style: AppTypography.eyebrow(
+                                color: AppColors.textMuted,
+                              ),
                             ),
                             Text(
                               'Seeds Inventory',
@@ -323,7 +333,10 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
 
                 // Search Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.surface,
@@ -336,7 +349,9 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                       style: AppTypography.bodyMedium(color: AppColors.text),
                       decoration: InputDecoration(
                         hintText: 'Search seeds by name or variety...',
-                        hintStyle: AppTypography.bodyMedium(color: AppColors.textFaint),
+                        hintStyle: AppTypography.bodyMedium(
+                          color: AppColors.textFaint,
+                        ),
                         prefixIcon: const Icon(
                           Icons.search,
                           size: 20,
@@ -366,7 +381,10 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
 
                 // Filter Chips (single line, scales cleanly without wrapping or clipping)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: FittedBox(
@@ -414,9 +432,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                 const SizedBox(height: 6),
 
                 // Main Content View
-                Expanded(
-                  child: _buildBody(ctrl),
-                ),
+                Expanded(child: _buildBody(ctrl)),
               ],
             ),
           ),
@@ -490,17 +506,17 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
               title: ctrl.searchQuery.isNotEmpty
                   ? 'No seeds match your search'
                   : (ctrl.currentFilter == 'low_stock'
-                      ? 'No low stock varieties'
-                      : (ctrl.currentFilter == 'inactive'
-                          ? 'No inactive seeds'
-                          : (ctrl.currentFilter == 'active'
-                              ? 'No active seeds in catalog'
-                              : 'No seeds found in inventory'))),
+                        ? 'No low stock varieties'
+                        : (ctrl.currentFilter == 'inactive'
+                              ? 'No inactive seeds'
+                              : (ctrl.currentFilter == 'active'
+                                    ? 'No active seeds in catalog'
+                                    : 'No seeds found in inventory'))),
               description: ctrl.searchQuery.isNotEmpty
                   ? 'Try searching by a different seed name or variety.'
                   : (ctrl.currentFilter == 'inactive'
-                      ? 'Soft-deleted or inactive seeds will appear here.'
-                      : 'Add seed products to populate the catalog.'),
+                        ? 'Soft-deleted or inactive seeds will appear here.'
+                        : 'Add seed products to populate the catalog.'),
               action: widget.isAdmin
                   ? ElevatedButton.icon(
                       onPressed: _openAddSheet,

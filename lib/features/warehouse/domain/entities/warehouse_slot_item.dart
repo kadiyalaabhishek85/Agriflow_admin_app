@@ -46,7 +46,8 @@ class WarehouseSlotItem {
     return t;
   }
 
-  String get timeRangeLabel => '${_formatTime(startTime)} - ${_formatTime(endTime)}';
+  String get timeRangeLabel =>
+      '${_formatTime(startTime)} - ${_formatTime(endTime)}';
   String get displayTimeRange => timeRangeLabel;
 
   factory WarehouseSlotItem.fromJson(Map<String, dynamic> json) {

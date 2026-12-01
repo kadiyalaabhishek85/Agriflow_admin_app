@@ -7,7 +7,8 @@ import 'package:intl/intl.dart';
 @immutable
 class BillingTransactionItem {
   final String id;
-  final String referenceType; // 'seed_purchase', 'grain_sale', 'billing', 'other'
+  final String
+  referenceType; // 'seed_purchase', 'grain_sale', 'billing', 'other'
   final String? referenceId;
   final String farmerId;
   final double amount;
@@ -50,12 +51,14 @@ class BillingTransactionItem {
 
     DateTime parsedDate = DateTime.now();
     if (json['created_at'] != null) {
-      parsedDate = DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now();
+      parsedDate =
+          DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now();
     }
 
     return BillingTransactionItem(
       id: json['id'] as String? ?? '',
-      referenceType: (json['reference_type'] as String? ?? 'other').toLowerCase(),
+      referenceType: (json['reference_type'] as String? ?? 'other')
+          .toLowerCase(),
       referenceId: json['reference_id'] as String?,
       farmerId: json['farmer_id'] as String? ?? '',
       amount: parsedAmount,
@@ -95,7 +98,8 @@ class BillingTransactionItem {
       createdAt: createdAt ?? this.createdAt,
       enrichedFarmerName: enrichedFarmerName ?? this.enrichedFarmerName,
       enrichedFarmerPhone: enrichedFarmerPhone ?? this.enrichedFarmerPhone,
-      enrichedFarmerVillage: enrichedFarmerVillage ?? this.enrichedFarmerVillage,
+      enrichedFarmerVillage:
+          enrichedFarmerVillage ?? this.enrichedFarmerVillage,
     );
   }
 
@@ -134,14 +138,17 @@ class BillingTransactionItem {
   }
 
   /// Farmer initials for avatar
-  String get farmerInitials => AppInitials.of(enrichedFarmerName, fallback: 'TX');
+  String get farmerInitials =>
+      AppInitials.of(enrichedFarmerName, fallback: 'TX');
 
   /// Display invoice number with fallback to transaction ID
   String get displayInvoiceNumber {
     if (invoiceNumber != null && invoiceNumber!.trim().isNotEmpty) {
       return invoiceNumber!;
     }
-    final shortId = id.length > 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
+    final shortId = id.length > 8
+        ? id.substring(0, 8).toUpperCase()
+        : id.toUpperCase();
     return 'INV-$shortId';
   }
 
@@ -157,7 +164,11 @@ class BillingTransactionItem {
 
   /// Display amount formatted in INR with currency symbol
   String get displayAmount {
-    final formatter = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final formatter = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
     return formatter.format(amount);
   }
 

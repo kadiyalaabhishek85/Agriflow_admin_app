@@ -7,11 +7,10 @@ import '../datasources/farmer_remote_data_source.dart';
 /// Concrete implementation of [FarmerRepository].
 class FarmerRepositoryImpl implements FarmerRepository {
   final FarmerRemoteDataSource remoteDataSource;
-  final Map<String, ({String name, String phone, String? village})> _farmersCache = {};
+  final Map<String, ({String name, String phone, String? village})>
+  _farmersCache = {};
 
-  FarmerRepositoryImpl({
-    required this.remoteDataSource,
-  });
+  FarmerRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<({List<FarmerItem> items, FarmerPagination pagination})> getFarmers({
@@ -38,7 +37,9 @@ class FarmerRepositoryImpl implements FarmerRepository {
       _farmersCache[farmer.id] = (
         name: farmer.name,
         phone: farmer.phone,
-        village: farmer.villageOrAddress.isNotEmpty ? farmer.villageOrAddress : null,
+        village: farmer.villageOrAddress.isNotEmpty
+            ? farmer.villageOrAddress
+            : null,
       );
     }
 
@@ -134,7 +135,8 @@ class FarmerRepositoryImpl implements FarmerRepository {
   }
 
   @override
-  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})> getBankChangeRequests({
+  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})>
+  getBankChangeRequests({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -187,9 +189,8 @@ class FarmerRepositoryImpl implements FarmerRepository {
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken}) async {
     if (_farmersCache.isNotEmpty) {
       return _farmersCache;
     }
@@ -204,7 +205,9 @@ class FarmerRepositoryImpl implements FarmerRepository {
         _farmersCache[farmer.id] = (
           name: farmer.name,
           phone: farmer.phone,
-          village: farmer.villageOrAddress.isNotEmpty ? farmer.villageOrAddress : null,
+          village: farmer.villageOrAddress.isNotEmpty
+              ? farmer.villageOrAddress
+              : null,
         );
       }
     } catch (_) {

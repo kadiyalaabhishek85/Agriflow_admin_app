@@ -6,10 +6,7 @@ class MonthlyChartPoint {
   final String label;
   final double value;
 
-  const MonthlyChartPoint({
-    required this.label,
-    required this.value,
-  });
+  const MonthlyChartPoint({required this.label, required this.value});
 }
 
 /// Performant, custom-painted Bezier area chart matching the approved Recharts visual style.
@@ -73,9 +70,7 @@ class DashboardChartCard extends StatelessWidget {
           if (isLoading)
             const SizedBox(
               height: 180,
-              child: Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             )
           else if (points.isEmpty)
             SizedBox(
@@ -91,9 +86,7 @@ class DashboardChartCard extends StatelessWidget {
             SizedBox(
               height: 180,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _AreaChartPainter(points: points),
-              ),
+              child: CustomPaint(painter: _AreaChartPainter(points: points)),
             ),
         ],
       ),

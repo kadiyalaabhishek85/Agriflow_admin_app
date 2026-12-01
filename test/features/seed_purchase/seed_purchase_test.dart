@@ -17,7 +17,8 @@ import 'package:agriflow_admin/features/seed_purchase/presentation/widgets/seed_
 // Test Helpers & Mocks
 // -------------------------------------------------------------
 
-class _MockSeedPurchaseRemoteDataSource implements SeedPurchaseRemoteDataSource {
+class _MockSeedPurchaseRemoteDataSource
+    implements SeedPurchaseRemoteDataSource {
   List<SeedPurchaseItem> purchasesToReturn = [];
   SeedPurchasePagination paginationToReturn = SeedPurchasePagination.empty();
   List<SeedCatalogItem> seedsToReturn = [];
@@ -31,7 +32,8 @@ class _MockSeedPurchaseRemoteDataSource implements SeedPurchaseRemoteDataSource 
   String? lastUpdatedId;
 
   @override
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -97,7 +99,8 @@ class _MockSeedPurchaseRepository implements SeedPurchaseRepository {
   String? lastUpdatedStatus;
 
   @override
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -139,13 +142,13 @@ class _MockSeedPurchaseRepository implements SeedPurchaseRepository {
   }
 
   @override
-  Future<List<SeedCatalogItem>> getSeeds({required String accessToken}) async => [];
+  Future<List<SeedCatalogItem>> getSeeds({required String accessToken}) async =>
+      [];
 
   @override
   Future<Map<String, ({String name, String phone})>> getFarmerLookup({
     required String accessToken,
-  }) async =>
-      {};
+  }) async => {};
 }
 
 SeedPurchaseItem _createSampleItem({
@@ -211,62 +214,78 @@ void main() {
       expect(item.isFailed, isFalse);
     });
 
-    test('SeedPurchaseItem display helpers fall back safely without enrichment', () {
-      final rawItem = SeedPurchaseItem(
-        id: '12345678',
-        farmerId: 'far-12345678',
-        seedId: 'sd-12345678',
-        quantityKg: 200,
-        pricePerKg: 30,
-        totalAmount: 6000,
-        paymentStatus: 'paid',
-      );
+    test(
+      'SeedPurchaseItem display helpers fall back safely without enrichment',
+      () {
+        final rawItem = SeedPurchaseItem(
+          id: '12345678',
+          farmerId: 'far-12345678',
+          seedId: 'sd-12345678',
+          quantityKg: 200,
+          pricePerKg: 30,
+          totalAmount: 6000,
+          paymentStatus: 'paid',
+        );
 
-      expect(rawItem.displayName, contains('Farmer #'));
-      expect(rawItem.displayPhone, isEmpty);
-      expect(rawItem.displaySeed, contains('Seed #'));
-      expect(rawItem.displayVariety, isEmpty);
-      expect(rawItem.isPaid, isTrue);
-      expect(rawItem.isPending, isFalse);
-    });
+        expect(rawItem.displayName, contains('Farmer #'));
+        expect(rawItem.displayPhone, isEmpty);
+        expect(rawItem.displaySeed, contains('Seed #'));
+        expect(rawItem.displayVariety, isEmpty);
+        expect(rawItem.isPaid, isTrue);
+        expect(rawItem.isPending, isFalse);
+      },
+    );
 
-    test('copyWithEnrichment keeps backend native fields separate from display fields', () {
-      final raw = SeedPurchaseItem.fromJson({
-        'id': 'p-1',
-        'farmer_id': 'f-1',
-        'seed_id': 's-1',
-        'quantity_kg': 100,
-        'price_per_kg': 50,
-        'total_amount': 5000,
-        'payment_status': 'pending',
-      });
+    test(
+      'copyWithEnrichment keeps backend native fields separate from display fields',
+      () {
+        final raw = SeedPurchaseItem.fromJson({
+          'id': 'p-1',
+          'farmer_id': 'f-1',
+          'seed_id': 's-1',
+          'quantity_kg': 100,
+          'price_per_kg': 50,
+          'total_amount': 5000,
+          'payment_status': 'pending',
+        });
 
-      final enriched = raw.copyWithEnrichment(
-        farmerName: 'Venkat Rao',
-        farmerPhone: '9123456780',
-        seedName: 'Paddy BPT 5204',
-        seedVariety: 'Samba Mahsuri',
-      );
+        final enriched = raw.copyWithEnrichment(
+          farmerName: 'Venkat Rao',
+          farmerPhone: '9123456780',
+          seedName: 'Paddy BPT 5204',
+          seedVariety: 'Samba Mahsuri',
+        );
 
-      // Backend native fields remain identical
-      expect(enriched.id, 'p-1');
-      expect(enriched.farmerId, 'f-1');
-      expect(enriched.seedId, 's-1');
-      expect(enriched.totalAmount, 5000);
-      expect(enriched.paymentStatus, 'pending');
+        // Backend native fields remain identical
+        expect(enriched.id, 'p-1');
+        expect(enriched.farmerId, 'f-1');
+        expect(enriched.seedId, 's-1');
+        expect(enriched.totalAmount, 5000);
+        expect(enriched.paymentStatus, 'pending');
 
-      // Display metadata enriched
-      expect(enriched.displayName, 'Venkat Rao');
-      expect(enriched.displayPhone, '9123456780');
-      expect(enriched.displaySeed, 'Paddy BPT 5204');
-      expect(enriched.displayVariety, 'Samba Mahsuri');
-    });
+        // Display metadata enriched
+        expect(enriched.displayName, 'Venkat Rao');
+        expect(enriched.displayPhone, '9123456780');
+        expect(enriched.displaySeed, 'Paddy BPT 5204');
+        expect(enriched.displayVariety, 'Samba Mahsuri');
+      },
+    );
 
     test('SeedPurchasePagination correctly computes hasMore', () {
-      final p1 = SeedPurchasePagination(page: 1, pageSize: 20, total: 45, totalPages: 3);
+      final p1 = SeedPurchasePagination(
+        page: 1,
+        pageSize: 20,
+        total: 45,
+        totalPages: 3,
+      );
       expect(p1.hasMore, isTrue);
 
-      final pLast = SeedPurchasePagination(page: 3, pageSize: 20, total: 45, totalPages: 3);
+      final pLast = SeedPurchasePagination(
+        page: 3,
+        pageSize: 20,
+        total: 45,
+        totalPages: 3,
+      );
       expect(pLast.hasMore, isFalse);
 
       final empty = SeedPurchasePagination.empty();
@@ -295,83 +314,123 @@ void main() {
   });
 
   group('Seed Purchase Repository & Relationship Enrichment Tests', () {
-    test('SeedPurchaseRepositoryImpl enriches items using catalog and farmer lookup', () async {
-      final mockDataSource = _MockSeedPurchaseRemoteDataSource();
-      mockDataSource.purchasesToReturn = [
-        SeedPurchaseItem(
-          id: 'p-01',
-          farmerId: 'f-01',
-          seedId: 's-01',
-          quantityKg: 300,
-          pricePerKg: 40,
-          totalAmount: 12000,
-          paymentStatus: 'pending',
-        ),
-      ];
-      mockDataSource.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 1, totalPages: 1);
-      mockDataSource.seedsToReturn = [
-        const SeedCatalogItem(id: 's-01', name: 'Wheat HD-2967', variety: 'Bread Wheat', pricePerKg: 40, stockKg: 500, isActive: true),
-      ];
-      mockDataSource.farmersToReturn = {
-        'f-01': (name: 'Suresh Patel', phone: '9988776655'),
-      };
+    test(
+      'SeedPurchaseRepositoryImpl enriches items using catalog and farmer lookup',
+      () async {
+        final mockDataSource = _MockSeedPurchaseRemoteDataSource();
+        mockDataSource.purchasesToReturn = [
+          SeedPurchaseItem(
+            id: 'p-01',
+            farmerId: 'f-01',
+            seedId: 's-01',
+            quantityKg: 300,
+            pricePerKg: 40,
+            totalAmount: 12000,
+            paymentStatus: 'pending',
+          ),
+        ];
+        mockDataSource.paginationToReturn = SeedPurchasePagination(
+          page: 1,
+          pageSize: 20,
+          total: 1,
+          totalPages: 1,
+        );
+        mockDataSource.seedsToReturn = [
+          const SeedCatalogItem(
+            id: 's-01',
+            name: 'Wheat HD-2967',
+            variety: 'Bread Wheat',
+            pricePerKg: 40,
+            stockKg: 500,
+            isActive: true,
+          ),
+        ];
+        mockDataSource.farmersToReturn = {
+          'f-01': (name: 'Suresh Patel', phone: '9988776655'),
+        };
 
-      final repository = SeedPurchaseRepositoryImpl(remoteDataSource: mockDataSource);
-      final result = await repository.getPurchases(accessToken: 'dummy-token');
+        final repository = SeedPurchaseRepositoryImpl(
+          remoteDataSource: mockDataSource,
+        );
+        final result = await repository.getPurchases(
+          accessToken: 'dummy-token',
+        );
 
-      expect(result.items.length, 1);
-      final item = result.items.first;
-      expect(item.displayName, 'Suresh Patel');
-      expect(item.displayPhone, '9988776655');
-      expect(item.displaySeed, 'Wheat HD-2967');
-      expect(item.displayVariety, 'Bread Wheat');
-    });
+        expect(result.items.length, 1);
+        final item = result.items.first;
+        expect(item.displayName, 'Suresh Patel');
+        expect(item.displayPhone, '9988776655');
+        expect(item.displaySeed, 'Wheat HD-2967');
+        expect(item.displayVariety, 'Bread Wheat');
+      },
+    );
 
-    test('SeedPurchaseRepositoryImpl gracefully falls back if catalogs fail to load', () async {
-      final mockDataSource = _MockSeedPurchaseRemoteDataSource();
-      mockDataSource.failCatalog = true;
-      mockDataSource.purchasesToReturn = [
-        SeedPurchaseItem(
-          id: 'p-01',
-          farmerId: 'f-fallback',
-          seedId: 's-fallback',
-          quantityKg: 100,
-          pricePerKg: 35,
-          totalAmount: 3500,
-          paymentStatus: 'pending',
-        ),
-      ];
+    test(
+      'SeedPurchaseRepositoryImpl gracefully falls back if catalogs fail to load',
+      () async {
+        final mockDataSource = _MockSeedPurchaseRemoteDataSource();
+        mockDataSource.failCatalog = true;
+        mockDataSource.purchasesToReturn = [
+          SeedPurchaseItem(
+            id: 'p-01',
+            farmerId: 'f-fallback',
+            seedId: 's-fallback',
+            quantityKg: 100,
+            pricePerKg: 35,
+            totalAmount: 3500,
+            paymentStatus: 'pending',
+          ),
+        ];
 
-      final repository = SeedPurchaseRepositoryImpl(remoteDataSource: mockDataSource);
-      final result = await repository.getPurchases(accessToken: 'dummy-token');
+        final repository = SeedPurchaseRepositoryImpl(
+          remoteDataSource: mockDataSource,
+        );
+        final result = await repository.getPurchases(
+          accessToken: 'dummy-token',
+        );
 
-      // Still returns purchase item safely
-      expect(result.items.length, 1);
-      expect(result.items.first.displayName, contains('Farmer #'));
-    });
+        // Still returns purchase item safely
+        expect(result.items.length, 1);
+        expect(result.items.first.displayName, contains('Farmer #'));
+      },
+    );
   });
 
   group('Seed Purchase Controller Tests', () {
-    test('loadPurchases transitions from loading to success with items', () async {
-      final mockRepo = _MockSeedPurchaseRepository();
-      mockRepo.itemsToReturn = [_createSampleItem()];
-      mockRepo.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 1, totalPages: 1);
+    test(
+      'loadPurchases transitions from loading to success with items',
+      () async {
+        final mockRepo = _MockSeedPurchaseRepository();
+        mockRepo.itemsToReturn = [_createSampleItem()];
+        mockRepo.paginationToReturn = SeedPurchasePagination(
+          page: 1,
+          pageSize: 20,
+          total: 1,
+          totalPages: 1,
+        );
 
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+        final controller = SeedPurchaseController(
+          repository: mockRepo,
+          accessToken: 'token',
+        );
 
-      expect(controller.status, SeedPurchaseViewStatus.initial);
-      await controller.loadPurchases();
+        expect(controller.status, SeedPurchaseViewStatus.initial);
+        await controller.loadPurchases();
 
-      expect(controller.status, SeedPurchaseViewStatus.success);
-      expect(controller.purchases.length, 1);
-      expect(controller.pagination.total, 1);
-      expect(mockRepo.getPurchasesCallCount, 1);
-    });
+        expect(controller.status, SeedPurchaseViewStatus.success);
+        expect(controller.purchases.length, 1);
+        expect(controller.pagination.total, 1);
+        expect(mockRepo.getPurchasesCallCount, 1);
+      },
+    );
 
     test('refreshPurchases replaces dataset completely', () async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [_createSampleItem(id: 'item-1')];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
       await controller.loadPurchases();
       expect(controller.purchases.first.id, 'item-1');
 
@@ -386,14 +445,27 @@ void main() {
     test('loadMorePurchases appends data to current dataset', () async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [_createSampleItem(id: 'page1-item')];
-      mockRepo.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 40, totalPages: 2);
+      mockRepo.paginationToReturn = SeedPurchasePagination(
+        page: 1,
+        pageSize: 20,
+        total: 40,
+        totalPages: 2,
+      );
 
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
       await controller.loadPurchases();
       expect(controller.purchases.length, 1);
 
       mockRepo.itemsToReturn = [_createSampleItem(id: 'page2-item')];
-      mockRepo.paginationToReturn = SeedPurchasePagination(page: 2, pageSize: 20, total: 40, totalPages: 2);
+      mockRepo.paginationToReturn = SeedPurchasePagination(
+        page: 2,
+        pageSize: 20,
+        total: 40,
+        totalPages: 2,
+      );
 
       await controller.loadMorePurchases();
 
@@ -405,7 +477,10 @@ void main() {
 
     test('setFilter triggers reload with status parameter', () async {
       final mockRepo = _MockSeedPurchaseRepository();
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       controller.setFilter('pending');
       await Future.delayed(Duration.zero);
@@ -416,7 +491,10 @@ void main() {
 
     test('setSearch triggers reload with search query parameter', () async {
       final mockRepo = _MockSeedPurchaseRepository();
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       controller.setSearch('Ramesh');
       await Future.delayed(Duration.zero);
@@ -425,29 +503,44 @@ void main() {
       expect(mockRepo.lastSearch, 'Ramesh');
     });
 
-    test('updateStatus authoritatively updates status in place using backend response', () async {
-      final mockRepo = _MockSeedPurchaseRepository();
-      mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-100', paymentStatus: 'pending'),
-      ];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
-      await controller.loadPurchases();
-      expect(controller.purchases.first.isPending, isTrue);
+    test(
+      'updateStatus authoritatively updates status in place using backend response',
+      () async {
+        final mockRepo = _MockSeedPurchaseRepository();
+        mockRepo.itemsToReturn = [
+          _createSampleItem(id: 'sp-100', paymentStatus: 'pending'),
+        ];
+        final controller = SeedPurchaseController(
+          repository: mockRepo,
+          accessToken: 'token',
+        );
+        await controller.loadPurchases();
+        expect(controller.purchases.first.isPending, isTrue);
 
-      final success = await controller.updateStatus(purchaseId: 'sp-100', newStatus: 'paid');
+        final success = await controller.updateStatus(
+          purchaseId: 'sp-100',
+          newStatus: 'paid',
+        );
 
-      expect(success, isTrue);
-      expect(controller.purchases.first.paymentStatus, 'paid');
-      expect(controller.purchases.first.isPaid, isTrue);
-      expect(mockRepo.lastUpdatedStatus, 'paid');
-      expect(mockRepo.lastUpdatedId, 'sp-100');
-    });
+        expect(success, isTrue);
+        expect(controller.purchases.first.paymentStatus, 'paid');
+        expect(controller.purchases.first.isPaid, isTrue);
+        expect(mockRepo.lastUpdatedStatus, 'paid');
+        expect(mockRepo.lastUpdatedId, 'sp-100');
+      },
+    );
 
     test('handles 401/403/404/5xx exceptions explicitly', () async {
       final mockRepo = _MockSeedPurchaseRepository();
-      mockRepo.errorToThrow = SeedPurchaseException('Session expired. Please log in again.', statusCode: 401);
+      mockRepo.errorToThrow = SeedPurchaseException(
+        'Session expired. Please log in again.',
+        statusCode: 401,
+      );
 
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
       await controller.loadPurchases();
 
       expect(controller.status, SeedPurchaseViewStatus.error);
@@ -456,17 +549,19 @@ void main() {
   });
 
   group('SeedPurchaseScreen UI & Widget Tests', () {
-    testWidgets('Renders loading view when controller is loading', (tester) async {
+    testWidgets('Renders loading view when controller is loading', (
+      tester,
+    ) async {
       final mockRepo = _MockSeedPurchaseRepository();
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -476,16 +571,20 @@ void main() {
 
     testWidgets('Renders error view when controller has error', (tester) async {
       final mockRepo = _MockSeedPurchaseRepository();
-      mockRepo.errorToThrow = SeedPurchaseException('Network connection failed', statusCode: 0, isNetworkError: true);
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      mockRepo.errorToThrow = SeedPurchaseException(
+        'Network connection failed',
+        statusCode: 0,
+        isNetworkError: true,
+      );
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -496,22 +595,33 @@ void main() {
       expect(find.text('Network connection failed'), findsOneWidget);
     });
 
-    testWidgets('Renders complete Seed Purchase screen matching HTML UX', (tester) async {
+    testWidgets('Renders complete Seed Purchase screen matching HTML UX', (
+      tester,
+    ) async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Ramesh Kumar', paymentStatus: 'pending'),
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Ramesh Kumar',
+          paymentStatus: 'pending',
+        ),
       ];
-      mockRepo.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 1, totalPages: 1);
+      mockRepo.paginationToReturn = SeedPurchasePagination(
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        totalPages: 1,
+      );
 
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -541,20 +651,26 @@ void main() {
       expect(find.text('Reject'), findsOneWidget);
     });
 
-    testWidgets('Reject action triggers confirmation dialog with safe cancel', (tester) async {
+    testWidgets('Reject action triggers confirmation dialog with safe cancel', (
+      tester,
+    ) async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Ramesh Kumar', paymentStatus: 'pending'),
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Ramesh Kumar',
+          paymentStatus: 'pending',
+        ),
       ];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -567,7 +683,12 @@ void main() {
 
       // Verify Rejection Dialog
       expect(find.text('Reject Seed Purchase?'), findsOneWidget);
-      expect(find.textContaining('Are you sure you want to reject the purchase request for Ramesh Kumar'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Are you sure you want to reject the purchase request for Ramesh Kumar',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Confirm Reject'), findsOneWidget);
 
@@ -579,20 +700,26 @@ void main() {
       expect(find.text('Reject Seed Purchase?'), findsNothing);
     });
 
-    testWidgets('Confirming Reject calls updateStatus with failed', (tester) async {
+    testWidgets('Confirming Reject calls updateStatus with failed', (
+      tester,
+    ) async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Ramesh Kumar', paymentStatus: 'pending'),
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Ramesh Kumar',
+          paymentStatus: 'pending',
+        ),
       ];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -612,20 +739,26 @@ void main() {
       expect(mockRepo.lastUpdatedId, 'sp-1');
     });
 
-    testWidgets('Tapping Approve calls updateStatus with paid directly', (tester) async {
+    testWidgets('Tapping Approve calls updateStatus with paid directly', (
+      tester,
+    ) async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Ramesh Kumar', paymentStatus: 'pending'),
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Ramesh Kumar',
+          paymentStatus: 'pending',
+        ),
       ];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -644,17 +777,21 @@ void main() {
     testWidgets('Tapping card opens SeedPurchaseDetailSheet', (tester) async {
       final mockRepo = _MockSeedPurchaseRepository();
       mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Ramesh Kumar', paymentStatus: 'pending'),
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Ramesh Kumar',
+          paymentStatus: 'pending',
+        ),
       ];
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+      final controller = SeedPurchaseController(
+        repository: mockRepo,
+        accessToken: 'token',
+      );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
+            body: SeedPurchaseScreen(controller: controller, onBack: () {}),
           ),
         ),
       );
@@ -672,123 +809,152 @@ void main() {
       expect(find.text('Price per kg'), findsOneWidget);
     });
 
-    testWidgets('Screen renders with zero overflow on multiple mobile screen sizes', (tester) async {
-      final screenSizes = [
-        const Size(320, 568), // Small device (iPhone SE 1st gen)
-        const Size(360, 640), // Standard small Android
-        const Size(412, 860), // Medium Android
-        const Size(412, 960), // Large Android
-      ];
+    testWidgets(
+      'Screen renders with zero overflow on multiple mobile screen sizes',
+      (tester) async {
+        final screenSizes = [
+          const Size(320, 568), // Small device (iPhone SE 1st gen)
+          const Size(360, 640), // Standard small Android
+          const Size(412, 860), // Medium Android
+          const Size(412, 960), // Large Android
+        ];
 
-      for (final size in screenSizes) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
+        for (final size in screenSizes) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
 
+          final mockRepo = _MockSeedPurchaseRepository();
+          mockRepo.itemsToReturn = [
+            _createSampleItem(id: 'sp-1', paymentStatus: 'pending'),
+            _createSampleItem(id: 'sp-2', paymentStatus: 'paid'),
+          ];
+          mockRepo.paginationToReturn = SeedPurchasePagination(
+            page: 1,
+            pageSize: 20,
+            total: 2,
+            totalPages: 1,
+          );
+
+          final controller = SeedPurchaseController(
+            repository: mockRepo,
+            accessToken: 'token',
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: SeedPurchaseScreen(controller: controller, onBack: () {}),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+
+          // Expect zero RenderFlex overflow errors
+          expect(tester.takeException(), isNull);
+
+          // Reset physical size for next iteration
+          addTearDown(tester.view.resetPhysicalSize);
+        }
+      },
+    );
+
+    testWidgets(
+      'Typing in search bar filters live via debounced onChanged and clears cleanly',
+      (tester) async {
         final mockRepo = _MockSeedPurchaseRepository();
         mockRepo.itemsToReturn = [
-          _createSampleItem(id: 'sp-1', paymentStatus: 'pending'),
-          _createSampleItem(id: 'sp-2', paymentStatus: 'paid'),
+          _createSampleItem(
+            id: 'sp-1',
+            farmerName: 'Asha Devi',
+            paymentStatus: 'paid',
+          ),
+          _createSampleItem(
+            id: 'sp-2',
+            farmerName: 'Developer',
+            paymentStatus: 'paid',
+          ),
         ];
-        mockRepo.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 2, totalPages: 1);
+        mockRepo.paginationToReturn = SeedPurchasePagination(
+          page: 1,
+          pageSize: 20,
+          total: 2,
+          totalPages: 1,
+        );
 
-        final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+        final controller = SeedPurchaseController(
+          repository: mockRepo,
+          accessToken: 'token',
+        );
 
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: SeedPurchaseScreen(
-                controller: controller,
-                onBack: () {},
-              ),
+              body: SeedPurchaseScreen(controller: controller, onBack: () {}),
             ),
           ),
         );
+        await tester.pumpAndSettle();
+        expect(mockRepo.getPurchasesCallCount, 1);
+        expect(find.text('Developer'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'asha');
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        // Immediately filters loaded list while typing before debounce completes
+        expect(find.text('Asha Devi'), findsOneWidget);
+        expect(find.text('Developer'), findsNothing);
+        expect(find.text('All (1)'), findsOneWidget);
 
-        // Expect zero RenderFlex overflow errors
-        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
 
-        // Reset physical size for next iteration
-        addTearDown(tester.view.resetPhysicalSize);
-      }
-    });
+        expect(mockRepo.getPurchasesCallCount, 2);
+        expect(mockRepo.lastSearch, 'asha');
+        expect(find.text('Asha Devi'), findsOneWidget);
+        expect(find.text('Developer'), findsNothing);
 
-    testWidgets('Typing in search bar filters live via debounced onChanged and clears cleanly', (tester) async {
-      final mockRepo = _MockSeedPurchaseRepository();
-      mockRepo.itemsToReturn = [
-        _createSampleItem(id: 'sp-1', farmerName: 'Asha Devi', paymentStatus: 'paid'),
-        _createSampleItem(id: 'sp-2', farmerName: 'Developer', paymentStatus: 'paid'),
-      ];
-      mockRepo.paginationToReturn = SeedPurchasePagination(page: 1, pageSize: 20, total: 2, totalPages: 1);
+        await tester.tap(find.byIcon(Icons.clear_rounded));
+        await tester.pumpAndSettle();
 
-      final controller = SeedPurchaseController(repository: mockRepo, accessToken: 'token');
+        expect(mockRepo.getPurchasesCallCount, 3);
+        expect(mockRepo.lastSearch, isNull);
+        expect(find.text('Developer'), findsOneWidget);
+      },
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
+    testWidgets(
+      'Filter chips show counts for all statuses without clicking each chip',
+      (tester) async {
+        final statusDs = _PerStatusMockSeedPurchaseRemoteDataSource();
+        final repo = SeedPurchaseRepositoryImpl(remoteDataSource: statusDs);
+        final controller = SeedPurchaseController(
+          repository: repo,
+          accessToken: 'token',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SeedPurchaseScreen(controller: controller, onBack: () {}),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(mockRepo.getPurchasesCallCount, 1);
-      expect(find.text('Developer'), findsOneWidget);
+        );
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'asha');
-      await tester.pump();
-      // Immediately filters loaded list while typing before debounce completes
-      expect(find.text('Asha Devi'), findsOneWidget);
-      expect(find.text('Developer'), findsNothing);
-      expect(find.text('All (1)'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle();
-
-      expect(mockRepo.getPurchasesCallCount, 2);
-      expect(mockRepo.lastSearch, 'asha');
-      expect(find.text('Asha Devi'), findsOneWidget);
-      expect(find.text('Developer'), findsNothing);
-
-      await tester.tap(find.byIcon(Icons.clear_rounded));
-      await tester.pumpAndSettle();
-
-      expect(mockRepo.getPurchasesCallCount, 3);
-      expect(mockRepo.lastSearch, isNull);
-      expect(find.text('Developer'), findsOneWidget);
-    });
-
-    testWidgets('Filter chips show counts for all statuses without clicking each chip', (tester) async {
-      final statusDs = _PerStatusMockSeedPurchaseRemoteDataSource();
-      final repo = SeedPurchaseRepositoryImpl(remoteDataSource: statusDs);
-      final controller = SeedPurchaseController(repository: repo, accessToken: 'token');
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SeedPurchaseScreen(
-              controller: controller,
-              onBack: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.widgetWithText(FilterChip, 'All (102)'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Pending (12)'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Paid (85)'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Failed (5)'), findsOneWidget);
-    });
+        expect(find.widgetWithText(FilterChip, 'All (102)'), findsOneWidget);
+        expect(find.widgetWithText(FilterChip, 'Pending (12)'), findsOneWidget);
+        expect(find.widgetWithText(FilterChip, 'Paid (85)'), findsOneWidget);
+        expect(find.widgetWithText(FilterChip, 'Failed (5)'), findsOneWidget);
+      },
+    );
   });
 }
 
-class _PerStatusMockSeedPurchaseRemoteDataSource extends _MockSeedPurchaseRemoteDataSource {
+class _PerStatusMockSeedPurchaseRemoteDataSource
+    extends _MockSeedPurchaseRemoteDataSource {
   @override
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -802,7 +968,13 @@ class _PerStatusMockSeedPurchaseRemoteDataSource extends _MockSeedPurchaseRemote
       'failed': 5,
     };
     return (
-      items: [_createSampleItem(id: 'sp-1', farmerName: 'Asha', paymentStatus: status ?? 'pending')],
+      items: [
+        _createSampleItem(
+          id: 'sp-1',
+          farmerName: 'Asha',
+          paymentStatus: status ?? 'pending',
+        ),
+      ],
       pagination: SeedPurchasePagination(
         page: page,
         pageSize: pageSize,

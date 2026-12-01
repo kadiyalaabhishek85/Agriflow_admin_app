@@ -14,10 +14,7 @@ class ManagerController extends ChangeNotifier {
   final ManagerRepository repository;
   final String accessToken;
 
-  ManagerController({
-    required this.repository,
-    required this.accessToken,
-  });
+  ManagerController({required this.repository, required this.accessToken});
 
   final List<ManagerItem> _managers = [];
   ManagerPagination _pagination = ManagerPagination.empty();
@@ -60,6 +57,7 @@ class ManagerController extends ChangeNotifier {
       _managers.where((item) => _matchesQuery(item, activeQuery)),
     );
   }
+
   ManagerPagination get pagination => _pagination;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
@@ -71,8 +69,7 @@ class ManagerController extends ChangeNotifier {
   bool get hasNext => _pagination.hasNext;
 
   /// Active / Suspended counts for the header stat cards.
-  int get activeCount =>
-      _managers.where((m) => m.status == 'active').length;
+  int get activeCount => _managers.where((m) => m.status == 'active').length;
   int get suspendedCount =>
       _managers.where((m) => m.status == 'suspended').length;
 
@@ -122,8 +119,10 @@ class ManagerController extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (e) {
       if (epoch != _loadEpoch) return;
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Loading managers');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading managers',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         _isLoading = false;
@@ -151,8 +150,10 @@ class ManagerController extends ChangeNotifier {
     } on ManagersException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Loading more managers');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading more managers',
+      );
     } finally {
       _isLoadingMore = false;
       notifyListeners();
@@ -199,12 +200,13 @@ class ManagerController extends ChangeNotifier {
         phone: phone.trim(),
         password: password,
         email: (email == null || email.trim().isEmpty) ? null : email.trim(),
-        assignedRegion: (assignedRegion == null ||
-                assignedRegion.trim().isEmpty)
+        assignedRegion:
+            (assignedRegion == null || assignedRegion.trim().isEmpty)
             ? null
             : assignedRegion.trim(),
-        department:
-            (department == null || department.trim().isEmpty) ? null : department.trim(),
+        department: (department == null || department.trim().isEmpty)
+            ? null
+            : department.trim(),
       );
       _managers.insert(0, created);
       _pagination = _pagination.copyWith(
@@ -215,8 +217,10 @@ class ManagerController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Creating manager');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Creating manager',
+      );
       return false;
     } finally {
       _isSubmitting = false;
@@ -249,8 +253,10 @@ class ManagerController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Updating manager status');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating manager status',
+      );
       return false;
     } finally {
       _isSubmitting = false;
@@ -280,8 +286,10 @@ class ManagerController extends ChangeNotifier {
       _errorMessage = e.message;
       return null;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Resetting password');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Resetting password',
+      );
       return null;
     } finally {
       _isSubmitting = false;

@@ -4,7 +4,8 @@ import 'package:agriflow_admin/features/booking_slot/domain/entities/warehouse_i
 
 abstract class BookingRepository {
   /// Fetches paginated bookings directly from FastAPI
-  Future<({List<BookingItem> items, BookingPagination pagination})> getBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  getBookings({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -31,9 +32,7 @@ abstract class BookingRepository {
   });
 
   /// Fetches warehouses for lookup
-  Future<List<WarehouseItem>> getWarehouses({
-    required String accessToken,
-  });
+  Future<List<WarehouseItem>> getWarehouses({required String accessToken});
 
   /// Fetches farmers map for relationship enrichment
   Future<Map<String, ({String name, String phone})>> getFarmerLookup({

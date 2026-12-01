@@ -38,7 +38,9 @@ class _FakeInvoiceDownloader implements InvoiceDownloader {
   _FakeInvoiceDownloader(this.result, {this.delay = Duration.zero});
 
   @override
-  Future<InvoiceDownloadResult> download({required SeedInvoiceData data}) async {
+  Future<InvoiceDownloadResult> download({
+    required SeedInvoiceData data,
+  }) async {
     calls += 1;
     lastData = data;
     if (delay > Duration.zero) {
@@ -50,21 +52,24 @@ class _FakeInvoiceDownloader implements InvoiceDownloader {
 
 void main() {
   group('M11 E — SeedInvoiceData.fromItem', () {
-    test('maps enriched row fields, formatted values and invoice file name', () {
-      final data = SeedInvoiceData.fromItem(_item());
+    test(
+      'maps enriched row fields, formatted values and invoice file name',
+      () {
+        final data = SeedInvoiceData.fromItem(_item());
 
-      expect(data.invoiceNumber, 'INV-0042');
-      expect(data.fileName, 'invoice_INV-0042.pdf');
-      expect(data.farmerName, 'Asha Rao');
-      expect(data.farmerPhone, '9876543210');
-      expect(data.seedName, 'Sahyadri Red');
-      expect(data.seedVariety, 'Rubi');
-      expect(data.quantity, '250.0 kg (2.50 Qtl)');
-      expect(data.pricePerKg, '₹48.50');
-      expect(data.totalAmount, '₹12125.00');
-      expect(data.paymentStatus, 'paid');
-      expect(data.orderDate, isNot('-'));
-    });
+        expect(data.invoiceNumber, 'INV-0042');
+        expect(data.fileName, 'invoice_INV-0042.pdf');
+        expect(data.farmerName, 'Asha Rao');
+        expect(data.farmerPhone, '9876543210');
+        expect(data.seedName, 'Sahyadri Red');
+        expect(data.seedVariety, 'Rubi');
+        expect(data.quantity, '250.0 kg (2.50 Qtl)');
+        expect(data.pricePerKg, '₹48.50');
+        expect(data.totalAmount, '₹12125.00');
+        expect(data.paymentStatus, 'paid');
+        expect(data.orderDate, isNot('-'));
+      },
+    );
 
     test('falls back to the raw id when the invoice number is missing', () {
       final data = SeedInvoiceData.fromItem(
@@ -78,7 +83,10 @@ void main() {
   group('M11 E — buildSeedInvoicePdf', () {
     test('renders a non-empty PDF containing the invoice payload', () async {
       final font = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
-      final fontBytes = font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes);
+      final fontBytes = font.buffer.asUint8List(
+        font.offsetInBytes,
+        font.lengthInBytes,
+      );
 
       final bytes = await buildSeedInvoicePdf(
         SeedInvoiceData.fromItem(_item()),
@@ -113,23 +121,26 @@ void main() {
       expect(seen.invoiceNumber, 'INV-0042');
     });
 
-    test('builder failure returns pdfFailure and never touches the file system', () async {
-      var saved = false;
-      final downloader = AndroidInvoiceDownloader(
-        buildPdf: (d, fontBytes) async => throw Exception('bad font'),
-        saveFile: (bytes, fileName) async {
-          saved = true;
-          return '/storage/$fileName';
-        },
-        loadFont: () async => Uint8List.fromList([1, 2, 3]),
-      );
+    test(
+      'builder failure returns pdfFailure and never touches the file system',
+      () async {
+        var saved = false;
+        final downloader = AndroidInvoiceDownloader(
+          buildPdf: (d, fontBytes) async => throw Exception('bad font'),
+          saveFile: (bytes, fileName) async {
+            saved = true;
+            return '/storage/$fileName';
+          },
+          loadFont: () async => Uint8List.fromList([1, 2, 3]),
+        );
 
-      final result = await downloader.download(data: data());
+        final result = await downloader.download(data: data());
 
-      expect(result.success, isFalse);
-      expect(result.message, InvoiceMessages.pdfFailure);
-      expect(saved, isFalse);
-    });
+        expect(result.success, isFalse);
+        expect(result.message, InvoiceMessages.pdfFailure);
+        expect(saved, isFalse);
+      },
+    );
 
     test('font loader failure returns pdfFailure', () async {
       final downloader = AndroidInvoiceDownloader(
@@ -157,35 +168,47 @@ void main() {
       expect(result.message, InvoiceMessages.cancelled);
     });
 
-    test('permission PlatformException maps to the permissionDenied message', () async {
-      final downloader = AndroidInvoiceDownloader(
-        buildPdf: (d, fontBytes) async => Uint8List.fromList([37, 80, 68, 70]),
-        saveFile: (bytes, fileName) async =>
-            throw PlatformException(code: 'permission_denied', message: 'raw'),
-        loadFont: () async => Uint8List.fromList([1, 2, 3]),
-      );
+    test(
+      'permission PlatformException maps to the permissionDenied message',
+      () async {
+        final downloader = AndroidInvoiceDownloader(
+          buildPdf: (d, fontBytes) async =>
+              Uint8List.fromList([37, 80, 68, 70]),
+          saveFile: (bytes, fileName) async => throw PlatformException(
+            code: 'permission_denied',
+            message: 'raw',
+          ),
+          loadFont: () async => Uint8List.fromList([1, 2, 3]),
+        );
 
-      final result = await downloader.download(data: data());
+        final result = await downloader.download(data: data());
 
-      expect(result.success, isFalse);
-      expect(result.message, InvoiceMessages.permissionDenied);
-      expect(result.message.contains('raw'), isFalse);
-    });
+        expect(result.success, isFalse);
+        expect(result.message, InvoiceMessages.permissionDenied);
+        expect(result.message.contains('raw'), isFalse);
+      },
+    );
 
-    test('non-permission PlatformException maps to the saveFailure message', () async {
-      final downloader = AndroidInvoiceDownloader(
-        buildPdf: (d, fontBytes) async => Uint8List.fromList([37, 80, 68, 70]),
-        saveFile: (bytes, fileName) async =>
-            throw PlatformException(code: 'io_error', message: 'disk exploded'),
-        loadFont: () async => Uint8List.fromList([1, 2, 3]),
-      );
+    test(
+      'non-permission PlatformException maps to the saveFailure message',
+      () async {
+        final downloader = AndroidInvoiceDownloader(
+          buildPdf: (d, fontBytes) async =>
+              Uint8List.fromList([37, 80, 68, 70]),
+          saveFile: (bytes, fileName) async => throw PlatformException(
+            code: 'io_error',
+            message: 'disk exploded',
+          ),
+          loadFont: () async => Uint8List.fromList([1, 2, 3]),
+        );
 
-      final result = await downloader.download(data: data());
+        final result = await downloader.download(data: data());
 
-      expect(result.success, isFalse);
-      expect(result.message, InvoiceMessages.saveFailure);
-      expect(result.message.contains('disk exploded'), isFalse);
-    });
+        expect(result.success, isFalse);
+        expect(result.message, InvoiceMessages.saveFailure);
+        expect(result.message.contains('disk exploded'), isFalse);
+      },
+    );
 
     test('generic save failure maps to the saveFailure message', () async {
       final downloader = AndroidInvoiceDownloader(
@@ -221,7 +244,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('paid row shows Download invoice without approve/reject', (tester) async {
+    testWidgets('paid row shows Download invoice without approve/reject', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(_item(), null));
 
       expect(find.text('Download invoice'), findsOneWidget);
@@ -231,44 +256,51 @@ void main() {
       await drainToast(tester);
     });
 
-    testWidgets('pending row keeps approve/reject and still offers invoice download', (tester) async {
-      await tester.pumpWidget(wrap(_item(paymentStatus: 'pending'), null));
+    testWidgets(
+      'pending row keeps approve/reject and still offers invoice download',
+      (tester) async {
+        await tester.pumpWidget(wrap(_item(paymentStatus: 'pending'), null));
 
-      expect(find.text('Approve & Mark Paid'), findsOneWidget);
-      expect(find.text('Reject Request'), findsOneWidget);
-      expect(find.text('Download invoice'), findsOneWidget);
+        expect(find.text('Approve & Mark Paid'), findsOneWidget);
+        expect(find.text('Reject Request'), findsOneWidget);
+        expect(find.text('Download invoice'), findsOneWidget);
 
-      await drainToast(tester);
-    });
+        await drainToast(tester);
+      },
+    );
 
-    testWidgets('tap downloads through the seam and shows the fixed success toast',
-        (tester) async {
-      final fake = _FakeInvoiceDownloader(
-        const InvoiceDownloadResult(
-          success: true,
-          message: InvoiceMessages.downloadSuccess,
-          location: '/storage/invoice_INV-0042.pdf',
-        ),
-        delay: const Duration(milliseconds: 50),
-      );
-      await tester.pumpWidget(wrap(_item(), fake));
+    testWidgets(
+      'tap downloads through the seam and shows the fixed success toast',
+      (tester) async {
+        final fake = _FakeInvoiceDownloader(
+          const InvoiceDownloadResult(
+            success: true,
+            message: InvoiceMessages.downloadSuccess,
+            location: '/storage/invoice_INV-0042.pdf',
+          ),
+          delay: const Duration(milliseconds: 50),
+        );
+        await tester.pumpWidget(wrap(_item(), fake));
 
-      await tester.tap(find.text('Download invoice'));
-      await tester.pump();
+        await tester.tap(find.text('Download invoice'));
+        await tester.pump();
 
-      expect(fake.calls, 1);
-      expect(find.text('Preparing invoice…'), findsOneWidget);
+        expect(fake.calls, 1);
+        expect(find.text('Preparing invoice…'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump();
-      expect(find.text('Download invoice'), findsOneWidget);
-      expect(find.text(InvoiceMessages.downloadSuccess), findsOneWidget);
-      expect(fake.lastData?.invoiceNumber, 'INV-0042');
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        expect(find.text('Download invoice'), findsOneWidget);
+        expect(find.text(InvoiceMessages.downloadSuccess), findsOneWidget);
+        expect(fake.lastData?.invoiceNumber, 'INV-0042');
 
-      await drainToast(tester);
-    });
+        await drainToast(tester);
+      },
+    );
 
-    testWidgets('failure result surfaces the sanitized failure toast', (tester) async {
+    testWidgets('failure result surfaces the sanitized failure toast', (
+      tester,
+    ) async {
       final fake = _FakeInvoiceDownloader(
         const InvoiceDownloadResult(
           success: false,
@@ -287,7 +319,9 @@ void main() {
       await drainToast(tester);
     });
 
-    testWidgets('duplicate taps while in flight start a single download', (tester) async {
+    testWidgets('duplicate taps while in flight start a single download', (
+      tester,
+    ) async {
       final fake = _FakeInvoiceDownloader(
         const InvoiceDownloadResult(
           success: true,

@@ -18,11 +18,7 @@ class NotificationScreen extends StatelessWidget {
   final NotificationController controller;
   final VoidCallback? onBack;
 
-  const NotificationScreen({
-    super.key,
-    required this.controller,
-    this.onBack,
-  });
+  const NotificationScreen({super.key, required this.controller, this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +43,16 @@ class NotificationScreen extends StatelessWidget {
                         Text(
                           'Notifications',
                           style: AppTypography.titleLarge(
-                              color: AppColors.adminNavyDeep),
+                            color: AppColors.adminNavyDeep,
+                          ),
                         ),
                         Text(
                           controller.hasUnread
                               ? '${controller.unreadCount} unread'
                               : 'All caught up',
                           style: AppTypography.bodySmall(
-                              color: AppColors.textMuted),
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -73,7 +71,9 @@ class NotificationScreen extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.canopyDeep,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                       ),
                     ),
                 ],
@@ -83,9 +83,7 @@ class NotificationScreen extends StatelessWidget {
             const Divider(height: 1, color: AppColors.line),
 
             // Content
-            Expanded(
-              child: _buildContent(context),
-            ),
+            Expanded(child: _buildContent(context)),
           ],
         );
       },
@@ -114,12 +112,13 @@ class NotificationScreen extends StatelessWidget {
         padding: EdgeInsets.all(32),
         child: EmptyStateView(
           title: 'No notifications',
-          description: 'You\'re all caught up! New notifications will appear here when business events occur.',
+          description:
+              'You\'re all caught up! New notifications will appear here when business events occur.',
         ),
       );
     }
 
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       color: AppColors.adminNavy,
       onRefresh: () => controller.refresh(),
       child: ListView.separated(
@@ -135,6 +134,33 @@ class NotificationScreen extends StatelessWidget {
           );
         },
       ),
+    );
+
+    if (controller.error == null) return list;
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          color: AppColors.badBg,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  controller.error!,
+                  style: AppTypography.bodySmall(color: AppColors.bad),
+                ),
+              ),
+              TextButton(
+                onPressed: () => controller.refresh(),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 
@@ -200,7 +226,8 @@ class _NotificationTile extends StatelessWidget {
                     Text(
                       item.message,
                       style: AppTypography.bodySmall(
-                          color: AppColors.textMuted),
+                        color: AppColors.textMuted,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -290,8 +317,9 @@ class _NotificationDetailSheet extends StatelessWidget {
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusLg),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -303,11 +331,7 @@ class _NotificationDetailSheet extends StatelessWidget {
           // Title with icon
           Row(
             children: [
-              Icon(
-                _icon,
-                color: _iconColor,
-                size: 22,
-              ),
+              Icon(_icon, color: _iconColor, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -337,8 +361,11 @@ class _NotificationDetailSheet extends StatelessWidget {
               color: AppColors.surfaceAlt,
               child: Row(
                 children: [
-                  const Icon(Icons.link_rounded,
-                      size: 14, color: AppColors.textMuted),
+                  const Icon(
+                    Icons.link_rounded,
+                    size: 14,
+                    color: AppColors.textMuted,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -364,16 +391,14 @@ class _NotificationDetailSheet extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.of(context).pop();
-                  NotificationTapBridge.pendingNotificationId.value =
-                      item.id;
+                  NotificationTapBridge.pendingNotificationId.value = item.id;
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.adminNavy,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppColors.radiusMd),
+                    borderRadius: BorderRadius.circular(AppColors.radiusMd),
                   ),
                 ),
                 icon: const Icon(Icons.open_in_new_rounded, size: 16),
@@ -394,8 +419,7 @@ class _NotificationDetailSheet extends StatelessWidget {
                 side: const BorderSide(color: AppColors.line),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AppColors.radiusMd),
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
                 ),
               ),
               child: const Text('Close'),

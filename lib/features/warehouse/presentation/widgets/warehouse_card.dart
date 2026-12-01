@@ -80,10 +80,7 @@ class WarehouseCard extends StatelessWidget {
                         warehouse.name,
                         style: AppTypography.titleSmall(
                           color: AppColors.text,
-                        ).copyWith(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        ).copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -104,7 +101,9 @@ class WarehouseCard extends StatelessWidget {
                 const SizedBox(width: 8),
 
                 // Active / Inactive Pill
-                StatusPill.fromStatus(warehouse.isActive ? 'active' : 'inactive'),
+                StatusPill.fromStatus(
+                  warehouse.isActive ? 'active' : 'inactive',
+                ),
 
                 // Role-Gated Admin Edit Action
                 if (isAdmin) ...[
@@ -116,7 +115,10 @@ class WarehouseCard extends StatelessWidget {
                       color: AppColors.textFaint,
                     ),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     onSelected: (val) {
                       if (val == 'edit') {
                         onEdit?.call();
@@ -129,7 +131,11 @@ class WarehouseCard extends StatelessWidget {
                         value: 'edit',
                         child: Row(
                           children: [
-                            Icon(Icons.edit_outlined, size: 16, color: AppColors.text),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 16,
+                              color: AppColors.text,
+                            ),
                             SizedBox(width: 8),
                             Text('Edit Warehouse'),
                           ],
@@ -139,9 +145,16 @@ class WarehouseCard extends StatelessWidget {
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline, size: 16, color: AppColors.alert),
+                            Icon(
+                              Icons.delete_outline,
+                              size: 16,
+                              color: AppColors.alert,
+                            ),
                             SizedBox(width: 8),
-                            Text('Delete', style: TextStyle(color: AppColors.alert)),
+                            Text(
+                              'Delete',
+                              style: TextStyle(color: AppColors.alert),
+                            ),
                           ],
                         ),
                       ),
@@ -194,7 +207,10 @@ class WarehouseCard extends StatelessWidget {
                   children: [
                     if (warehouse.isOverCapacity) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
                         margin: const EdgeInsets.only(right: 6),
                         decoration: BoxDecoration(
                           color: AppColors.badBg,
@@ -213,11 +229,10 @@ class WarehouseCard extends StatelessWidget {
                     Text(
                       '${warehouse.occupancyPercent.toStringAsFixed(1)}%',
                       style: AppTypography.caption(
-                        color: warehouse.isOverCapacity ? AppColors.bad : AppColors.text,
-                      ).copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
+                        color: warehouse.isOverCapacity
+                            ? AppColors.bad
+                            : AppColors.text,
+                      ).copyWith(fontWeight: FontWeight.w800, fontSize: 11.5),
                     ),
                   ],
                 ),

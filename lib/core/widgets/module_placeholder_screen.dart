@@ -26,8 +26,8 @@ class ModulePlaceholderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // Credits ledger and Cache management have no live contract at all —
     // honest BLOCKED copy instead of a misleading "coming later" promise.
-    final bool backendBlocked = destinationId == 'credits' ||
-        destinationId == 'cache-management';
+    final bool backendBlocked =
+        destinationId == 'credits' || destinationId == 'cache-management';
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
@@ -57,7 +57,9 @@ class ModulePlaceholderScreen extends StatelessWidget {
                     child: Icon(
                       icon,
                       size: 26,
-                      color: role.isAdmin ? AppColors.adminNavy : AppColors.canopy,
+                      color: role.isAdmin
+                          ? AppColors.adminNavy
+                          : AppColors.canopy,
                     ),
                   ),
                 ),
@@ -85,7 +87,9 @@ class ModulePlaceholderScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Route: $destinationId',
-                        style: AppTypography.bodySmall(color: AppColors.textMuted),
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ],
                   ),
@@ -133,15 +137,22 @@ class ModulePlaceholderScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceAlt,
                     borderRadius: BorderRadius.circular(100),
                   ),
                   child: Text(
-                    backendBlocked ? 'Blocked (backend)' : 'Coming in a later milestone',
+                    backendBlocked
+                        ? 'Blocked (backend)'
+                        : 'Coming in a later milestone',
                     style: AppTypography.titleSmall(
-                      color: role.isAdmin ? AppColors.adminNavy : AppColors.canopy,
+                      color: role.isAdmin
+                          ? AppColors.adminNavy
+                          : AppColors.canopy,
                     ),
                   ),
                 ),
@@ -149,7 +160,7 @@ class ModulePlaceholderScreen extends StatelessWidget {
                 Text(
                   backendBlocked
                       ? 'Backend API required — to be supplied by Syed. This module has no '
-                          'contract in the live OpenAPI, so no data or actions are shown here.'
+                            'contract in the live OpenAPI, so no data or actions are shown here.'
                       : 'This business module is part of future milestone implementation. The navigation shell, drawer access, and role routing for this destination are verified.',
                   style: AppTypography.bodyMedium(color: AppColors.textMuted),
                   textAlign: TextAlign.center,
@@ -161,7 +172,10 @@ class ModulePlaceholderScreen extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.text,
                       side: const BorderSide(color: AppColors.line),
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppColors.radiusSm),
                       ),

@@ -32,10 +32,12 @@ abstract class IAuthRepository {
   });
 }
 
-
 abstract class IDashboardRepository {
   /// Backend API required — to be supplied by Syed.
-  Future<dynamic> getDashboardSummary({required String role, String? managerId});
+  Future<dynamic> getDashboardSummary({
+    required String role,
+    String? managerId,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<List<dynamic>> getRecentActivities({int limit = 5});
@@ -43,7 +45,10 @@ abstract class IDashboardRepository {
 
 abstract class ISeedPurchaseRepository {
   /// Backend API required — to be supplied by Syed.
-  Future<List<dynamic>> getSeedPurchaseRequests({String? statusFilter, String? search});
+  Future<List<dynamic>> getSeedPurchaseRequests({
+    String? statusFilter,
+    String? search,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<dynamic> getRequestDetails(String requestId);
@@ -52,12 +57,18 @@ abstract class ISeedPurchaseRepository {
   Future<void> approveRequest({required String requestId, String? notes});
 
   /// Backend API required — to be supplied by Syed.
-  Future<void> rejectRequest({required String requestId, required String reason});
+  Future<void> rejectRequest({
+    required String requestId,
+    required String reason,
+  });
 }
 
 abstract class IBookingSlotsRepository {
   /// Backend API required — to be supplied by Syed.
-  Future<List<dynamic>> getBookingSlots({required DateTime date, String? village});
+  Future<List<dynamic>> getBookingSlots({
+    required DateTime date,
+    String? village,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<dynamic> createSlot({
@@ -124,7 +135,10 @@ abstract class ISeedsInventoryRepository {
   Future<List<dynamic>> getSeedInventory({String? search});
 
   /// Backend API required — to be supplied by Syed.
-  Future<void> adjustStock({required String seedId, required int deltaQuantity});
+  Future<void> adjustStock({
+    required String seedId,
+    required int deltaQuantity,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<dynamic> addSeedVariety({
@@ -146,7 +160,11 @@ abstract class IWarehouseRepository {
   Future<dynamic> getWarehouseInventory(String warehouseId);
 
   /// Backend API required — to be supplied by Syed.
-  Future<void> addInventoryStock({required String warehouseId, required String grainType, required double quantityKg});
+  Future<void> addInventoryStock({
+    required String warehouseId,
+    required String grainType,
+    required double quantityKg,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<void> addWarehouseSlot({
@@ -208,7 +226,10 @@ abstract class IFarmersRepository {
   });
 
   /// Backend API required — to be supplied by Syed.
-  Future<void> approveFarmerKYC({required String farmerId, required String status});
+  Future<void> approveFarmerKYC({
+    required String farmerId,
+    required String status,
+  });
 
   /// Backend API required — to be supplied by Syed.
   Future<void> deleteFarmer(String farmerId);

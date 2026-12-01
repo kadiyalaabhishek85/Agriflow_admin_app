@@ -68,7 +68,10 @@ abstract class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 14,
+        ),
         hintStyle: AppTypography.bodyMedium(color: AppColors.textFaint),
         labelStyle: AppTypography.bodySmall(color: AppColors.textMuted),
         border: OutlineInputBorder(

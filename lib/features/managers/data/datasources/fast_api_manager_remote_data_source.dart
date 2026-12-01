@@ -24,8 +24,8 @@ class FastApiManagerRemoteDataSource implements ManagerRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -141,10 +141,7 @@ class FastApiManagerRemoteDataSource implements ManagerRemoteDataSource {
     String? sort,
     String? order,
   }) {
-    final query = <String, String>{
-      'page': '$page',
-      'page_size': '$pageSize',
-    };
+    final query = <String, String>{'page': '$page', 'page_size': '$pageSize'};
     if (search != null && search.isNotEmpty) query['search'] = search;
     if (status != null && status.isNotEmpty) query['status'] = status;
     query['sort'] = sort ?? 'created_at';
@@ -154,7 +151,7 @@ class FastApiManagerRemoteDataSource implements ManagerRemoteDataSource {
 
   @override
   Future<({List<ManagerItem> items, ManagerPagination pagination})>
-      getManagers({
+  getManagers({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -164,14 +161,17 @@ class FastApiManagerRemoteDataSource implements ManagerRemoteDataSource {
     String? order,
   }) {
     return _guard(() async {
-      final uri = _uri('/managers', _listQuery(
-        page: page,
-        pageSize: pageSize,
-        search: search,
-        status: status,
-        sort: sort,
-        order: order,
-      ));
+      final uri = _uri(
+        '/managers',
+        _listQuery(
+          page: page,
+          pageSize: pageSize,
+          search: search,
+          status: status,
+          sort: sort,
+          order: order,
+        ),
+      );
       final response = await _send('GET', uri, accessToken: accessToken);
 
       if (response.statusCode == 200) {

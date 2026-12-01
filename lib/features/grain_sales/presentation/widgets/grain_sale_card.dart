@@ -10,11 +10,7 @@ class GrainSaleCard extends StatelessWidget {
   final GrainSaleItem item;
   final VoidCallback onTap;
 
-  const GrainSaleCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const GrainSaleCard({super.key, required this.item, required this.onTap});
 
   String _formatRelativeTime(DateTime dt) {
     final now = DateTime.now();
@@ -49,7 +45,9 @@ class GrainSaleCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.canopyLight,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.canopy.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.canopy.withValues(alpha: 0.3),
+                  ),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -71,8 +69,11 @@ class GrainSaleCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.grainType} (Grade ${item.grade}) · ${item.goodMaterialQuintals} qtl',
-                      style: AppTypography.bodySmall(color: AppColors.textMuted),
+                      '${item.grainType} (Grade ${item.grade}) · '
+                      '${item.goodMaterialKg} kg (${item.goodMaterialQuintals} qtl)',
+                      style: AppTypography.bodySmall(
+                        color: AppColors.textMuted,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

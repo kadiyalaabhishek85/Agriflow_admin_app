@@ -50,7 +50,10 @@ class MockLocalDataSource implements AuthLocalDataSource {
   }
 
   @override
-  Future<void> updateTokens({required String accessToken, required String refreshToken}) async {}
+  Future<void> updateTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {}
 
   @override
   Future<void> updateUser(AuthUser user) async {}
@@ -69,11 +72,14 @@ class FakeRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
-  Future<AuthSession> login({required String phone, required String password}) =>
-      throw UnimplementedError();
+  Future<AuthSession> login({
+    required String phone,
+    required String password,
+  }) => throw UnimplementedError();
 
   @override
-  Future<AuthUser> getMe({required String accessToken}) => throw UnimplementedError();
+  Future<AuthUser> getMe({required String accessToken}) =>
+      throw UnimplementedError();
 
   @override
   Future<AuthSession> refreshToken({required String refreshToken}) =>
@@ -88,8 +94,7 @@ class FakeRemoteDataSource implements AuthRemoteDataSource {
     required String phone,
     required String code,
     required String newPassword,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }
 
 void main() {
@@ -97,53 +102,71 @@ void main() {
     test('Backend logout success clears local session and tokens', () async {
       final local = MockLocalDataSource();
       final remote = FakeRemoteDataSource(onLogout: (token) async {});
-      final repo = AuthRepositoryImpl(remoteDataSource: remote, localDataSource: local);
-
-      await repo.logout();
-
-      expect(local.clearCallCount, 1);
-      expect(local.accessToken, isNull);
-      expect(local.refreshToken, isNull);
-      expect(local.session, isNull);
-    });
-
-    test('Backend logout failure (500) STILL clears local tokens in finally block', () async {
-      final local = MockLocalDataSource();
-      final remote = FakeRemoteDataSource(
-        onLogout: (token) async {
-          throw const AuthException(message: 'Server error 500', statusCode: 500);
-        },
+      final repo = AuthRepositoryImpl(
+        remoteDataSource: remote,
+        localDataSource: local,
       );
-      final repo = AuthRepositoryImpl(remoteDataSource: remote, localDataSource: local);
 
       await repo.logout();
 
-      // Tokens MUST be cleared even when server threw an error
       expect(local.clearCallCount, 1);
       expect(local.accessToken, isNull);
       expect(local.refreshToken, isNull);
       expect(local.session, isNull);
     });
 
-    test('Offline network error (SocketException) STILL clears local tokens in finally block', () async {
-      final local = MockLocalDataSource();
-      final remote = FakeRemoteDataSource(
-        onLogout: (token) async {
-          throw const AuthException(
-            message: 'Unable to connect to server',
-            isNetworkError: true,
-          );
-        },
-      );
-      final repo = AuthRepositoryImpl(remoteDataSource: remote, localDataSource: local);
+    test(
+      'Backend logout failure (500) STILL clears local tokens in finally block',
+      () async {
+        final local = MockLocalDataSource();
+        final remote = FakeRemoteDataSource(
+          onLogout: (token) async {
+            throw const AuthException(
+              message: 'Server error 500',
+              statusCode: 500,
+            );
+          },
+        );
+        final repo = AuthRepositoryImpl(
+          remoteDataSource: remote,
+          localDataSource: local,
+        );
 
-      await repo.logout();
+        await repo.logout();
 
-      // Tokens MUST be cleared even when offline
-      expect(local.clearCallCount, 1);
-      expect(local.accessToken, isNull);
-      expect(local.refreshToken, isNull);
-      expect(local.session, isNull);
-    });
+        // Tokens MUST be cleared even when server threw an error
+        expect(local.clearCallCount, 1);
+        expect(local.accessToken, isNull);
+        expect(local.refreshToken, isNull);
+        expect(local.session, isNull);
+      },
+    );
+
+    test(
+      'Offline network error (SocketException) STILL clears local tokens in finally block',
+      () async {
+        final local = MockLocalDataSource();
+        final remote = FakeRemoteDataSource(
+          onLogout: (token) async {
+            throw const AuthException(
+              message: 'Unable to connect to server',
+              isNetworkError: true,
+            );
+          },
+        );
+        final repo = AuthRepositoryImpl(
+          remoteDataSource: remote,
+          localDataSource: local,
+        );
+
+        await repo.logout();
+
+        // Tokens MUST be cleared even when offline
+        expect(local.clearCallCount, 1);
+        expect(local.accessToken, isNull);
+        expect(local.refreshToken, isNull);
+        expect(local.session, isNull);
+      },
+    );
   });
 }

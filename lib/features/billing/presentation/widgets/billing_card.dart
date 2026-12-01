@@ -52,7 +52,10 @@ class BillingCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceAlt,
                           borderRadius: BorderRadius.circular(6),
@@ -134,7 +137,9 @@ class BillingCard extends StatelessWidget {
                                     ? Icons.arrow_downward_rounded
                                     : Icons.arrow_upward_rounded,
                                 size: 13,
-                                color: isCredit ? AppColors.good : AppColors.bad,
+                                color: isCredit
+                                    ? AppColors.good
+                                    : AppColors.bad,
                               ),
                               const SizedBox(width: 3),
                               Expanded(
@@ -142,11 +147,15 @@ class BillingCard extends StatelessWidget {
                                   TextSpan(
                                     children: [
                                       TextSpan(
-                                        text: isCredit ? 'Credit • ' : 'Debit • ',
+                                        text: isCredit
+                                            ? 'Credit • '
+                                            : 'Debit • ',
                                         style: GoogleFonts.manrope(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
-                                          color: isCredit ? AppColors.good : AppColors.bad,
+                                          color: isCredit
+                                              ? AppColors.good
+                                              : AppColors.bad,
                                         ),
                                       ),
                                       TextSpan(
@@ -186,10 +195,14 @@ class BillingCard extends StatelessWidget {
                 ),
 
                 // Description if present
-                if (item.description != null && item.description!.trim().isNotEmpty) ...[
+                if (item.description != null &&
+                    item.description!.trim().isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceAlt,
                       borderRadius: BorderRadius.circular(8),
@@ -216,7 +229,10 @@ class BillingCard extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
                       onPressed: onPay,
-                      icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                      icon: const Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 16,
+                      ),
                       label: Text(
                         'Mark Paid / Settle',
                         style: GoogleFonts.manrope(
@@ -227,7 +243,10 @@ class BillingCard extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.canopyDeep,
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                       ),
                     ),
                   ),

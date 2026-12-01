@@ -11,7 +11,8 @@ import '../../domain/exceptions/market_rates_exception.dart';
 import 'market_rates_remote_data_source.dart';
 
 /// FastAPI implementation of MarketRatesRemoteDataSource.
-class FastApiMarketRatesRemoteDataSource implements MarketRatesRemoteDataSource {
+class FastApiMarketRatesRemoteDataSource
+    implements MarketRatesRemoteDataSource {
   static const String defaultBaseUrl = ApiClient.defaultBaseUrl;
   static const String apiPrefix = '/api/v1';
 
@@ -23,8 +24,8 @@ class FastApiMarketRatesRemoteDataSource implements MarketRatesRemoteDataSource 
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Uri _uri(String path) => Uri.parse('$baseUrl$apiPrefix$path');
 
@@ -75,15 +76,15 @@ class FastApiMarketRatesRemoteDataSource implements MarketRatesRemoteDataSource 
     }
   }
 
-  Future<List<MarketRateItem>> _fetchRates(
-    Uri uri, {
-    String? token,
-  }) async {
+  Future<List<MarketRateItem>> _fetchRates(Uri uri, {String? token}) async {
     try {
       final http.Response response;
       final authClient = apiClient;
       if (token != null && token.isNotEmpty && authClient != null) {
-        response = await authClient.get(uri, timeout: const Duration(seconds: 25));
+        response = await authClient.get(
+          uri,
+          timeout: const Duration(seconds: 25),
+        );
       } else {
         response = await client
             .get(uri, headers: _headers(token: token))
@@ -117,9 +118,7 @@ class FastApiMarketRatesRemoteDataSource implements MarketRatesRemoteDataSource 
   }
 
   @override
-  Future<List<MarketRateItem>> getRates({
-    required String accessToken,
-  }) async {
+  Future<List<MarketRateItem>> getRates({required String accessToken}) async {
     try {
       return await _fetchRates(_uri('/market-rates'), token: accessToken);
     } catch (_) {

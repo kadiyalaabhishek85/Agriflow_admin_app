@@ -32,7 +32,9 @@ class MockWarehouseRepository implements WarehouseRepository {
   WarehouseException? exceptionToThrow;
 
   @override
-  Future<List<WarehouseItem>> getWarehouses({required String accessToken}) async {
+  Future<List<WarehouseItem>> getWarehouses({
+    required String accessToken,
+  }) async {
     if (shouldThrow) {
       throw exceptionToThrow ?? const WarehouseServerException();
     }
@@ -466,31 +468,34 @@ void main() {
   });
 
   group('Milestone 5 Step 7 — Domain Entity (WarehouseSlotItem)', () {
-    test('parses JSON, computes available capacity, and detects active/cancelled', () {
-      final json = {
-        'id': 'slot-1',
-        'warehouse_id': 'wh-1',
-        'slot_date': '2026-10-01',
-        'start_time': '09:00:00',
-        'end_time': '12:00:00',
-        'capacity_kg': '10000.00',
-        'booked_kg': '4000.00',
-        'status': 'active',
-      };
+    test(
+      'parses JSON, computes available capacity, and detects active/cancelled',
+      () {
+        final json = {
+          'id': 'slot-1',
+          'warehouse_id': 'wh-1',
+          'slot_date': '2026-10-01',
+          'start_time': '09:00:00',
+          'end_time': '12:00:00',
+          'capacity_kg': '10000.00',
+          'booked_kg': '4000.00',
+          'status': 'active',
+        };
 
-      final item = WarehouseSlotItem.fromJson(json);
+        final item = WarehouseSlotItem.fromJson(json);
 
-      expect(item.id, 'slot-1');
-      expect(item.capacityKg, 10000.0);
-      expect(item.bookedKg, 4000.0);
-      expect(item.capacityQtl, 100.0);
-      expect(item.bookedQtl, 40.0);
-      expect(item.availableKg, 6000.0);
-      expect(item.availableQtl, 60.0);
-      expect(item.isActive, isTrue);
-      expect(item.isCancelled, isFalse);
-      expect(item.displayTimeRange, '09:00 - 12:00');
-    });
+        expect(item.id, 'slot-1');
+        expect(item.capacityKg, 10000.0);
+        expect(item.bookedKg, 4000.0);
+        expect(item.capacityQtl, 100.0);
+        expect(item.bookedQtl, 40.0);
+        expect(item.availableKg, 6000.0);
+        expect(item.availableQtl, 60.0);
+        expect(item.isActive, isTrue);
+        expect(item.isCancelled, isFalse);
+        expect(item.displayTimeRange, '09:00 - 12:00');
+      },
+    );
 
     test('detects cancelled status accurately', () {
       final json = {
@@ -512,7 +517,9 @@ void main() {
 
   group('Milestone 5 Step 7 — Exceptions', () {
     test('exception hierarchy preserves messages', () {
-      const e401 = WarehouseUnauthorizedException(message: 'Unauthorized token');
+      const e401 = WarehouseUnauthorizedException(
+        message: 'Unauthorized token',
+      );
       expect(e401.message, 'Unauthorized token');
 
       const e403 = WarehouseForbiddenException(message: 'Admin only');
@@ -552,7 +559,7 @@ void main() {
                 'total_capacity_kg': 50000.0,
                 'current_load_kg': 10000.0,
                 'is_active': true,
-              }
+              },
             ]),
             200,
           );
@@ -574,7 +581,8 @@ void main() {
 
     test('createWarehouse sends POST and parses response', () async {
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouses' && request.method == 'POST') {
+        if (request.url.path == '/api/v1/warehouses' &&
+            request.method == 'POST') {
           final body = jsonDecode(request.body);
           expect(body['name'], 'New Terminal');
           expect(body['total_capacity_kg'], 60000.0);
@@ -613,7 +621,8 @@ void main() {
 
     test('updateWarehouse sends PATCH with fields', () async {
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouses/wh-1' && request.method == 'PATCH') {
+        if (request.url.path == '/api/v1/warehouses/wh-1' &&
+            request.method == 'PATCH') {
           final body = jsonDecode(request.body);
           expect(body['name'], 'Updated Name');
           return http.Response(
@@ -649,7 +658,8 @@ void main() {
     test('deleteWarehouse sends DELETE', () async {
       bool deleted = false;
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouses/wh-1' && request.method == 'DELETE') {
+        if (request.url.path == '/api/v1/warehouses/wh-1' &&
+            request.method == 'DELETE') {
           deleted = true;
           return http.Response('', 204);
         }
@@ -680,7 +690,13 @@ void main() {
 
         expect(
           () => repo.getWarehouses(accessToken: 'token'),
-          throwsA(isA<WarehouseException>().having((e) => e.runtimeType, 'type', expectedType)),
+          throwsA(
+            isA<WarehouseException>().having(
+              (e) => e.runtimeType,
+              'type',
+              expectedType,
+            ),
+          ),
         );
       }
 
@@ -692,46 +708,51 @@ void main() {
       testStatus(500, WarehouseServerException);
     });
 
-    test('addWarehouseInventory sends POST /warehouses/{id}/inventory', () async {
-      final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouses/wh-1/inventory' && request.method == 'POST') {
-          final body = jsonDecode(request.body);
-          expect(body['grain_type'], 'Wheat');
-          expect(body['quantity_kg'], 5000.0);
+    test(
+      'addWarehouseInventory sends POST /warehouses/{id}/inventory',
+      () async {
+        final mockClient = MockClient((request) async {
+          if (request.url.path == '/api/v1/warehouses/wh-1/inventory' &&
+              request.method == 'POST') {
+            final body = jsonDecode(request.body);
+            expect(body['grain_type'], 'Wheat');
+            expect(body['quantity_kg'], 5000.0);
 
-          return http.Response(
-            jsonEncode({
-              'id': 'inv-101',
-              'warehouse_id': 'wh-1',
-              'grain_type': 'Wheat',
-              'quantity_kg': 5000.0,
-            }),
-            201,
-          );
-        }
-        return http.Response('Error', 400);
-      });
+            return http.Response(
+              jsonEncode({
+                'id': 'inv-101',
+                'warehouse_id': 'wh-1',
+                'grain_type': 'Wheat',
+                'quantity_kg': 5000.0,
+              }),
+              201,
+            );
+          }
+          return http.Response('Error', 400);
+        });
 
-      final dataSource = FastApiWarehouseRemoteDataSource(
-        baseUrl: 'https://test.api.com',
-        client: mockClient,
-      );
-      final repo = WarehouseRepositoryImpl(remoteDataSource: dataSource);
+        final dataSource = FastApiWarehouseRemoteDataSource(
+          baseUrl: 'https://test.api.com',
+          client: mockClient,
+        );
+        final repo = WarehouseRepositoryImpl(remoteDataSource: dataSource);
 
-      final inv = await repo.addWarehouseInventory(
-        accessToken: 'token',
-        warehouseId: 'wh-1',
-        grainType: 'Wheat',
-        quantityKg: 5000.0,
-      );
+        final inv = await repo.addWarehouseInventory(
+          accessToken: 'token',
+          warehouseId: 'wh-1',
+          grainType: 'Wheat',
+          quantityKg: 5000.0,
+        );
 
-      expect(inv.id, 'inv-101');
-      expect(inv.quantityKg, 5000.0);
-    });
+        expect(inv.id, 'inv-101');
+        expect(inv.quantityKg, 5000.0);
+      },
+    );
 
     test('createWarehouseSlot sends POST /warehouse-slots', () async {
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouse-slots' && request.method == 'POST') {
+        if (request.url.path == '/api/v1/warehouse-slots' &&
+            request.method == 'POST') {
           final body = jsonDecode(request.body);
           expect(body['warehouse_id'], 'wh-1');
           expect(body['capacity_kg'], 10000.0);
@@ -774,7 +795,8 @@ void main() {
 
     test('updateWarehouseSlot with status cancelled sends PATCH', () async {
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouse-slots/slot-1' && request.method == 'PATCH') {
+        if (request.url.path == '/api/v1/warehouse-slots/slot-1' &&
+            request.method == 'PATCH') {
           final body = jsonDecode(request.body);
           expect(body['status'], 'cancelled');
 
@@ -813,7 +835,8 @@ void main() {
     test('deleteWarehouseSlot sends DELETE /warehouse-slots/{id}', () async {
       bool deleted = false;
       final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouse-slots/slot-1' && request.method == 'DELETE') {
+        if (request.url.path == '/api/v1/warehouse-slots/slot-1' &&
+            request.method == 'DELETE') {
           deleted = true;
           return http.Response('', 204);
         }
@@ -966,7 +989,9 @@ void main() {
 
       expect(success, isTrue);
       expect(controller.warehouses.length, 4);
-      final created = controller.warehouses.firstWhere((w) => w.name == 'Dhone Warehouse');
+      final created = controller.warehouses.firstWhere(
+        (w) => w.name == 'Dhone Warehouse',
+      );
       expect(created.totalCapacityKg, 30000.0);
     });
 
@@ -993,21 +1018,27 @@ void main() {
       expect(controller.warehouses.any((w) => w.id == 'wh-3'), isFalse);
     });
 
-    test('addInventory adds stock in Qtl and updates warehouse current load', () async {
-      await controller.loadWarehouses();
-      await controller.selectWarehouse(controller.warehouses.first);
-      expect(controller.selectedWarehouse!.currentLoadKg, 40000.0);
+    test(
+      'addInventory adds stock in Qtl and updates warehouse current load',
+      () async {
+        await controller.loadWarehouses();
+        await controller.selectWarehouse(controller.warehouses.first);
+        expect(controller.selectedWarehouse!.currentLoadKg, 40000.0);
 
-      final success = await controller.addInventory(
-        warehouseId: 'wh-1',
-        grainType: 'Wheat',
-        quantityKg: 5000.0, // 50 Qtl = 5,000 Kg
-      );
+        final success = await controller.addInventory(
+          warehouseId: 'wh-1',
+          grainType: 'Wheat',
+          quantityKg: 5000.0, // 50 Qtl = 5,000 Kg
+        );
 
-      expect(success, isTrue);
-      expect(controller.selectedInventory.any((i) => i.grainType == 'Wheat'), isTrue);
-      expect(controller.selectedWarehouse!.currentLoadKg, 45000.0);
-    });
+        expect(success, isTrue);
+        expect(
+          controller.selectedInventory.any((i) => i.grainType == 'Wheat'),
+          isTrue,
+        );
+        expect(controller.selectedWarehouse!.currentLoadKg, 45000.0);
+      },
+    );
 
     test('createSlot creates a slot with converted capacity', () async {
       await controller.loadWarehouses();
@@ -1075,12 +1106,17 @@ void main() {
     test('handles 403 Forbidden gracefully without corrupting state', () async {
       await controller.loadWarehouses();
       mockRepo.shouldThrow = true;
-      mockRepo.exceptionToThrow = const WarehouseForbiddenException(message: 'You do not have permission to delete this warehouse.');
+      mockRepo.exceptionToThrow = const WarehouseForbiddenException(
+        message: 'You do not have permission to delete this warehouse.',
+      );
 
       final success = await controller.deleteWarehouse('wh-1');
 
       expect(success, isFalse);
-      expect(controller.errorMessage, 'You do not have permission to delete this warehouse.');
+      expect(
+        controller.errorMessage,
+        'You do not have permission to delete this warehouse.',
+      );
       expect(controller.warehouses.length, 3); // Unchanged state
     });
   });
@@ -1140,38 +1176,43 @@ void main() {
       );
     });
 
-    testWidgets('WarehouseCard renders name, location, occupancy, and status pill', (tester) async {
-      const item = WarehouseItem(
-        id: 'wh-1',
-        name: 'Kurnool Storage Hub',
-        address: 'Industrial Area, Kurnool',
-        totalCapacityKg: 100000.0,
-        currentLoadKg: 40000.0,
-        location: 'Kurnool',
-        isActive: true,
-      );
+    testWidgets(
+      'WarehouseCard renders name, location, occupancy, and status pill',
+      (tester) async {
+        const item = WarehouseItem(
+          id: 'wh-1',
+          name: 'Kurnool Storage Hub',
+          address: 'Industrial Area, Kurnool',
+          totalCapacityKg: 100000.0,
+          currentLoadKg: 40000.0,
+          location: 'Kurnool',
+          isActive: true,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: WarehouseCard(
-              warehouse: item,
-              isAdmin: true,
-              onTap: () {},
-              onEdit: () {},
-              onDelete: () {},
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WarehouseCard(
+                warehouse: item,
+                isAdmin: true,
+                onTap: () {},
+                onEdit: () {},
+                onDelete: () {},
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Kurnool Storage Hub'), findsOneWidget);
-      expect(find.text('Kurnool • Industrial Area, Kurnool'), findsOneWidget);
-      expect(find.text('40.0%'), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
-    });
+        expect(find.text('Kurnool Storage Hub'), findsOneWidget);
+        expect(find.text('Kurnool • Industrial Area, Kurnool'), findsOneWidget);
+        expect(find.text('40.0%'), findsOneWidget);
+        expect(find.text('Active'), findsOneWidget);
+      },
+    );
 
-    testWidgets('WarehouseCard hides Admin mutation menu for Manager', (tester) async {
+    testWidgets('WarehouseCard hides Admin mutation menu for Manager', (
+      tester,
+    ) async {
       const item = WarehouseItem(
         id: 'wh-1',
         name: 'Kurnool Storage Hub',
@@ -1197,15 +1238,14 @@ void main() {
       expect(find.byType(PopupMenuButton<String>), findsNothing);
     });
 
-    testWidgets('WarehouseScreen renders list, search bar, and summary strip', (tester) async {
+    testWidgets('WarehouseScreen renders list, search bar, and summary strip', (
+      tester,
+    ) async {
       await controller.loadWarehouses();
 
       await tester.pumpWidget(
         MaterialApp(
-          home: WarehouseScreen(
-            controller: controller,
-            isAdmin: true,
-          ),
+          home: WarehouseScreen(controller: controller, isAdmin: true),
         ),
       );
       await tester.pump();
@@ -1214,7 +1254,14 @@ void main() {
       expect(find.text('Kurnool Storage Hub'), findsOneWidget);
       expect(find.text('Nandyal Depot'), findsOneWidget);
       expect(find.text('Adoni Terminal'), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsOneWidget); // Admin has FAB
+      expect(find.text('Facilities'), findsOneWidget);
+      expect(find.text('Total Capacity'), findsOneWidget);
+      expect(find.text('Current Load'), findsOneWidget);
+      expect(find.text('Avg Occupancy'), findsOneWidget);
+      expect(
+        find.byType(FloatingActionButton),
+        findsOneWidget,
+      ); // Admin has FAB
     });
 
     testWidgets('WarehouseScreen hides FAB for Manager', (tester) async {
@@ -1233,20 +1280,23 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('AddEditWarehouseSheet validates required fields', (tester) async {
+    testWidgets('AddEditWarehouseSheet validates required fields', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AddEditWarehouseSheet(
-              onSave: ({
-                required name,
-                required address,
-                required totalCapacityKg,
-                location,
-                contactNumber,
-                managerId,
-                isActive,
-              }) async => true,
+              onSave:
+                  ({
+                    required name,
+                    required address,
+                    required totalCapacityKg,
+                    location,
+                    contactNumber,
+                    managerId,
+                    isActive,
+                  }) async => true,
             ),
           ),
         ),
@@ -1258,23 +1308,26 @@ void main() {
       await tester.tap(find.text('Create Warehouse'));
       await tester.pump();
 
-      expect(find.text('Warehouse name must be at least 2 characters.'), findsOneWidget);
-      expect(find.text('Address must be at least 4 characters.'), findsOneWidget);
-      expect(find.text('Enter a valid positive capacity in Quintals.'), findsOneWidget);
+      expect(find.text('Warehouse name is required.'), findsOneWidget);
+      expect(find.text('Address is required.'), findsOneWidget);
+      expect(find.text('Capacity is required.'), findsOneWidget);
     });
 
-    testWidgets('AddInventorySheet validates grain type and quantity', (tester) async {
+    testWidgets('AddInventorySheet validates grain type and quantity', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AddInventorySheet(
               warehouseId: 'wh-1',
               warehouseName: 'Kurnool Depot',
-              onAdd: ({
-                required warehouseId,
-                required grainType,
-                required quantityKg,
-              }) async => true,
+              onAdd:
+                  ({
+                    required warehouseId,
+                    required grainType,
+                    required quantityKg,
+                  }) async => true,
             ),
           ),
         ),
@@ -1283,23 +1336,26 @@ void main() {
       await tester.tap(find.text('Add Inventory'));
       await tester.pump();
 
-      expect(find.text('Enter a valid positive quantity in Quintals.'), findsOneWidget);
+      expect(find.text('Quantity is required.'), findsOneWidget);
     });
 
-    testWidgets('CreateSlotSheet validates date and time inputs', (tester) async {
+    testWidgets('CreateSlotSheet validates date and time inputs', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: CreateSlotSheet(
               warehouseId: 'wh-1',
               warehouseName: 'Kurnool Depot',
-              onCreate: ({
-                required warehouseId,
-                required slotDate,
-                required startTime,
-                required endTime,
-                required capacityKg,
-              }) async => true,
+              onCreate:
+                  ({
+                    required warehouseId,
+                    required slotDate,
+                    required startTime,
+                    required endTime,
+                    required capacityKg,
+                  }) async => true,
             ),
           ),
         ),
@@ -1309,17 +1365,15 @@ void main() {
       expect(find.text('Create Slot'), findsOneWidget);
     });
 
-    testWidgets('WarehouseDetailSheet displays warehouse metrics and tabs', (tester) async {
+    testWidgets('WarehouseDetailSheet displays warehouse metrics and tabs', (
+      tester,
+    ) async {
       await controller.loadWarehouses();
       await controller.selectWarehouse(controller.warehouses.first);
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: WarehouseDetailSheet(
-              controller: controller,
-            ),
-          ),
+          home: Scaffold(body: WarehouseDetailSheet(controller: controller)),
         ),
       );
       await tester.pump();
@@ -1329,249 +1383,269 @@ void main() {
       expect(find.text('Booking Slots'), findsOneWidget);
     });
 
-    testWidgets('WarehouseDetailSheet displays booked grain stock when stored inventory is empty', (tester) async {
-      final mockClient = MockClient((request) async {
-        if (request.url.path == '/api/v1/warehouses') {
-          return http.Response(
-            jsonEncode([
-              {
-                'id': 'wh-booked',
-                'name': '134e5267890-',
-                'address': 'bfehjebfdhjkn',
-                'total_capacity_kg': 300.0,
-                'current_load_kg': 300.0,
-                'is_active': true,
-              },
-            ]),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/warehouses/wh-booked/inventory') {
-          return http.Response(jsonEncode([]), 200);
-        }
-        if (request.url.path == '/api/v1/warehouses/wh-booked/slots') {
-          return http.Response(jsonEncode([]), 200);
-        }
-        if (request.url.path == '/api/v1/bookings') {
-          return http.Response(
-            jsonEncode({
-              'data': [
+    testWidgets(
+      'WarehouseDetailSheet displays booked grain stock when stored inventory is empty',
+      (tester) async {
+        final mockClient = MockClient((request) async {
+          if (request.url.path == '/api/v1/warehouses') {
+            return http.Response(
+              jsonEncode([
                 {
-                  'id': 'bk-1',
-                  'warehouse_id': 'wh-booked',
-                  'grain_type': 'Groundnut (Pods)',
-                  'quantity_kg': 300.0,
-                  'status': 'confirmed',
+                  'id': 'wh-booked',
+                  'name': '134e5267890-',
+                  'address': 'bfehjebfdhjkn',
+                  'total_capacity_kg': 300.0,
+                  'current_load_kg': 300.0,
+                  'is_active': true,
                 },
-                {
-                  'id': 'bk-2',
-                  'warehouse_id': 'wh-booked',
-                  'grain_type': 'Paddy',
-                  'quantity_kg': 50.0,
-                  'status': 'cancelled',
+              ]),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/warehouses/wh-booked/inventory') {
+            return http.Response(jsonEncode([]), 200);
+          }
+          if (request.url.path == '/api/v1/warehouses/wh-booked/slots') {
+            return http.Response(jsonEncode([]), 200);
+          }
+          if (request.url.path == '/api/v1/bookings') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'id': 'bk-1',
+                    'warehouse_id': 'wh-booked',
+                    'grain_type': 'Groundnut (Pods)',
+                    'quantity_kg': 300.0,
+                    'status': 'confirmed',
+                  },
+                  {
+                    'id': 'bk-2',
+                    'warehouse_id': 'wh-booked',
+                    'grain_type': 'Paddy',
+                    'quantity_kg': 50.0,
+                    'status': 'cancelled',
+                  },
+                ],
+                'pagination': {
+                  'page': 1,
+                  'page_size': 100,
+                  'total': 2,
+                  'total_pages': 1,
                 },
-              ],
-              'pagination': {'page': 1, 'page_size': 100, 'total': 2, 'total_pages': 1},
-            }),
-            200,
-          );
-        }
-        return http.Response('Not found', 404);
-      });
+              }),
+              200,
+            );
+          }
+          return http.Response('Not found', 404);
+        });
 
-      final repo = WarehouseRepositoryImpl(
-        remoteDataSource: FastApiWarehouseRemoteDataSource(
-          baseUrl: 'https://test.api.com',
-          client: mockClient,
-        ),
-      );
-      final bookedController = WarehouseController(
-        repository: repo,
-        accessToken: 'token',
-      );
-      await bookedController.loadWarehouses();
-      await bookedController.selectWarehouse(bookedController.warehouses.first);
+        final repo = WarehouseRepositoryImpl(
+          remoteDataSource: FastApiWarehouseRemoteDataSource(
+            baseUrl: 'https://test.api.com',
+            client: mockClient,
+          ),
+        );
+        final bookedController = WarehouseController(
+          repository: repo,
+          accessToken: 'token',
+        );
+        await bookedController.loadWarehouses();
+        await bookedController.selectWarehouse(
+          bookedController.warehouses.first,
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: WarehouseDetailSheet(
-              controller: bookedController,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: WarehouseDetailSheet(controller: bookedController),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('Stored Commodities (1)'), findsOneWidget);
-      expect(find.text('Groundnut (Pods)'), findsOneWidget);
-      expect(find.textContaining('Booked Intake'), findsOneWidget);
-      expect(find.text('3.0 Qtl'), findsWidgets);
-      expect(find.text('Paddy'), findsNothing);
-      bookedController.dispose();
-    });
+        expect(find.text('Stored Commodities (1)'), findsOneWidget);
+        expect(find.text('Groundnut (Pods)'), findsOneWidget);
+        expect(find.textContaining('Booked Intake'), findsOneWidget);
+        expect(find.text('3.0 Qtl'), findsWidgets);
+        expect(find.text('Paddy'), findsNothing);
+        bookedController.dispose();
+      },
+    );
 
-    testWidgets('AddInventorySheet shows inline capacity error and backend errorMessage without closing', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AddInventorySheet(
-              warehouseId: 'wh-1',
-              warehouseName: 'john',
-              availableCapacityKg: 334.0,
-              errorMessage: () => 'Warehouse quota exceeded',
-              onAdd: ({
-                required warehouseId,
-                required grainType,
-                required quantityKg,
-              }) async => false,
+    testWidgets(
+      'AddInventorySheet shows inline capacity error and backend errorMessage without closing',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AddInventorySheet(
+                warehouseId: 'wh-1',
+                warehouseName: 'john',
+                availableCapacityKg: 334.0,
+                errorMessage: () => 'Warehouse quota exceeded',
+                onAdd:
+                    ({
+                      required warehouseId,
+                      required grainType,
+                      required quantityKg,
+                    }) async => false,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.enterText(find.byType(TextField).last, '50');
-      await tester.tap(find.text('Add Inventory'));
-      await tester.pump();
-      expect(
-        find.text('Exceeds available warehouse space (3.3 Qtl available).'),
-        findsOneWidget,
-      );
+        await tester.enterText(find.byType(TextField).last, '50');
+        await tester.tap(find.text('Add Inventory'));
+        await tester.pump();
+        expect(
+          find.text('Exceeds available warehouse space (3.3 Qtl available).'),
+          findsOneWidget,
+        );
 
-      await tester.enterText(find.byType(TextField).last, '2');
-      await tester.tap(find.text('Add Inventory'));
-      await tester.pumpAndSettle();
-      expect(find.text('Warehouse quota exceeded'), findsOneWidget);
-    });
+        await tester.enterText(find.byType(TextField).last, '2');
+        await tester.tap(find.text('Add Inventory'));
+        await tester.pumpAndSettle();
+        expect(find.text('Warehouse quota exceeded'), findsOneWidget);
+      },
+    );
 
-    testWidgets('CreateSlotSheet validates time window and surfaces backend errorMessage', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CreateSlotSheet(
-              warehouseId: 'wh-1',
-              warehouseName: 'john',
-              errorMessage: () => 'Token expired on server',
-              onCreate: ({
-                required warehouseId,
-                required slotDate,
-                required startTime,
-                required endTime,
-                required capacityKg,
-              }) async => false,
+    testWidgets(
+      'CreateSlotSheet validates time window and surfaces backend errorMessage',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: CreateSlotSheet(
+                warehouseId: 'wh-1',
+                warehouseName: 'john',
+                errorMessage: () => 'Token expired on server',
+                onCreate:
+                    ({
+                      required warehouseId,
+                      required slotDate,
+                      required startTime,
+                      required endTime,
+                      required capacityKg,
+                    }) async => false,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Create Slot'));
-      await tester.pumpAndSettle();
-      expect(find.text('Token expired on server'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        await tester.tap(find.text('Create Slot'));
+        await tester.pumpAndSettle();
+        expect(find.text('Token expired on server'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('AddEditWarehouseSheet editing mode has Material ancestor and renders server error inline', (tester) async {
-      const existing = WarehouseItem(
-        id: 'wh-1',
-        name: 'QA Warehouses 2026-09-29',
-        address: 'QA Automation Address',
-        totalCapacityKg: 2000.0,
-        currentLoadKg: 500.0,
-        location: 'QA Test Lab',
-        contactNumber: '+91 9000000001',
-        isActive: true,
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AddEditWarehouseSheet(
-              warehouse: existing,
-              errorMessage: () => 'Cannot update facility capacity',
-              onSave: ({
-                required name,
-                required address,
-                required totalCapacityKg,
-                location,
-                contactNumber,
-                managerId,
-                isActive,
-              }) async => false,
+    testWidgets(
+      'AddEditWarehouseSheet editing mode has Material ancestor and renders server error inline',
+      (tester) async {
+        const existing = WarehouseItem(
+          id: 'wh-1',
+          name: 'QA Warehouses 2026-09-29',
+          address: 'QA Automation Address',
+          totalCapacityKg: 2000.0,
+          currentLoadKg: 500.0,
+          location: 'QA Test Lab',
+          contactNumber: '+91 9000000001',
+          isActive: true,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AddEditWarehouseSheet(
+                warehouse: existing,
+                errorMessage: () => 'Cannot update facility capacity',
+                onSave:
+                    ({
+                      required name,
+                      required address,
+                      required totalCapacityKg,
+                      location,
+                      contactNumber,
+                      managerId,
+                      isActive,
+                    }) async => false,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.ensureVisible(find.text('Save Changes'));
-      await tester.tap(find.text('Save Changes'));
-      await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Save Changes'));
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Cannot update facility capacity'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Cannot update facility capacity'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('WarehouseScreen renders single-line fitted filter chips without clipping', (tester) async {
-      tester.view.physicalSize = const Size(360, 740);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'WarehouseScreen renders single-line fitted filter chips without clipping',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 740);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      await controller.loadWarehouses();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: WarehouseScreen(
-            controller: controller,
-            isAdmin: true,
+        await controller.loadWarehouses();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WarehouseScreen(controller: controller, isAdmin: true),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('All Locations (4)'), findsOneWidget);
-      expect(find.text('Active (4)'), findsOneWidget);
-      expect(find.text('Inactive (0)'), findsOneWidget);
-      expect(find.text('Near/Over Full (2)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('All Locations (4)'), findsOneWidget);
+        expect(find.text('Active (4)'), findsOneWidget);
+        expect(find.text('Inactive (0)'), findsOneWidget);
+        expect(find.text('Near/Over Full (2)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('WarehouseScreen Inactive filter chip filters inactive warehouses and supports reactivation', (tester) async {
-      mockRepo.warehouses = [
-        ...mockRepo.warehouses,
-        const WarehouseItem(
-          id: 'wh-inactive-1',
-          name: 'abhi testings',
-          address: 'kurnool main road',
-          totalCapacityKg: 300.0,
-          currentLoadKg: 0.0,
-          location: 'kurnool',
-          isActive: false,
-        ),
-      ];
-      await controller.loadWarehouses();
-      expect(controller.inactiveWarehousesCount, 1);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: WarehouseScreen(
-            controller: controller,
-            isAdmin: true,
+    testWidgets(
+      'WarehouseScreen Inactive filter chip filters inactive warehouses and supports reactivation',
+      (tester) async {
+        mockRepo.warehouses = [
+          ...mockRepo.warehouses,
+          const WarehouseItem(
+            id: 'wh-inactive-1',
+            name: 'abhi testings',
+            address: 'kurnool main road',
+            totalCapacityKg: 300.0,
+            currentLoadKg: 0.0,
+            location: 'kurnool',
+            isActive: false,
           ),
-        ),
-      );
-      await tester.pump();
+        ];
+        await controller.loadWarehouses();
+        expect(controller.inactiveWarehousesCount, 1);
 
-      expect(find.text('Inactive (1)'), findsOneWidget);
-      await tester.tap(find.text('Inactive (1)'));
-      await tester.pump();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WarehouseScreen(controller: controller, isAdmin: true),
+          ),
+        );
+        await tester.pump();
 
-      expect(find.text('abhi testings'), findsOneWidget);
-      expect(find.text('Kurnool Storage Hub'), findsNothing);
+        expect(find.text('Inactive (1)'), findsOneWidget);
+        await tester.tap(find.text('Inactive (1)'));
+        await tester.pump();
 
-      final reactivated = await controller.updateWarehouse(
-        warehouseId: 'wh-inactive-1',
-        isActive: true,
-      );
-      expect(reactivated, isTrue);
-      expect(controller.inactiveWarehousesCount, 0);
-    });
+        expect(find.text('abhi testings'), findsOneWidget);
+        expect(find.text('Kurnool Storage Hub'), findsNothing);
+
+        final reactivated = await controller.updateWarehouse(
+          warehouseId: 'wh-inactive-1',
+          isActive: true,
+        );
+        expect(reactivated, isTrue);
+        expect(controller.inactiveWarehousesCount, 0);
+      },
+    );
   });
 
   // =========================================================================
@@ -1588,7 +1662,8 @@ void main() {
         const WarehouseItem(
           id: 'wh-1',
           name: 'Kurnool Regional Storage and Grain Terminal',
-          address: 'Plot 42-A, Industrial Growth Center, NH-44 Highway, Kurnool District, Andhra Pradesh',
+          address:
+              'Plot 42-A, Industrial Growth Center, NH-44 Highway, Kurnool District, Andhra Pradesh',
           totalCapacityKg: 100000.0,
           currentLoadKg: 65000.0,
           location: 'Kurnool Industrial Corridor',
@@ -1614,29 +1689,32 @@ void main() {
     });
 
     void testOnResolution(Size size, String label) {
-      testWidgets('Renders without overflow on $label (${size.width.toInt()}x${size.height.toInt()})', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+      testWidgets(
+        'Renders without overflow on $label (${size.width.toInt()}x${size.height.toInt()})',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
 
-        await controller.loadWarehouses();
+          await controller.loadWarehouses();
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: WarehouseScreen(
-              controller: controller,
-              isAdmin: true,
-              onBack: () {},
+          await tester.pumpWidget(
+            MaterialApp(
+              home: WarehouseScreen(
+                controller: controller,
+                isAdmin: true,
+                onBack: () {},
+              ),
             ),
-          ),
-        );
-        await tester.pump();
+          );
+          await tester.pump();
 
-        // Verify key widgets are present
-        expect(find.text('Warehouses'), findsOneWidget);
-        expect(find.byType(CustomScrollView), findsOneWidget);
-        expect(tester.takeException(), isNull); // ZERO RenderFlex overflow
-      });
+          // Verify key widgets are present
+          expect(find.text('Warehouses'), findsOneWidget);
+          expect(find.byType(CustomScrollView), findsOneWidget);
+          expect(tester.takeException(), isNull); // ZERO RenderFlex overflow
+        },
+      );
     }
 
     testOnResolution(const Size(320, 568), 'Compact iPhone SE / Small Android');

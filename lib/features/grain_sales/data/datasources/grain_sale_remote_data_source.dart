@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:agriflow_admin/core/network/api_client.dart';
+import 'package:agriflow_admin/core/network/fastapi_error_formatter.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import 'package:agriflow_admin/features/farmers/data/farmer_lookup_service.dart';
 import '../../domain/entities/grain_sale_exception.dart';
@@ -11,7 +12,8 @@ import '../../domain/entities/grain_sale_pagination.dart';
 
 /// Abstract remote data source contract for Grain Sales.
 abstract class GrainSaleRemoteDataSource {
-  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})> getGrainSales({
+  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})>
+  getGrainSales({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -54,9 +56,8 @@ abstract class GrainSaleRemoteDataSource {
     required double wastageKg,
   });
 
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmers({
-    required String accessToken,
-  });
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmers({required String accessToken});
 }
 
 /// FastAPI implementation of GrainSaleRemoteDataSource.
@@ -72,8 +73,8 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -122,12 +123,14 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
       throw GrainSaleException(message: e.message, statusCode: e.statusCode);
     } on SocketException catch (_) {
       throw const GrainSaleException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on http.ClientException catch (_) {
       throw const GrainSaleException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -169,16 +172,11 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
       final body = jsonDecode(response.body);
       if (body is Map<String, dynamic>) {
         if (body['detail'] != null) {
-          message = body['detail'].toString();
+          message = FastApiErrorFormatter.format(body['detail']);
         } else if (body['message'] != null) {
-          message = body['message'].toString();
+          message = FastApiErrorFormatter.format(body['message']);
         } else if (body['error'] != null) {
-          final err = body['error'];
-          if (err is Map && err['message'] != null) {
-            message = err['message'].toString();
-          } else {
-            message = err.toString();
-          }
+          message = FastApiErrorFormatter.format(body['error']);
         }
       }
     } catch (_) {
@@ -202,7 +200,8 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
   }
 
   @override
-  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})> getGrainSales({
+  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})>
+  getGrainSales({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -212,14 +211,13 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     String? order,
   }) async {
     try {
-      final query = <String, dynamic>{
-        'page': page,
-        'page_size': pageSize,
-      };
+      final query = <String, dynamic>{'page': page, 'page_size': pageSize};
       if (search != null && search.trim().isNotEmpty) {
         query['search'] = search.trim();
       }
-      if (status != null && status.trim().isNotEmpty && status.toLowerCase() != 'all') {
+      if (status != null &&
+          status.trim().isNotEmpty &&
+          status.toLowerCase() != 'all') {
         query['status'] = status.trim().toLowerCase();
       }
       if (sort != null && sort.isNotEmpty) {
@@ -244,7 +242,8 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
             .map((item) => GrainSaleItem.fromJson(item))
             .toList();
 
-        final paginationJson = json['pagination'] as Map<String, dynamic>? ?? {};
+        final paginationJson =
+            json['pagination'] as Map<String, dynamic>? ?? {};
         final pagination = GrainSalePagination.fromJson(paginationJson);
 
         return (items: items, pagination: pagination);
@@ -384,9 +383,8 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmers({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmers({required String accessToken}) async {
     try {
       final token =
           (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;

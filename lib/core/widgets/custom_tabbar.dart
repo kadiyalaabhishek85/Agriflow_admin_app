@@ -126,7 +126,9 @@ class CustomTabbar extends StatelessWidget {
                     Icon(
                       tab.icon,
                       size: 22,
-                      color: isActive ? AppColors.adminNavy : AppColors.textFaint,
+                      color: isActive
+                          ? AppColors.adminNavy
+                          : AppColors.textFaint,
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -134,7 +136,9 @@ class CustomTabbar extends StatelessWidget {
                       style: GoogleFonts.manrope(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: isActive ? AppColors.adminNavy : AppColors.textFaint,
+                        color: isActive
+                            ? AppColors.adminNavy
+                            : AppColors.textFaint,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -146,7 +150,9 @@ class CustomTabbar extends StatelessWidget {
                       height: 4,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isActive ? AppColors.adminNavyLight : Colors.transparent,
+                        color: isActive
+                            ? AppColors.adminNavyLight
+                            : Colors.transparent,
                       ),
                     ),
                   ],

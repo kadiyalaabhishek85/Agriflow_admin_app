@@ -120,11 +120,17 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
                 leading: const CircleAvatar(
                   backgroundColor: AppColors.surfaceAlt,
-                  child: Icon(Icons.picture_as_pdf_rounded, color: AppColors.canopyDeep),
+                  child: Icon(
+                    Icons.picture_as_pdf_rounded,
+                    color: AppColors.canopyDeep,
+                  ),
                 ),
                 title: const Text(
                   'Download PDF Report',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
                 ),
                 subtitle: Text('AgriFlow_Report_${report.month}.pdf'),
                 onTap: () {
@@ -141,11 +147,17 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
                 leading: const CircleAvatar(
                   backgroundColor: AppColors.infoBg,
-                  child: Icon(Icons.table_chart_outlined, color: AppColors.adminNavy),
+                  child: Icon(
+                    Icons.table_chart_outlined,
+                    color: AppColors.adminNavy,
+                  ),
                 ),
                 title: const Text(
                   'Download CSV Spreadsheet',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
                 ),
                 subtitle: Text('AgriFlow_Report_${report.month}.csv'),
                 onTap: () {
@@ -193,9 +205,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 if (ctrl.errorMessage != null && report != null)
                   _buildErrorBanner(ctrl.errorMessage!),
 
-                Expanded(
-                  child: _buildBody(ctrl, report),
-                ),
+                Expanded(child: _buildBody(ctrl, report)),
               ],
             ),
           ),
@@ -279,7 +289,9 @@ class _ReportScreenState extends State<ReportScreen> {
                 : Icon(
                     Icons.file_download_outlined,
                     size: 18,
-                    color: canExport ? AppColors.canopyDeep : AppColors.textFaint,
+                    color: canExport
+                        ? AppColors.canopyDeep
+                        : AppColors.textFaint,
                   ),
             size: 38,
           ),
@@ -302,8 +314,11 @@ class _ReportScreenState extends State<ReportScreen> {
           children: [
             SquircleIconButton(
               key: const Key('report_prev_month_btn'),
-              icon: const Icon(Icons.chevron_left_rounded,
-                  size: 18, color: AppColors.textMuted),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
               size: 32,
               onTap: ctrl.isLoading
                   ? null
@@ -328,8 +343,11 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
             SquircleIconButton(
               key: const Key('report_next_month_btn'),
-              icon: const Icon(Icons.chevron_right_rounded,
-                  size: 18, color: AppColors.textMuted),
+              icon: const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
               size: 32,
               onTap: ctrl.isLoading
                   ? null
@@ -358,16 +376,20 @@ class _ReportScreenState extends State<ReportScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded,
-              size: 16, color: AppColors.bad),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: AppColors.bad,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.bad,
-                  fontWeight: FontWeight.w600),
+                fontSize: 11.5,
+                color: AppColors.bad,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -389,8 +411,11 @@ class _ReportScreenState extends State<ReportScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 48, color: AppColors.bad),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: AppColors.bad,
+              ),
               const SizedBox(height: 12),
               Text(
                 ctrl.errorMessage!,
@@ -428,6 +453,8 @@ class _ReportScreenState extends State<ReportScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
         children: [
+          _buildReportIdentity(report, ctrl.monthLabel),
+          const SizedBox(height: 12),
           _buildStatCard(
             keyName: 'report_seed_purchases',
             label: 'SEED PURCHASES',
@@ -449,7 +476,7 @@ class _ReportScreenState extends State<ReportScreen> {
           _buildStatCard(
             keyName: 'report_bookings',
             label: 'BOOKINGS',
-            value: '${report.totalBookings}',
+            value: MonthlyReport.formatCount(report.totalBookings),
             color: AppColors.warn,
             bgColor: AppColors.warnBg.withValues(alpha: 0.5),
             icon: Icons.calendar_month_outlined,
@@ -458,7 +485,7 @@ class _ReportScreenState extends State<ReportScreen> {
           _buildStatCard(
             keyName: 'report_new_farmers',
             label: 'NEW FARMERS',
-            value: '${report.newFarmers}',
+            value: MonthlyReport.formatCount(report.newFarmers),
             color: AppColors.forest,
             bgColor: const Color(0xFFE5F6EA),
             icon: Icons.person_add_alt_1_outlined,
@@ -539,15 +566,18 @@ class _ReportScreenState extends State<ReportScreen> {
                         onPressed: _isExporting
                             ? null
                             : () => _exportReport(
-                                  ctrl,
-                                  report,
-                                  ReportExportFormat.csv,
-                                ),
+                                ctrl,
+                                report,
+                                ReportExportFormat.csv,
+                              ),
                         icon: const Icon(Icons.table_chart_outlined, size: 17),
                         label: const Text('Export CSV'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.forest,
-                          side: const BorderSide(color: AppColors.line, width: 1.4),
+                          side: const BorderSide(
+                            color: AppColors.line,
+                            width: 1.4,
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -562,11 +592,14 @@ class _ReportScreenState extends State<ReportScreen> {
                         onPressed: _isExporting
                             ? null
                             : () => _exportReport(
-                                  ctrl,
-                                  report,
-                                  ReportExportFormat.pdf,
-                                ),
-                        icon: const Icon(Icons.picture_as_pdf_rounded, size: 17),
+                                ctrl,
+                                report,
+                                ReportExportFormat.pdf,
+                              ),
+                        icon: const Icon(
+                          Icons.picture_as_pdf_rounded,
+                          size: 17,
+                        ),
                         label: const Text('Export PDF'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.canopy,
@@ -580,6 +613,66 @@ class _ReportScreenState extends State<ReportScreen> {
                       ),
                     ),
                   ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReportIdentity(MonthlyReport report, String monthLabel) {
+    return Container(
+      key: const Key('report_preview_header'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          Image.asset(
+            'assets/images/sri_siva_sai_seeds_logo.png',
+            width: 48,
+            height: 48,
+            fit: BoxFit.contain,
+            semanticLabel: 'Sri Siva Sai Seeds logo',
+            errorBuilder: (context, error, stackTrace) =>
+                const SizedBox(width: 48, height: 48),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'SRI SIVA SAI SEEDS',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.text,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Monthly Operations Report',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Period: $monthLabel (${report.month})',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forest,
+                  ),
                 ),
               ],
             ),
@@ -609,10 +702,7 @@ class _ReportScreenState extends State<ReportScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: bgColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
             child: Icon(icon, size: 18, color: color),
           ),
           const SizedBox(width: 14),
@@ -630,15 +720,17 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.text,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.text,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

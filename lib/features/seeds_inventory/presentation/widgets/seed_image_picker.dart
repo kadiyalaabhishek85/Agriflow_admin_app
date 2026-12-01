@@ -12,8 +12,9 @@ String resolveSeedImageMimeType(String fileName, [String? declaredType]) {
     return declared;
   }
   final dot = fileName.lastIndexOf('.');
-  final extension =
-      dot >= 0 && dot < fileName.length - 1 ? fileName.substring(dot + 1).toLowerCase() : '';
+  final extension = dot >= 0 && dot < fileName.length - 1
+      ? fileName.substring(dot + 1).toLowerCase()
+      : '';
   switch (extension) {
     case 'png':
       return 'image/png';

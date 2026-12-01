@@ -18,7 +18,8 @@ class BankChangeRequestsSheet extends StatefulWidget {
     required String requestId,
     required bool approve,
     String? adminNotes,
-  }) onReview;
+  })
+  onReview;
 
   const BankChangeRequestsSheet({
     super.key,
@@ -33,7 +34,8 @@ class BankChangeRequestsSheet extends StatefulWidget {
   });
 
   @override
-  State<BankChangeRequestsSheet> createState() => _BankChangeRequestsSheetState();
+  State<BankChangeRequestsSheet> createState() =>
+      _BankChangeRequestsSheetState();
 }
 
 class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
@@ -138,7 +140,9 @@ class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
                 decoration: BoxDecoration(
                   color: AppColors.badBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.bad.withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: AppColors.bad.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Text(
                   widget.errorMessage!,
@@ -153,144 +157,188 @@ class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
                       child: CircularProgressIndicator(color: AppColors.canopy),
                     )
                   : widget.requests.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(Icons.account_balance_outlined, size: 40, color: AppColors.textFaint),
-                              SizedBox(height: 8),
-                              Text(
-                                'No bank change requests',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textMuted,
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(
+                            Icons.account_balance_outlined,
+                            size: 40,
+                            color: AppColors.textFaint,
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'No bank change requests',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: widget.onRefresh,
+                      color: AppColors.canopy,
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(16),
+                        itemCount:
+                            widget.requests.length + (widget.hasMore ? 1 : 0),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          if (index >= widget.requests.length) {
+                            if (!widget.isLoadingMore) {
+                              return const SizedBox.shrink();
+                            }
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.canopy,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: widget.onRefresh,
-                          color: AppColors.canopy,
-                          child: ListView.separated(
-                            controller: _scrollController,
-                            padding: const EdgeInsets.all(16),
-                            itemCount:
-                                widget.requests.length + (widget.hasMore ? 1 : 0),
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              if (index >= widget.requests.length) {
-                                if (!widget.isLoadingMore) {
-                                  return const SizedBox.shrink();
-                                }
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 8),
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.canopy,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }
-                              final req = widget.requests[index];
-                              final isProcessing = _processingId == req.id;
+                            );
+                          }
+                          final req = widget.requests[index];
+                          final isProcessing = _processingId == req.id;
 
-                              return Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFAFAF7),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppColors.line),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                          return Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAFAF7),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            req.displayFarmerName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14,
-                                              color: AppColors.text,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                    Expanded(
+                                      child: Text(
+                                        req.displayFarmerName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14,
+                                          color: AppColors.text,
                                         ),
-                                        StatusPill.fromStatus(req.status),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      'Bank: ${req.bankName ?? 'N/A'}',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                                    ),
-                                    Text(
-                                      'A/C: ${req.accountNumber ?? 'N/A'} · IFSC: ${req.ifscCode ?? 'N/A'}',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                                    ),
-                                    if (req.upiId != null && req.upiId!.isNotEmpty) ...[
-                                      Text(
-                                        'UPI: ${req.upiId}',
-                                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ],
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Requested: ${req.formattedRequestedDate}',
-                                      style: const TextStyle(fontSize: 10.5, color: AppColors.textFaint),
                                     ),
-
-                                    if (req.isPending) ...[
-                                      const SizedBox(height: 12),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: OutlinedButton(
-                                              onPressed: isProcessing ? null : () => _handleReview(req.id, false),
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor: AppColors.bad,
-                                                side: const BorderSide(color: AppColors.badBg),
-                                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                              ),
-                                              child: const Text('Reject', style: TextStyle(fontSize: 12)),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: ElevatedButton(
-                                              onPressed: isProcessing ? null : () => _handleReview(req.id, true),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: AppColors.good,
-                                                foregroundColor: Colors.white,
-                                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                                elevation: 0,
-                                              ),
-                                              child: isProcessing
-                                                  ? const SizedBox(
-                                                      width: 14,
-                                                      height: 14,
-                                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                                    )
-                                                  : const Text('Approve', style: TextStyle(fontSize: 12)),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                    StatusPill.fromStatus(req.status),
                                   ],
                                 ),
-                              );
-                            },
-                          ),
-                        ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Bank: ${req.bankName ?? 'N/A'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                                Text(
+                                  'A/C: ${req.accountNumber ?? 'N/A'} · IFSC: ${req.ifscCode ?? 'N/A'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                                if (req.upiId != null &&
+                                    req.upiId!.isNotEmpty) ...[
+                                  Text(
+                                    'UPI: ${req.upiId}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Requested: ${req.formattedRequestedDate}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    color: AppColors.textFaint,
+                                  ),
+                                ),
+
+                                if (req.isPending) ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: isProcessing
+                                              ? null
+                                              : () => _handleReview(
+                                                  req.id,
+                                                  false,
+                                                ),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: AppColors.bad,
+                                            side: const BorderSide(
+                                              color: AppColors.badBg,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Reject',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: isProcessing
+                                              ? null
+                                              : () =>
+                                                    _handleReview(req.id, true),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.good,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                            elevation: 0,
+                                          ),
+                                          child: isProcessing
+                                              ? const SizedBox(
+                                                  width: 14,
+                                                  height: 14,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white,
+                                                      ),
+                                                )
+                                              : const Text(
+                                                  'Approve',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         ),

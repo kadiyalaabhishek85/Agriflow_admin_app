@@ -43,7 +43,10 @@ class MockAuthLocalDataSource implements AuthLocalDataSource {
   Future<bool> isRemembered() async => remembered;
 
   @override
-  Future<void> saveSession(AuthSession newSession, {bool rememberMe = true}) async {
+  Future<void> saveSession(
+    AuthSession newSession, {
+    bool rememberMe = true,
+  }) async {
     saveSessionCallCount++;
     session = newSession;
     accessToken = newSession.accessToken;
@@ -52,7 +55,10 @@ class MockAuthLocalDataSource implements AuthLocalDataSource {
   }
 
   @override
-  Future<void> updateTokens({required String accessToken, required String refreshToken}) async {
+  Future<void> updateTokens({
+    required String accessToken,
+    required String refreshToken,
+  }) async {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
   }
@@ -76,6 +82,17 @@ class FakeHttpClient extends http.BaseClient {
       request: request,
     );
   }
+}
+
+String _jwtWithExpiry(DateTime expiresAt) {
+  final payload = base64Url
+      .encode(
+        utf8.encode(
+          jsonEncode({'exp': expiresAt.toUtc().millisecondsSinceEpoch ~/ 1000}),
+        ),
+      )
+      .replaceAll('=', '');
+  return 'header.$payload.signature';
 }
 
 void main() {
@@ -107,8 +124,8 @@ void main() {
                   'phone': '9876543210',
                   'role': 'super_admin',
                   'status': 'active',
-                }
-              }
+                },
+              },
             }),
             200,
             headers: {'content-type': 'application/json'},
@@ -117,7 +134,9 @@ void main() {
 
         if (path.contains('/protected-resource')) {
           resourceCallCount++;
-          final authHeader = request.headers['Authorization'] ?? request.headers['authorization'];
+          final authHeader =
+              request.headers['Authorization'] ??
+              request.headers['authorization'];
           if (authHeader == 'Bearer initial_token') {
             return http.Response('{"detail":"Unauthorized"}', 401);
           } else if (authHeader == 'Bearer new_refreshed_access_token') {
@@ -145,188 +164,270 @@ void main() {
       expect(localDataSource.saveSessionCallCount, 1);
     });
 
-    test('401 -> refresh fails -> clears session, calls onSessionExpired, and throws AuthException', () async {
-      final localDataSource = MockAuthLocalDataSource(
-        accessToken: 'expired_token',
-        refreshToken: 'invalid_refresh',
-      );
+    test(
+      'refreshes an expired JWT before sending the protected request',
+      () async {
+        final refreshedToken = _jwtWithExpiry(
+          DateTime.now().toUtc().add(const Duration(hours: 1)),
+        );
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: _jwtWithExpiry(
+            DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+          ),
+          refreshToken: 'valid_refresh',
+        );
+        var protectedRequestCount = 0;
+        var refreshRequestCount = 0;
 
-      bool sessionExpiredCalled = false;
+        final fakeClient = FakeHttpClient((request) async {
+          if (request.url.path.endsWith('/auth/refresh')) {
+            refreshRequestCount++;
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'access_token': refreshedToken,
+                  'refresh_token': 'rotated_refresh',
+                  'token_type': 'bearer',
+                  'user': {
+                    'id': 'manager-1',
+                    'name': 'Test Manager',
+                    'phone': '9876543210',
+                    'role': 'manager',
+                    'status': 'active',
+                  },
+                },
+              }),
+              200,
+            );
+          }
 
-      final fakeClient = FakeHttpClient((request) async {
-        if (request.url.path.contains('/auth/refresh')) {
-          return http.Response('{"detail":"Refresh token expired"}', 401);
-        }
-        return http.Response('{"detail":"Unauthorized"}', 401);
-      });
-
-      final apiClient = ApiClient(
-        baseUrl: 'https://test.agriflow.com',
-        httpClient: fakeClient,
-        localDataSource: localDataSource,
-        onSessionExpired: () {
-          sessionExpiredCalled = true;
-        },
-      );
-
-      await expectLater(
-        () => apiClient.get('/protected-resource'),
-        throwsA(isA<AuthException>().having((e) => e.statusCode, 'statusCode', 401)),
-      );
-
-      // Local session must be purged
-      expect(localDataSource.clearSessionCallCount, 1);
-      expect(localDataSource.accessToken, isNull);
-      expect(sessionExpiredCalled, isTrue);
-    });
-
-    test('Retries original request exactly ONCE (does not enter infinite refresh loop)', () async {
-      final localDataSource = MockAuthLocalDataSource(
-        accessToken: 'token_1',
-        refreshToken: 'valid_refresh',
-      );
-
-      int resourceCallCount = 0;
-      int refreshCallCount = 0;
-
-      final fakeClient = FakeHttpClient((request) async {
-        if (request.url.path.contains('/auth/refresh')) {
-          refreshCallCount++;
-          return http.Response(
-            jsonEncode({
-              'success': true,
-              'data': {
-                'access_token': 'refreshed_token_2',
-                'refresh_token': 'new_refresh',
-                'token_type': 'bearer',
-                'user': {
-                  'id': 'u1',
-                  'name': 'Admin',
-                  'phone': '9876543210',
-                  'role': 'super_admin',
-                  'status': 'active',
-                }
-              }
-            }),
-            200,
-          );
-        }
-
-        // Protected endpoint always returns 401, even after refresh
-        resourceCallCount++;
-        return http.Response('{"detail":"Still unauthorized"}', 401);
-      });
-
-      final apiClient = ApiClient(
-        baseUrl: 'https://test.agriflow.com',
-        httpClient: fakeClient,
-        localDataSource: localDataSource,
-      );
-
-      final response = await apiClient.get('/protected-resource');
-
-      // Returns the second 401 response without an infinite loop
-      expect(response.statusCode, 401);
-      expect(resourceCallCount, 2); // exactly original + 1 retry
-      expect(refreshCallCount, 1);
-    });
-
-    test('Concurrent 401 requests execute only ONE refresh HTTP call (no refresh storm)', () async {
-      final localDataSource = MockAuthLocalDataSource(
-        accessToken: 'stale_token',
-        refreshToken: 'valid_refresh',
-      );
-
-      int refreshCallCount = 0;
-
-      final fakeClient = FakeHttpClient((request) async {
-        if (request.url.path.contains('/auth/refresh')) {
-          refreshCallCount++;
-          // Simulate slight network delay
-          await Future.delayed(const Duration(milliseconds: 50));
-          return http.Response(
-            jsonEncode({
-              'success': true,
-              'data': {
-                'access_token': 'new_token_mutex',
-                'refresh_token': 'new_refresh_mutex',
-                'token_type': 'bearer',
-                'user': {
-                  'id': 'u1',
-                  'name': 'Admin',
-                  'phone': '9876543210',
-                  'role': 'super_admin',
-                  'status': 'active',
-                }
-              }
-            }),
-            200,
-          );
-        }
-
-        final authHeader = request.headers['Authorization'] ?? request.headers['authorization'];
-        if (authHeader == 'Bearer new_token_mutex') {
+          protectedRequestCount++;
+          expect(request.headers['Authorization'], 'Bearer $refreshedToken');
           return http.Response('{"data":"ok"}', 200);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+        );
+
+        final response = await apiClient.get('/notifications');
+
+        expect(response.statusCode, 200);
+        expect(refreshRequestCount, 1);
+        expect(protectedRequestCount, 1);
+      },
+    );
+
+    test(
+      '401 -> refresh fails -> clears session, calls onSessionExpired, and throws AuthException',
+      () async {
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: 'expired_token',
+          refreshToken: 'invalid_refresh',
+        );
+
+        bool sessionExpiredCalled = false;
+
+        final fakeClient = FakeHttpClient((request) async {
+          if (request.url.path.contains('/auth/refresh')) {
+            return http.Response('{"detail":"Refresh token expired"}', 401);
+          }
+          return http.Response('{"detail":"Unauthorized"}', 401);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+          onSessionExpired: () {
+            sessionExpiredCalled = true;
+          },
+        );
+
+        await expectLater(
+          () => apiClient.get('/protected-resource'),
+          throwsA(
+            isA<AuthException>().having((e) => e.statusCode, 'statusCode', 401),
+          ),
+        );
+
+        // Local session must be purged
+        expect(localDataSource.clearSessionCallCount, 1);
+        expect(localDataSource.accessToken, isNull);
+        expect(sessionExpiredCalled, isTrue);
+      },
+    );
+
+    test(
+      'Retries original request exactly ONCE (does not enter infinite refresh loop)',
+      () async {
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: 'token_1',
+          refreshToken: 'valid_refresh',
+        );
+
+        int resourceCallCount = 0;
+        int refreshCallCount = 0;
+
+        final fakeClient = FakeHttpClient((request) async {
+          if (request.url.path.contains('/auth/refresh')) {
+            refreshCallCount++;
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'access_token': 'refreshed_token_2',
+                  'refresh_token': 'new_refresh',
+                  'token_type': 'bearer',
+                  'user': {
+                    'id': 'u1',
+                    'name': 'Admin',
+                    'phone': '9876543210',
+                    'role': 'super_admin',
+                    'status': 'active',
+                  },
+                },
+              }),
+              200,
+            );
+          }
+
+          // Protected endpoint always returns 401, even after refresh
+          resourceCallCount++;
+          return http.Response('{"detail":"Still unauthorized"}', 401);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+        );
+
+        final response = await apiClient.get('/protected-resource');
+
+        // Returns the second 401 response without an infinite loop
+        expect(response.statusCode, 401);
+        expect(resourceCallCount, 2); // exactly original + 1 retry
+        expect(refreshCallCount, 1);
+      },
+    );
+
+    test(
+      'Concurrent 401 requests execute only ONE refresh HTTP call (no refresh storm)',
+      () async {
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: 'stale_token',
+          refreshToken: 'valid_refresh',
+        );
+
+        int refreshCallCount = 0;
+
+        final fakeClient = FakeHttpClient((request) async {
+          if (request.url.path.contains('/auth/refresh')) {
+            refreshCallCount++;
+            // Simulate slight network delay
+            await Future.delayed(const Duration(milliseconds: 50));
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'access_token': 'new_token_mutex',
+                  'refresh_token': 'new_refresh_mutex',
+                  'token_type': 'bearer',
+                  'user': {
+                    'id': 'u1',
+                    'name': 'Admin',
+                    'phone': '9876543210',
+                    'role': 'super_admin',
+                    'status': 'active',
+                  },
+                },
+              }),
+              200,
+            );
+          }
+
+          final authHeader =
+              request.headers['Authorization'] ??
+              request.headers['authorization'];
+          if (authHeader == 'Bearer new_token_mutex') {
+            return http.Response('{"data":"ok"}', 200);
+          }
+          return http.Response('{"detail":"Unauthorized"}', 401);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+        );
+
+        // Fire 5 concurrent requests simultaneously
+        final futures = [
+          apiClient.get('/res-1'),
+          apiClient.get('/res-2'),
+          apiClient.get('/res-3'),
+          apiClient.get('/res-4'),
+          apiClient.get('/res-5'),
+        ];
+
+        final responses = await Future.wait(futures);
+
+        for (final res in responses) {
+          expect(res.statusCode, 200);
         }
-        return http.Response('{"detail":"Unauthorized"}', 401);
-      });
 
-      final apiClient = ApiClient(
-        baseUrl: 'https://test.agriflow.com',
-        httpClient: fakeClient,
-        localDataSource: localDataSource,
-      );
+        // Exactly ONE refresh request was made despite 5 concurrent 401s
+        expect(refreshCallCount, 1);
+        expect(localDataSource.accessToken, 'new_token_mutex');
+      },
+    );
 
-      // Fire 5 concurrent requests simultaneously
-      final futures = [
-        apiClient.get('/res-1'),
-        apiClient.get('/res-2'),
-        apiClient.get('/res-3'),
-        apiClient.get('/res-4'),
-        apiClient.get('/res-5'),
-      ];
+    test(
+      'defaultBaseUrl uses deployed Render HTTPS host without /api/v1 suffix',
+      () {
+        expect(
+          ApiClient.defaultBaseUrl,
+          'https://agriflow-backend-760e.onrender.com',
+        );
+        expect(ApiClient.defaultBaseUrl, isNot(contains('/api/v1')));
+      },
+    );
 
-      final responses = await Future.wait(futures);
+    test(
+      'GET safely retries once after transient network error and succeeds',
+      () async {
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: 'valid_token',
+        );
+        var calls = 0;
 
-      for (final res in responses) {
+        final fakeClient = FakeHttpClient((request) async {
+          calls++;
+          if (calls == 1) {
+            throw const SocketException('Temporary drop');
+          }
+          return http.Response('{"data":"ok"}', 200);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+        );
+
+        final res = await apiClient.get('/admin/dashboard');
         expect(res.statusCode, 200);
-      }
-
-      // Exactly ONE refresh request was made despite 5 concurrent 401s
-      expect(refreshCallCount, 1);
-      expect(localDataSource.accessToken, 'new_token_mutex');
-    });
-
-    test('defaultBaseUrl uses deployed Render HTTPS host without /api/v1 suffix', () {
-      expect(ApiClient.defaultBaseUrl, 'https://agriflow-backend-760e.onrender.com');
-      expect(ApiClient.defaultBaseUrl, isNot(contains('/api/v1')));
-    });
-
-    test('GET safely retries once after transient network error and succeeds', () async {
-      final localDataSource = MockAuthLocalDataSource(accessToken: 'valid_token');
-      var calls = 0;
-
-      final fakeClient = FakeHttpClient((request) async {
-        calls++;
-        if (calls == 1) {
-          throw const SocketException('Temporary drop');
-        }
-        return http.Response('{"data":"ok"}', 200);
-      });
-
-      final apiClient = ApiClient(
-        baseUrl: 'https://test.agriflow.com',
-        httpClient: fakeClient,
-        localDataSource: localDataSource,
-      );
-
-      final res = await apiClient.get('/admin/dashboard');
-      expect(res.statusCode, 200);
-      expect(calls, 2);
-    });
+        expect(calls, 2);
+      },
+    );
 
     test('POST does NOT retry automatically after TimeoutException', () async {
-      final localDataSource = MockAuthLocalDataSource(accessToken: 'valid_token');
+      final localDataSource = MockAuthLocalDataSource(
+        accessToken: 'valid_token',
+      );
       var calls = 0;
 
       final fakeClient = FakeHttpClient((request) async {
@@ -348,7 +449,11 @@ void main() {
               .having((e) => e.message, 'message', contains('taking too long')),
         ),
       );
-      expect(calls, 1, reason: 'Writes/payments must never be auto-resubmitted on timeout');
+      expect(
+        calls,
+        1,
+        reason: 'Writes/payments must never be auto-resubmitted on timeout',
+      );
     });
   });
 }

@@ -58,7 +58,8 @@ abstract class FarmerRemoteDataSource {
     String? cropAddress,
   });
 
-  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})> getBankChangeRequests({
+  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})>
+  getBankChangeRequests({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -89,8 +90,8 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -213,14 +214,13 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
     String? order,
   }) async {
     try {
-      final query = <String, dynamic>{
-        'page': page,
-        'page_size': pageSize,
-      };
+      final query = <String, dynamic>{'page': page, 'page_size': pageSize};
       if (search != null && search.trim().isNotEmpty) {
         query['search'] = search.trim();
       }
-      if (status != null && status.trim().isNotEmpty && status.toLowerCase() != 'all') {
+      if (status != null &&
+          status.trim().isNotEmpty &&
+          status.toLowerCase() != 'all') {
         query['status'] = status.trim().toLowerCase();
       }
       if (sort != null && sort.trim().isNotEmpty) {
@@ -236,7 +236,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
 
         final dataList = decoded['data'] as List<dynamic>? ?? [];
@@ -245,7 +247,8 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
             .map((json) => FarmerItem.fromJson(json))
             .toList();
 
-        final paginationJson = decoded['pagination'] as Map<String, dynamic>? ?? {};
+        final paginationJson =
+            decoded['pagination'] as Map<String, dynamic>? ?? {};
         final pagination = FarmerPagination.fromJson(paginationJson);
 
         return (items: items, pagination: pagination);
@@ -281,7 +284,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
 
         final data = decoded['data'] as Map<String, dynamic>? ?? decoded;
@@ -314,9 +319,7 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
   }) async {
     try {
       final uri = _uri('/farmers/$farmerId/approval');
-      final body = jsonEncode({
-        'status': status.toLowerCase().trim(),
-      });
+      final body = jsonEncode({'status': status.toLowerCase().trim()});
 
       final response = await _send(
         'PATCH',
@@ -328,7 +331,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
         final data = decoded['data'] as Map<String, dynamic>? ?? decoded;
         return FarmerItem.fromJson(data);
@@ -370,11 +375,15 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       final uri = _uri('/farmers/$farmerId');
       final body = <String, dynamic>{};
       if (name != null && name.trim().isNotEmpty) body['name'] = name.trim();
-      if (phone != null && phone.trim().isNotEmpty) body['phone'] = phone.trim();
-      if (email != null && email.trim().isNotEmpty) body['email'] = email.trim();
-      if (address != null && address.trim().isNotEmpty) body['address'] = address.trim();
+      if (phone != null && phone.trim().isNotEmpty)
+        body['phone'] = phone.trim();
+      if (email != null && email.trim().isNotEmpty)
+        body['email'] = email.trim();
+      if (address != null && address.trim().isNotEmpty)
+        body['address'] = address.trim();
       if (acresOfLand != null) body['acres_of_land'] = acresOfLand;
-      if (soilType != null && soilType.trim().isNotEmpty) body['soil_type'] = soilType.trim();
+      if (soilType != null && soilType.trim().isNotEmpty)
+        body['soil_type'] = soilType.trim();
       if (irrigationType != null && irrigationType.trim().isNotEmpty) {
         body['irrigation_type'] = irrigationType.trim();
       }
@@ -395,7 +404,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
         final data = decoded['data'] as Map<String, dynamic>? ?? decoded;
         return FarmerItem.fromJson(data);
@@ -461,7 +472,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
         final data = decoded['data'] as Map<String, dynamic>? ?? decoded;
         return FarmerItem.fromJson(data);
@@ -486,7 +499,8 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
   }
 
   @override
-  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})> getBankChangeRequests({
+  Future<({List<BankChangeRequestItem> items, FarmerPagination pagination})>
+  getBankChangeRequests({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -496,14 +510,13 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
     String? order,
   }) async {
     try {
-      final query = <String, dynamic>{
-        'page': page,
-        'page_size': pageSize,
-      };
+      final query = <String, dynamic>{'page': page, 'page_size': pageSize};
       if (search != null && search.trim().isNotEmpty) {
         query['search'] = search.trim();
       }
-      if (status != null && status.trim().isNotEmpty && status.toLowerCase() != 'all') {
+      if (status != null &&
+          status.trim().isNotEmpty &&
+          status.toLowerCase() != 'all') {
         query['status'] = status.trim().toLowerCase();
       }
       if (sort != null && sort.trim().isNotEmpty) {
@@ -519,7 +532,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          throw const FarmerServerException(message: 'Malformed response structure');
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
         }
 
         final dataList = decoded['data'] as List<dynamic>? ?? [];
@@ -528,7 +543,8 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
             .map((json) => BankChangeRequestItem.fromJson(json))
             .toList();
 
-        final paginationJson = decoded['pagination'] as Map<String, dynamic>? ?? {};
+        final paginationJson =
+            decoded['pagination'] as Map<String, dynamic>? ?? {};
         final pagination = FarmerPagination.fromJson(paginationJson);
 
         return (items: items, pagination: pagination);

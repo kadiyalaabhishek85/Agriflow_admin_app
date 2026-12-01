@@ -12,10 +12,7 @@ class GrainSaleController extends ChangeNotifier {
   final GrainSaleRepository repository;
   final String accessToken;
 
-  GrainSaleController({
-    required this.repository,
-    required this.accessToken,
-  });
+  GrainSaleController({required this.repository, required this.accessToken});
 
   List<GrainSaleItem> _sales = [];
   GrainSalePagination _pagination = const GrainSalePagination(
@@ -34,7 +31,8 @@ class GrainSaleController extends ChangeNotifier {
   String _liveQuery = '';
   bool _clientFiltered = false;
   int _loadEpoch = 0;
-  String _currentFilter = 'all'; // 'all', 'pending', 'received', 'approved', 'rejected', 'paid'
+  String _currentFilter =
+      'all'; // 'all', 'pending', 'received', 'approved', 'rejected', 'paid'
   Map<String, ({String name, String phone, String? village})> _farmers = {};
 
   final Map<String, int> _statusCounts = {};
@@ -58,7 +56,8 @@ class GrainSaleController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
   String get currentFilter => _currentFilter;
-  Map<String, ({String name, String phone, String? village})> get farmers => _farmers;
+  Map<String, ({String name, String phone, String? village})> get farmers =>
+      _farmers;
 
   /// Returns cached total count for a status filter chip (`all`, `pending`,
   /// `received`, `approved`, `rejected`, `paid`), or active total if loaded.
@@ -66,7 +65,8 @@ class GrainSaleController extends ChangeNotifier {
     final key = filter.toLowerCase();
     if (key == _currentFilter && !_isLoading && _errorMessage == null) {
       final activeQuery = _liveQuery.isNotEmpty ? _liveQuery : _searchQuery;
-      if (activeQuery.isNotEmpty && (_clientFiltered || _liveQuery != _searchQuery)) {
+      if (activeQuery.isNotEmpty &&
+          (_clientFiltered || _liveQuery != _searchQuery)) {
         return sales.length;
       }
       return _pagination.total;
@@ -168,23 +168,36 @@ class GrainSaleController extends ChangeNotifier {
         final matched = sales;
         _statusCounts[_currentFilter] = matched.length;
         if (_currentFilter == 'all') {
-          for (final st in const ['pending', 'received', 'approved', 'rejected', 'paid']) {
-            _statusCounts[st] = matched.where((s) => s.status.toLowerCase() == st).length;
+          for (final st in const [
+            'pending',
+            'received',
+            'approved',
+            'rejected',
+            'paid',
+          ]) {
+            _statusCounts[st] = matched
+                .where((s) => s.status.toLowerCase() == st)
+                .length;
           }
         }
       } else {
         _statusCounts[_currentFilter] = latestPagination.total;
-        unawaited(_refreshStatusCounts(
-          searchSnapshot: _searchQuery,
-          known: {_currentFilter: latestPagination.total},
-        ));
+        unawaited(
+          _refreshStatusCounts(
+            searchSnapshot: _searchQuery,
+            known: {_currentFilter: latestPagination.total},
+          ),
+        );
       }
     } on GrainSaleException catch (e) {
       if (epoch != _loadEpoch) return;
       _errorMessage = e.message;
     } catch (e) {
       if (epoch != _loadEpoch) return;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading grain sales');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading grain sales',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         _isLoading = false;
@@ -291,7 +304,9 @@ class GrainSaleController extends ChangeNotifier {
       _statusCounts['all'] = (_statusCounts['all'] ?? 0) + 1;
       final st = newItem.status.toLowerCase();
       _statusCounts[st] = (_statusCounts[st] ?? 0) + 1;
-      unawaited(_refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}));
+      unawaited(
+        _refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}),
+      );
       _errorMessage = null;
       notifyListeners();
       return true;
@@ -325,8 +340,12 @@ class GrainSaleController extends ChangeNotifier {
       final existingIndex = _sales.indexWhere((s) => s.id == saleId);
       final existingItem = existingIndex != -1 ? _sales[existingIndex] : null;
 
-      final goodQty = goodQuantityKg ?? (double.tryParse(existingItem?.goodMaterialKg ?? '0') ?? 0.0);
-      final badQty = badQuantityKg ?? (double.tryParse(existingItem?.wastageKg ?? '0') ?? 0.0);
+      final goodQty =
+          goodQuantityKg ??
+          (double.tryParse(existingItem?.goodMaterialKg ?? '0') ?? 0.0);
+      final badQty =
+          badQuantityKg ??
+          (double.tryParse(existingItem?.wastageKg ?? '0') ?? 0.0);
 
       final updated = await repository.reviewGrainSale(
         accessToken: accessToken,
@@ -350,7 +369,9 @@ class GrainSaleController extends ChangeNotifier {
           _statusCounts[nextStatus] = _statusCounts[nextStatus]! + 1;
         }
       }
-      unawaited(_refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}));
+      unawaited(
+        _refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}),
+      );
       _errorMessage = null;
       notifyListeners();
       return true;
@@ -359,7 +380,10 @@ class GrainSaleController extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Reviewing grain sale');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Reviewing grain sale',
+      );
       notifyListeners();
       return false;
     } finally {
@@ -395,7 +419,9 @@ class GrainSaleController extends ChangeNotifier {
           _statusCounts[nextStatus] = _statusCounts[nextStatus]! + 1;
         }
       }
-      unawaited(_refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}));
+      unawaited(
+        _refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}),
+      );
       _errorMessage = null;
       notifyListeners();
       return true;
@@ -404,7 +430,10 @@ class GrainSaleController extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Processing payment');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Processing payment',
+      );
       notifyListeners();
       return false;
     } finally {
@@ -445,7 +474,9 @@ class GrainSaleController extends ChangeNotifier {
           _statusCounts[nextStatus] = _statusCounts[nextStatus]! + 1;
         }
       }
-      unawaited(_refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}));
+      unawaited(
+        _refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}),
+      );
       _errorMessage = null;
       notifyListeners();
       return true;
@@ -454,7 +485,10 @@ class GrainSaleController extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Updating yield');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating yield',
+      );
       notifyListeners();
       return false;
     } finally {

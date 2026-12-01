@@ -8,14 +8,16 @@ import '../../../../core/widgets/sheet_drag_handle.dart';
 /// Fields: crop (required), visit month 1-6 (required), scheduled date
 /// (required), staff assignment (optional).
 class ScheduleVisitSheet extends StatefulWidget {
-  final Future<Map<String, ({String cropType, String acres})>> Function() loadCrops;
+  final Future<Map<String, ({String cropType, String acres})>> Function()
+  loadCrops;
   final Future<Map<String, ({String name, String phone})>> Function() loadStaff;
   final Future<bool> Function({
     required String cropId,
     required int visitMonth,
     required String scheduledDate,
     String? staffId,
-  }) onSubmit;
+  })
+  onSubmit;
   final bool isSubmitting;
   final String? Function()? errorMessage;
 
@@ -30,14 +32,17 @@ class ScheduleVisitSheet extends StatefulWidget {
 
   static Future<bool?> show({
     required BuildContext context,
-    required Future<Map<String, ({String cropType, String acres})>> Function() loadCrops,
-    required Future<Map<String, ({String name, String phone})>> Function() loadStaff,
+    required Future<Map<String, ({String cropType, String acres})>> Function()
+    loadCrops,
+    required Future<Map<String, ({String name, String phone})>> Function()
+    loadStaff,
     required Future<bool> Function({
       required String cropId,
       required int visitMonth,
       required String scheduledDate,
       String? staffId,
-    }) onSubmit,
+    })
+    onSubmit,
     required bool isSubmitting,
     String? Function()? errorMessage,
   }) {
@@ -93,7 +98,8 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
         _staff = staff;
         _loadingLookups = false;
         if (crops.isEmpty) {
-          _localError = 'No crops available. Add a crop before scheduling a visit.';
+          _localError =
+              'No crops available. Add a crop before scheduling a visit.';
         }
       });
     } catch (_) {
@@ -144,7 +150,9 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
       return;
     }
     setState(() {
-      _localError = widget.errorMessage?.call() ?? 'Could not schedule the visit. Please try again.';
+      _localError =
+          widget.errorMessage?.call() ??
+          'Could not schedule the visit. Please try again.';
     });
   }
 
@@ -208,7 +216,9 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                     children: [
                       Text(
                         'FARM VISITS',
-                        style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                        style: AppTypography.eyebrow(
+                          color: AppColors.canopyDeep,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -219,7 +229,10 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                   ),
                   IconButton(
                     onPressed: busy ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -234,14 +247,18 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
               else ...[
                 Text(
                   'Crop *',
-                  style: AppTypography.bodySmall(color: AppColors.text)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.bodySmall(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   key: const Key('schedule_visit_crop_field'),
                   initialValue: _cropId,
-                  hint: Text('Select crop', style: AppTypography.bodyMedium(color: AppColors.textFaint)),
+                  hint: Text(
+                    'Select crop',
+                    style: AppTypography.bodyMedium(color: AppColors.textFaint),
+                  ),
                   isExpanded: true,
                   decoration: _decoration('Select crop'),
                   items: (crops?.entries ?? const [])
@@ -258,7 +275,8 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                       )
                       .toList(),
                   onChanged: busy ? null : (v) => setState(() => _cropId = v),
-                  validator: (v) => v == null || v.isEmpty ? 'Please select a crop' : null,
+                  validator: (v) =>
+                      v == null || v.isEmpty ? 'Please select a crop' : null,
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -270,14 +288,20 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                         children: [
                           Text(
                             'Visit Month (1-6) *',
-                            style: AppTypography.bodySmall(color: AppColors.text)
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<int>(
                             key: const Key('schedule_visit_month_field'),
                             initialValue: _month,
-                            hint: Text('Month', style: AppTypography.bodyMedium(color: AppColors.textFaint)),
+                            hint: Text(
+                              'Month',
+                              style: AppTypography.bodyMedium(
+                                color: AppColors.textFaint,
+                              ),
+                            ),
                             decoration: _decoration('Month'),
                             items: List.generate(
                               6,
@@ -286,7 +310,9 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                                 child: Text('${i + 1}'),
                               ),
                             ),
-                            onChanged: busy ? null : (v) => setState(() => _month = v),
+                            onChanged: busy
+                                ? null
+                                : (v) => setState(() => _month = v),
                             validator: (v) => v == null ? 'Required' : null,
                           ),
                         ],
@@ -299,13 +325,15 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                         children: [
                           Text(
                             'Scheduled Date *',
-                            style: AppTypography.bodySmall(color: AppColors.text)
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
                           FormField<DateTime>(
                             key: _dateFieldKey,
-                            validator: (v) => v == null ? 'Date is required' : null,
+                            validator: (v) =>
+                                v == null ? 'Date is required' : null,
                             builder: (state) => Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -314,42 +342,55 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                                   onTap: busy ? null : _pickDate,
                                   borderRadius: BorderRadius.circular(12),
                                   child: Container(
-                                    padding:
-                                        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 14,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColors.surfaceAlt,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: state.hasError ? AppColors.alert : AppColors.line,
+                                        color: state.hasError
+                                            ? AppColors.alert
+                                            : AppColors.line,
                                       ),
                                     ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Flexible(
                                           child: Text(
                                             _dateLabel(),
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTypography.bodyMedium(
-                                              color:
-                                                  _date == null ? AppColors.textFaint : AppColors.text,
+                                              color: _date == null
+                                                  ? AppColors.textFaint
+                                                  : AppColors.text,
                                             ),
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        const Icon(Icons.calendar_month,
-                                            color: AppColors.canopy, size: 18),
+                                        const Icon(
+                                          Icons.calendar_month,
+                                          color: AppColors.canopy,
+                                          size: 18,
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
                                 if (state.hasError)
                                   Padding(
-                                    padding: const EdgeInsets.only(top: 4, left: 4),
+                                    padding: const EdgeInsets.only(
+                                      top: 4,
+                                      left: 4,
+                                    ),
                                     child: Text(
                                       state.errorText!,
-                                      style:
-                                          AppTypography.bodySmall(color: AppColors.alert),
+                                      style: AppTypography.bodySmall(
+                                        color: AppColors.alert,
+                                      ),
                                     ),
                                   ),
                               ],
@@ -363,14 +404,18 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                 const SizedBox(height: 14),
                 Text(
                   'Assign Staff (optional)',
-                  style: AppTypography.bodySmall(color: AppColors.text)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  style: AppTypography.bodySmall(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String?>(
                   key: const Key('schedule_visit_staff_field'),
                   initialValue: _staffId,
-                  hint: Text('Unassigned', style: AppTypography.bodyMedium(color: AppColors.textFaint)),
+                  hint: Text(
+                    'Unassigned',
+                    style: AppTypography.bodyMedium(color: AppColors.textFaint),
+                  ),
                   isExpanded: true,
                   decoration: _decoration('Unassigned'),
                   items: [
@@ -378,16 +423,15 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                       value: null,
                       child: Text('Unassigned'),
                     ),
-                    ...(staff?.entries ?? const [])
-                        .map(
-                          (e) => DropdownMenuItem<String?>(
-                            value: e.key,
-                            child: Text(
-                              '${e.value.name} (${e.value.phone})',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
+                    ...(staff?.entries ?? const []).map(
+                      (e) => DropdownMenuItem<String?>(
+                        value: e.key,
+                        child: Text(
+                          '${e.value.name} (${e.value.phone})',
+                          overflow: TextOverflow.ellipsis,
                         ),
+                      ),
+                    ),
                   ],
                   onChanged: busy ? null : (v) => setState(() => _staffId = v),
                 ),
@@ -400,7 +444,9 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -411,11 +457,15 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
               const SizedBox(height: 24),
               ElevatedButton(
                 key: const Key('schedule_visit_submit_btn'),
-                onPressed: busy || _loadingLookups || noCrops ? null : _handleSubmit,
+                onPressed: busy || _loadingLookups || noCrops
+                    ? null
+                    : _handleSubmit,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -438,7 +488,9 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Schedule Visit',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

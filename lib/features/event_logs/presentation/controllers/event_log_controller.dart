@@ -11,10 +11,7 @@ class EventLogController extends ChangeNotifier {
   final EventLogRepository repository;
   final String accessToken;
 
-  EventLogController({
-    required this.repository,
-    required this.accessToken,
-  });
+  EventLogController({required this.repository, required this.accessToken});
 
   final List<AuditLogItem> _logs = [];
   AuditLogPagination _pagination = AuditLogPagination.empty();
@@ -62,6 +59,7 @@ class EventLogController extends ChangeNotifier {
     }
     return List.unmodifiable(items);
   }
+
   AuditLogPagination get pagination => _pagination;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
@@ -119,8 +117,10 @@ class EventLogController extends ChangeNotifier {
       }
     } catch (e) {
       if (epoch != _loadEpoch) return;
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Loading event logs');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading event logs',
+      );
       if (refresh) {
         _logs.clear();
       }
@@ -151,8 +151,10 @@ class EventLogController extends ChangeNotifier {
     } on EventLogsException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage =
-          ErrorSanitizer.sanitize(e, defaultAction: 'Loading more events');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading more events',
+      );
     } finally {
       _isLoadingMore = false;
       notifyListeners();

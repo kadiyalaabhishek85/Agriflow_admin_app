@@ -48,15 +48,19 @@ class BookingDetailSheet extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     item.id.length > 8 ? item.id.substring(0, 8) : item.id,
-                    style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'RobotoMono',
-                    ),
+                    style: AppTypography.titleMedium(color: AppColors.text)
+                        .copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'RobotoMono',
+                        ),
                   ),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textMuted,
+                ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -84,10 +88,12 @@ class BookingDetailSheet extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      item.displayName.isNotEmpty ? item.displayName[0].toUpperCase() : 'F',
-                      style: AppTypography.titleMedium(color: AppColors.canopyDeep).copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      item.displayName.isNotEmpty
+                          ? item.displayName[0].toUpperCase()
+                          : 'F',
+                      style: AppTypography.titleMedium(
+                        color: AppColors.canopyDeep,
+                      ).copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -98,18 +104,22 @@ class BookingDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         item.displayName,
-                        style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.text,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       if (item.displayPhone.isNotEmpty)
                         Text(
                           item.displayPhone,
-                          style: AppTypography.caption(color: AppColors.textMuted),
+                          style: AppTypography.caption(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       Text(
                         'ID: ${item.farmerId.length > 8 ? item.farmerId.substring(0, 8) : item.farmerId}',
-                        style: AppTypography.caption(color: AppColors.textFaint),
+                        style: AppTypography.caption(
+                          color: AppColors.textFaint,
+                        ),
                       ),
                     ],
                   ),
@@ -131,7 +141,8 @@ class BookingDetailSheet extends StatelessWidget {
             'Booking Date',
             AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD'),
           ),
-          if (item.enrichedSlotTime != null && item.enrichedSlotTime!.isNotEmpty)
+          if (item.enrichedSlotTime != null &&
+              item.enrichedSlotTime!.isNotEmpty)
             DetailRow('Slot Time', item.enrichedSlotTime!),
           DetailRow('Warehouse Hub', item.displayWarehouse),
           if (item.displayAddress.isNotEmpty)
@@ -161,7 +172,10 @@ class BookingDetailSheet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Reject Request', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'Reject Request',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -177,7 +191,10 @@ class BookingDetailSheet extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text('Approve & Confirm', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'Approve & Confirm',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
@@ -202,7 +219,10 @@ class BookingDetailSheet extends StatelessWidget {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text('Record Inspection', style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: const Text(
+                    'Record Inspection',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
           ],

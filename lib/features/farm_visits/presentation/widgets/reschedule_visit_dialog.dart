@@ -45,7 +45,8 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
   void initState() {
     super.initState();
     if (widget.item.scheduledDate != null) {
-      _selectedDate = DateTime.tryParse(widget.item.scheduledDate!) ?? DateTime.now();
+      _selectedDate =
+          DateTime.tryParse(widget.item.scheduledDate!) ?? DateTime.now();
     } else {
       _selectedDate = DateTime.now();
     }
@@ -77,7 +78,8 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
         _isSubmitting = false;
         if (!success) {
           _localError =
-              widget.errorMessage?.call() ?? 'Could not reschedule visit. Please try again.';
+              widget.errorMessage?.call() ??
+              'Could not reschedule visit. Please try again.';
         }
       });
       if (success && mounted) {
@@ -120,11 +122,15 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
                 children: [
                   Text(
                     dateStr,
-                    style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.bodyMedium(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const Icon(Icons.calendar_month, color: AppColors.canopy, size: 20),
+                  const Icon(
+                    Icons.calendar_month,
+                    color: AppColors.canopy,
+                    size: 20,
+                  ),
                 ],
               ),
             ),
@@ -137,7 +143,9 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
               decoration: BoxDecoration(
                 color: AppColors.alert.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: AppColors.alert.withValues(alpha: 0.4),
+                ),
               ),
               child: Text(
                 _localError!,
@@ -149,7 +157,9 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _isSubmitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
         ElevatedButton(
@@ -162,7 +172,10 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Text('Save Date'),
         ),

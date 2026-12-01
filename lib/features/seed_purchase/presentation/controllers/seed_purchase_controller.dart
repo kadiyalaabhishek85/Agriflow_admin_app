@@ -7,21 +7,13 @@ import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purch
 import 'package:agriflow_admin/features/seed_purchase/domain/repositories/seed_purchase_repository.dart';
 import 'package:agriflow_admin/core/network/error_sanitizer.dart';
 
-enum SeedPurchaseViewStatus {
-  initial,
-  loading,
-  success,
-  error,
-}
+enum SeedPurchaseViewStatus { initial, loading, success, error }
 
 class SeedPurchaseController extends ChangeNotifier {
   final SeedPurchaseRepository repository;
   final String accessToken;
 
-  SeedPurchaseController({
-    required this.repository,
-    required this.accessToken,
-  });
+  SeedPurchaseController({required this.repository, required this.accessToken});
 
   SeedPurchaseViewStatus _status = SeedPurchaseViewStatus.initial;
   SeedPurchaseViewStatus get status => _status;
@@ -46,7 +38,8 @@ class SeedPurchaseController extends ChangeNotifier {
 
   int get displayTotal {
     final activeQuery = _liveQuery.isNotEmpty ? _liveQuery : _searchQuery;
-    if (activeQuery.isNotEmpty && (_clientFiltered || _liveQuery != _searchQuery)) {
+    if (activeQuery.isNotEmpty &&
+        (_clientFiltered || _liveQuery != _searchQuery)) {
       return purchases.length;
     }
     return _pagination.total;
@@ -177,16 +170,24 @@ class SeedPurchaseController extends ChangeNotifier {
         final matched = purchases;
         _statusCounts[_activeFilter] = matched.length;
         if (_activeFilter == 'all') {
-          _statusCounts['pending'] = matched.where((p) => p.paymentStatus == 'pending').length;
-          _statusCounts['paid'] = matched.where((p) => p.paymentStatus == 'paid').length;
-          _statusCounts['failed'] = matched.where((p) => p.paymentStatus == 'failed').length;
+          _statusCounts['pending'] = matched
+              .where((p) => p.paymentStatus == 'pending')
+              .length;
+          _statusCounts['paid'] = matched
+              .where((p) => p.paymentStatus == 'paid')
+              .length;
+          _statusCounts['failed'] = matched
+              .where((p) => p.paymentStatus == 'failed')
+              .length;
         }
       } else {
         _statusCounts[_activeFilter] = latestPagination.total;
-        unawaited(_refreshStatusCounts(
-          searchSnapshot: _searchQuery,
-          known: {_activeFilter: latestPagination.total},
-        ));
+        unawaited(
+          _refreshStatusCounts(
+            searchSnapshot: _searchQuery,
+            known: {_activeFilter: latestPagination.total},
+          ),
+        );
       }
     } on SeedPurchaseException catch (e) {
       if (epoch != _loadEpoch) return;
@@ -195,7 +196,10 @@ class SeedPurchaseController extends ChangeNotifier {
     } catch (e) {
       if (epoch != _loadEpoch) return;
       _status = SeedPurchaseViewStatus.error;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading seed purchases');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading seed purchases',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         notifyListeners();
@@ -223,14 +227,19 @@ class SeedPurchaseController extends ChangeNotifier {
       _pagination = result.pagination;
       _status = SeedPurchaseViewStatus.success;
       _statusCounts[_activeFilter] = result.pagination.total;
-      unawaited(_refreshStatusCounts(
-        searchSnapshot: _searchQuery,
-        known: {_activeFilter: result.pagination.total},
-      ));
+      unawaited(
+        _refreshStatusCounts(
+          searchSnapshot: _searchQuery,
+          known: {_activeFilter: result.pagination.total},
+        ),
+      );
     } on SeedPurchaseException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Refreshing seed purchases');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Refreshing seed purchases',
+      );
     } finally {
       _isRefreshing = false;
       notifyListeners();
@@ -301,29 +310,34 @@ class SeedPurchaseController extends ChangeNotifier {
 
       // Authoritative replacement from backend response
       final index = _purchases.indexWhere((p) => p.id == purchaseId);
-      final oldStatus = index != -1 ? _purchases[index].paymentStatus.toLowerCase() : null;
+      final oldStatus = index != -1
+          ? _purchases[index].paymentStatus.toLowerCase()
+          : null;
       if (index != -1) {
         _purchases[index] = updatedItem;
       }
       final nextStatus = updatedItem.paymentStatus.toLowerCase();
       if (oldStatus != null && oldStatus != nextStatus) {
-        if (_statusCounts.containsKey(oldStatus) && _statusCounts[oldStatus]! > 0) {
+        if (_statusCounts.containsKey(oldStatus) &&
+            _statusCounts[oldStatus]! > 0) {
           _statusCounts[oldStatus] = _statusCounts[oldStatus]! - 1;
         }
         if (_statusCounts.containsKey(nextStatus)) {
           _statusCounts[nextStatus] = _statusCounts[nextStatus]! + 1;
         }
       }
-      unawaited(_refreshStatusCounts(
-        searchSnapshot: _searchQuery,
-        known: const {},
-      ));
+      unawaited(
+        _refreshStatusCounts(searchSnapshot: _searchQuery, known: const {}),
+      );
       return true;
     } on SeedPurchaseException catch (e) {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Updating status');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating status',
+      );
       return false;
     } finally {
       _actionInFlightId = null;

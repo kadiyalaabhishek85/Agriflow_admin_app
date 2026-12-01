@@ -28,7 +28,7 @@ class ReportsForbiddenException extends ReportsException {
 
 class ReportsValidationException extends ReportsException {
   const ReportsValidationException({required super.message})
-      : super(statusCode: 422);
+    : super(statusCode: 422);
 }
 
 class ReportsServerException extends ReportsException {

@@ -1,14 +1,7 @@
 /// Dashboard state definitions for the AgriFlow mobile application.
 library;
 
-enum DashboardStatus {
-  initial,
-  loading,
-  success,
-  empty,
-  error,
-  refreshing,
-}
+enum DashboardStatus { initial, loading, success, empty, error, refreshing }
 
 class DashboardState<T> {
   final DashboardStatus status;
@@ -23,39 +16,31 @@ class DashboardState<T> {
     this.isNetworkError = false,
   });
 
-  factory DashboardState.initial() => const DashboardState(
-        status: DashboardStatus.initial,
-      );
+  factory DashboardState.initial() =>
+      const DashboardState(status: DashboardStatus.initial);
 
-  factory DashboardState.loading() => const DashboardState(
-        status: DashboardStatus.loading,
-      );
+  factory DashboardState.loading() =>
+      const DashboardState(status: DashboardStatus.loading);
 
-  factory DashboardState.refreshing(T currentData) => DashboardState(
-        status: DashboardStatus.refreshing,
-        data: currentData,
-      );
+  factory DashboardState.refreshing(T currentData) =>
+      DashboardState(status: DashboardStatus.refreshing, data: currentData);
 
-  factory DashboardState.success(T data) => DashboardState(
-        status: DashboardStatus.success,
-        data: data,
-      );
+  factory DashboardState.success(T data) =>
+      DashboardState(status: DashboardStatus.success, data: data);
 
-  factory DashboardState.empty() => const DashboardState(
-        status: DashboardStatus.empty,
-      );
+  factory DashboardState.empty() =>
+      const DashboardState(status: DashboardStatus.empty);
 
   factory DashboardState.error(
     String message, {
     bool isNetworkError = false,
     T? previousData,
-  }) =>
-      DashboardState(
-        status: DashboardStatus.error,
-        data: previousData,
-        errorMessage: message,
-        isNetworkError: isNetworkError,
-      );
+  }) => DashboardState(
+    status: DashboardStatus.error,
+    data: previousData,
+    errorMessage: message,
+    isNetworkError: isNetworkError,
+  );
 
   bool get isInitial => status == DashboardStatus.initial;
   bool get isLoading => status == DashboardStatus.loading;

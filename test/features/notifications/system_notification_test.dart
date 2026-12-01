@@ -32,8 +32,7 @@ import 'package:agriflow_admin/features/seed_purchase/presentation/screens/seed_
 // Fakes
 // ---------------------------------------------------------------------------
 
-class _RecordingSystemNotificationService
-    implements SystemNotificationService {
+class _RecordingSystemNotificationService implements SystemNotificationService {
   bool initialized = false;
   bool permissionEnsured = false;
   bool enabled = true;
@@ -101,8 +100,11 @@ http_testing.MockClient _listMockClient(List<Map<String, dynamic>> items) {
       );
     }
     if (request.method == 'PATCH') {
-      return http.Response('{"message":"ok"}', 200,
-          headers: {'content-type': 'application/json'});
+      return http.Response(
+        '{"message":"ok"}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
     }
     return http.Response('{}', 404);
   });
@@ -164,24 +166,37 @@ void main() {
 
   group('destination resolver (audit-backed reference types)', () {
     test('maps every live reference_type to its module route', () {
-      expect(NotificationDestinationResolver.routeFor('seed_purchase'),
-          'seed-purchase');
-      expect(NotificationDestinationResolver.routeFor('booking_slot'),
-          'booking-slot');
-      expect(NotificationDestinationResolver.routeFor('farm_visit'),
-          'farm-visits');
-      expect(NotificationDestinationResolver.routeFor('grain_sale'),
-          'grain-sales');
-      expect(NotificationDestinationResolver.routeFor('transaction'),
-          'billing');
-      expect(NotificationDestinationResolver.routeFor('bank_change_request'),
-          'all-farmers');
+      expect(
+        NotificationDestinationResolver.routeFor('seed_purchase'),
+        'seed-purchase',
+      );
+      expect(
+        NotificationDestinationResolver.routeFor('booking_slot'),
+        'booking-slot',
+      );
+      expect(
+        NotificationDestinationResolver.routeFor('farm_visit'),
+        'farm-visits',
+      );
+      expect(
+        NotificationDestinationResolver.routeFor('grain_sale'),
+        'grain-sales',
+      );
+      expect(
+        NotificationDestinationResolver.routeFor('transaction'),
+        'billing',
+      );
+      expect(
+        NotificationDestinationResolver.routeFor('bank_change_request'),
+        'all-farmers',
+      );
     });
 
-    test('unknown or missing reference falls back to Notifications screen',
-        () {
-      expect(NotificationDestinationResolver.routeFor('not_a_real_type'),
-          isNull);
+    test('unknown or missing reference falls back to Notifications screen', () {
+      expect(
+        NotificationDestinationResolver.routeFor('not_a_real_type'),
+        isNull,
+      );
       expect(NotificationDestinationResolver.routeFor(null), isNull);
       expect(NotificationDestinationResolver.routeFor(''), isNull);
 
@@ -203,31 +218,39 @@ void main() {
       );
     });
 
-    test('no mapped destination is admin-only (role safety for both roles)',
-        () {
-      const types = [
-        'seed_purchase',
-        'booking_slot',
-        'farm_visit',
-        'grain_sale',
-        'transaction',
-        'bank_change_request',
-      ];
-      for (final type in types) {
-        final route = NotificationDestinationResolver.routeFor(type)!;
-        expect(NavDestination.fromId(route).adminOnly, isFalse,
-            reason: '$type → $route must be accessible to Managers');
-        final item = NotificationItem.fromJson({..._seedItemJson, 'reference_type': type});
-        expect(
-          NotificationDestinationResolver.resolveRoute(item, isAdmin: true),
-          route,
-        );
-        expect(
-          NotificationDestinationResolver.resolveRoute(item, isAdmin: false),
-          route,
-        );
-      }
-    });
+    test(
+      'no mapped destination is admin-only (role safety for both roles)',
+      () {
+        const types = [
+          'seed_purchase',
+          'booking_slot',
+          'farm_visit',
+          'grain_sale',
+          'transaction',
+          'bank_change_request',
+        ];
+        for (final type in types) {
+          final route = NotificationDestinationResolver.routeFor(type)!;
+          expect(
+            NavDestination.fromId(route).adminOnly,
+            isFalse,
+            reason: '$type → $route must be accessible to Managers',
+          );
+          final item = NotificationItem.fromJson({
+            ..._seedItemJson,
+            'reference_type': type,
+          });
+          expect(
+            NotificationDestinationResolver.resolveRoute(item, isAdmin: true),
+            route,
+          );
+          expect(
+            NotificationDestinationResolver.resolveRoute(item, isAdmin: false),
+            route,
+          );
+        }
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -235,10 +258,8 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('system popup from SSE (foreground path)', () {
-    test(
-        'notification.created shows exactly one popup with the real backend '
-        'payload; polling/resume/duplicate frames never re-show',
-        () async {
+    test('notification.created shows exactly one popup with the real backend '
+        'payload; polling/resume/duplicate frames never re-show', () async {
       final popup = _RecordingSystemNotificationService();
       final httpMock = http_testing.MockClient((request) async {
         if (request.method == 'GET' &&
@@ -246,9 +267,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {
-                  ..._seedItemJson,
-                },
+                {..._seedItemJson},
               ],
             }),
             200,
@@ -256,16 +275,20 @@ void main() {
           );
         }
         if (request.method == 'PATCH') {
-          return http.Response('{"message":"ok"}', 200,
-              headers: {'content-type': 'application/json'});
+          return http.Response(
+            '{"message":"ok"}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }
         return http.Response('{}', 404);
       });
 
       final controller = NotificationController(
         repository: NotificationRepository(
-          remoteDataSource:
-              FastApiNotificationRemoteDataSource(client: httpMock),
+          remoteDataSource: FastApiNotificationRemoteDataSource(
+            client: httpMock,
+          ),
         ),
         accessToken: 'test-token',
         systemNotifications: popup,
@@ -273,15 +296,17 @@ void main() {
       await controller.refresh();
       expect(popup.shown, isEmpty); // polling refresh must NOT pop up
 
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {
-          'id': 'sse-1',
-          'title': 'Payment processed',
-          'message': 'A payment of 310.00 has been processed.',
-          'type': 'success',
-        },
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {
+            'id': 'sse-1',
+            'title': 'Payment processed',
+            'message': 'A payment of 310.00 has been processed.',
+            'type': 'success',
+          },
+        ),
+      );
 
       expect(popup.shown, hasLength(1));
       final shown = popup.shown.single;
@@ -294,15 +319,17 @@ void main() {
       expect(controller.unreadCount, 2);
 
       // Duplicate SSE frame → no second popup.
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {
-          'id': 'sse-1',
-          'title': 'Payment processed',
-          'message': 'A payment of 310.00 has been processed.',
-          'type': 'success',
-        },
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {
+            'id': 'sse-1',
+            'title': 'Payment processed',
+            'message': 'A payment of 310.00 has been processed.',
+            'type': 'success',
+          },
+        ),
+      );
       expect(popup.shown, hasLength(1));
 
       // Polling refresh + resume refresh → no popup.
@@ -312,18 +339,19 @@ void main() {
       expect(popup.shown, hasLength(1));
 
       // dashboard.changed → refresh only, no popup.
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'dashboard.changed',
-        data: {'reason': 'seed_purchase.create'},
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'dashboard.changed',
+          data: {'reason': 'seed_purchase.create'},
+        ),
+      );
       await pumpEventQueue();
       expect(popup.shown, hasLength(1));
 
       controller.dispose();
     });
 
-    test(
-        'permission-denied / unsupported platform: real local service never '
+    test('permission-denied / unsupported platform: real local service never '
         'throws and the in-app feed keeps working', () async {
       final service = LocalSystemNotificationService();
       await service.initialize();
@@ -334,24 +362,23 @@ void main() {
 
       // Real service wired into the controller: ingestion unaffected even
       // when the platform channel is unavailable (permission off / no OS).
-      final controller = _controllerWithItems(
-        const [
-          _seedItemJson,
-        ],
-        popup: service,
-      );
+      final controller = _controllerWithItems(const [
+        _seedItemJson,
+      ], popup: service);
       await controller.refresh();
       expect(controller.notifications, hasLength(1));
 
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {
-          'id': 'sse-perm-1',
-          'title': 'Booking status updated',
-          'message': 'Slot confirmed.',
-          'type': 'success',
-        },
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {
+            'id': 'sse-perm-1',
+            'title': 'Booking status updated',
+            'message': 'Slot confirmed.',
+            'type': 'success',
+          },
+        ),
+      );
       expect(controller.notifications.any((n) => n.id == 'sse-perm-1'), isTrue);
       expect(controller.unreadCount, 2);
 
@@ -364,22 +391,24 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('notification tap deep-link', () {
-    testWidgets(
-        'Admin: system-notification tap opens the Seed Purchase module '
+    testWidgets('Admin: system-notification tap opens the Seed Purchase module '
         'and clears the pending id', (tester) async {
       _usePhoneViewport(tester);
       final popup = _RecordingSystemNotificationService();
-      final controller =
-          _controllerWithItems(const [_seedItemJson], popup: popup);
+      final controller = _controllerWithItems(const [
+        _seedItemJson,
+      ], popup: popup);
 
-      await tester.pumpWidget(MaterialApp(
-        home: AdminShell(
-          session: _session(UserRole.admin),
-          onLogout: () {},
-          notificationController: controller,
-          systemNotifications: popup,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminShell(
+            session: _session(UserRole.admin),
+            onLogout: () {},
+            notificationController: controller,
+            systemNotifications: popup,
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       expect(popup.initialized, isTrue);
@@ -397,52 +426,59 @@ void main() {
     });
 
     testWidgets(
-        'Manager: system-notification tap opens the Booking Slot module '
-        '(role-allowed destination)', (tester) async {
-      _usePhoneViewport(tester);
-      final popup = _RecordingSystemNotificationService();
-      final controller =
-          _controllerWithItems(const [_bookingItemJson], popup: popup);
+      'Manager: system-notification tap opens the Booking Slot module '
+      '(role-allowed destination)',
+      (tester) async {
+        _usePhoneViewport(tester);
+        final popup = _RecordingSystemNotificationService();
+        final controller = _controllerWithItems(const [
+          _bookingItemJson,
+        ], popup: popup);
 
-      await tester.pumpWidget(MaterialApp(
-        home: ManagerShell(
-          session: _session(UserRole.manager),
-          onLogout: () {},
-          notificationController: controller,
-          systemNotifications: popup,
-        ),
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(
+              session: _session(UserRole.manager),
+              onLogout: () {},
+              notificationController: controller,
+              systemNotifications: popup,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(popup.permissionEnsured, isTrue);
+        expect(popup.permissionEnsured, isTrue);
 
-      NotificationTapBridge.pendingNotificationId.value = 'notif-booking-1';
-      await tester.pumpAndSettle();
+        NotificationTapBridge.pendingNotificationId.value = 'notif-booking-1';
+        await tester.pumpAndSettle();
 
-      expect(find.byType(BookingSlotScreen), findsOneWidget);
-      expect(NotificationTapBridge.pendingNotificationId.value, isNull);
+        expect(find.byType(BookingSlotScreen), findsOneWidget);
+        expect(NotificationTapBridge.pendingNotificationId.value, isNull);
 
-      await tester.pumpWidget(const SizedBox());
-      controller.dispose();
-    });
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      },
+    );
 
-    testWidgets(
-        'fallback: unknown/deleted notification id opens the '
+    testWidgets('fallback: unknown/deleted notification id opens the '
         'Notifications screen (never an arbitrary record)', (tester) async {
       _usePhoneViewport(tester);
       final popup = _RecordingSystemNotificationService()
         ..launchId = 'ghost-notification-id';
-      final controller =
-          _controllerWithItems(const [_seedItemJson], popup: popup);
+      final controller = _controllerWithItems(const [
+        _seedItemJson,
+      ], popup: popup);
 
-      await tester.pumpWidget(MaterialApp(
-        home: AdminShell(
-          session: _session(UserRole.admin),
-          onLogout: () {},
-          notificationController: controller,
-          systemNotifications: popup,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminShell(
+            session: _session(UserRole.admin),
+            onLogout: () {},
+            notificationController: controller,
+            systemNotifications: popup,
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       // Cold-start launch id resolves: item not in canonical list →
@@ -455,41 +491,47 @@ void main() {
     });
 
     testWidgets(
-        'cold-start: launch notification id resolves to its module after '
-        'session/shell restoration', (tester) async {
-      _usePhoneViewport(tester);
-      final popup = _RecordingSystemNotificationService()
-        ..launchId = 'notif-seed-1';
-      final controller =
-          _controllerWithItems(const [_seedItemJson], popup: popup);
+      'cold-start: launch notification id resolves to its module after '
+      'session/shell restoration',
+      (tester) async {
+        _usePhoneViewport(tester);
+        final popup = _RecordingSystemNotificationService()
+          ..launchId = 'notif-seed-1';
+        final controller = _controllerWithItems(const [
+          _seedItemJson,
+        ], popup: popup);
 
-      await tester.pumpWidget(MaterialApp(
-        home: AdminShell(
-          session: _session(UserRole.admin),
-          onLogout: () {},
-          notificationController: controller,
-          systemNotifications: popup,
-        ),
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(
+              session: _session(UserRole.admin),
+              onLogout: () {},
+              notificationController: controller,
+              systemNotifications: popup,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(SeedPurchaseScreen), findsOneWidget);
-      expect(NotificationTapBridge.pendingNotificationId.value, isNull);
+        expect(find.byType(SeedPurchaseScreen), findsOneWidget);
+        expect(NotificationTapBridge.pendingNotificationId.value, isNull);
 
-      await tester.pumpWidget(const SizedBox());
-      controller.dispose();
-    });
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      },
+    );
 
-    testWidgets(
-        'detail sheet: mapped reference shows Open action that routes '
-        'through the tap bridge; unmapped reference shows none', (tester) async {
+    testWidgets('detail sheet: mapped reference shows Open action that routes '
+        'through the tap bridge; unmapped reference shows none', (
+      tester,
+    ) async {
       _usePhoneViewport(tester);
       final controller = _controllerWithItems(const [_seedItemJson]);
       await controller.refresh();
 
-      await tester.pumpWidget(MaterialApp(
-        home: NotificationScreen(controller: controller),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(home: NotificationScreen(controller: controller)),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Seed purchase submitted'));
@@ -498,8 +540,7 @@ void main() {
       expect(find.text('Open Seed Purchase'), findsOneWidget);
       await tester.tap(find.text('Open Seed Purchase'));
       await tester.pumpAndSettle();
-      expect(NotificationTapBridge.pendingNotificationId.value,
-          'notif-seed-1');
+      expect(NotificationTapBridge.pendingNotificationId.value, 'notif-seed-1');
       NotificationTapBridge.pendingNotificationId.value = null;
 
       // Unmapped reference → no misleading Open action.
@@ -516,9 +557,9 @@ void main() {
         },
       ]);
       await unmappedController.refresh();
-      await tester.pumpWidget(MaterialApp(
-        home: NotificationScreen(controller: unmappedController),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(home: NotificationScreen(controller: unmappedController)),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('New warehouse booking'));
       await tester.pumpAndSettle();

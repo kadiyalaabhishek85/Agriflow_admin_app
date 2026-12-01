@@ -80,7 +80,7 @@ class _AppTextFieldState extends State<AppTextField> {
                       color: AppColors.alert.withValues(alpha: 0.14),
                       blurRadius: 4,
                       spreadRadius: 1,
-                    )
+                    ),
                   ]
                 : null,
           ),

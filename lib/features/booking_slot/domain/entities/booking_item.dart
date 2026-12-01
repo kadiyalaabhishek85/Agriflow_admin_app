@@ -50,7 +50,8 @@ class BookingItem {
       grainSaleId: json['grain_sale_id']?.toString(),
       bookingDate: (json['booking_date'] ?? '').toString(),
       grainType: (json['grain_type'] ?? 'General Grain').toString(),
-      quantityKg: double.tryParse((json['quantity_kg'] ?? '0').toString()) ?? 0.0,
+      quantityKg:
+          double.tryParse((json['quantity_kg'] ?? '0').toString()) ?? 0.0,
       status: (json['status'] ?? 'pending').toString().toLowerCase(),
       notes: json['notes']?.toString(),
       enrichedSlotTime: json['slot_time']?.toString(),
@@ -106,17 +107,15 @@ class BookingItem {
   }
 
   // Presentation helpers
-  String get displayName =>
-      enrichedFarmerName?.isNotEmpty == true
-          ? enrichedFarmerName!
-          : 'Farmer #${farmerId.length > 6 ? farmerId.substring(0, 6) : farmerId}';
+  String get displayName => enrichedFarmerName?.isNotEmpty == true
+      ? enrichedFarmerName!
+      : 'Farmer #${farmerId.length > 6 ? farmerId.substring(0, 6) : farmerId}';
 
   String get displayPhone => enrichedFarmerPhone ?? '';
 
-  String get displayWarehouse =>
-      enrichedWarehouseName?.isNotEmpty == true
-          ? enrichedWarehouseName!
-          : 'Warehouse #${warehouseId.length > 6 ? warehouseId.substring(0, 6) : warehouseId}';
+  String get displayWarehouse => enrichedWarehouseName?.isNotEmpty == true
+      ? enrichedWarehouseName!
+      : 'Warehouse #${warehouseId.length > 6 ? warehouseId.substring(0, 6) : warehouseId}';
 
   String get displayAddress => enrichedWarehouseAddress ?? '';
 

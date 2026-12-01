@@ -53,13 +53,7 @@ class DashboardMetricCard extends StatelessWidget {
                   color: iconBgColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: iconColor,
-                  ),
-                ),
+                child: Center(child: Icon(icon, size: 18, color: iconColor)),
               ),
               const SizedBox(height: 6),
               // Value matching HTML .stat-val (Fraunces 21px w800)

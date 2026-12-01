@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/forms/business_form_validation.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 typedef SubmitTransactionCallback =
@@ -49,35 +51,85 @@ class LogTransactionSheet extends StatefulWidget {
 }
 
 class _LogTransactionSheetState extends State<LogTransactionSheet> {
-  String? _selectedFarmerId;
-  String _referenceType = 'billing';
-  String _direction = 'credit';
-  final _amountController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  late final FormGroup _form;
+  final Map<String, FocusNode> _focusNodes = {
+    'farmer_id': FocusNode(),
+    'direction': FocusNode(),
+    'reference_type': FocusNode(),
+    'amount': FocusNode(),
+    'description': FocusNode(),
+  };
   bool _isSubmitting = false;
   String? _errorText;
 
   @override
+  void initState() {
+    super.initState();
+    _form = FormGroup({
+      'farmer_id': FormControl<String>(
+        validators: [BusinessFormValidation.trimmedText(isRequired: true)],
+      ),
+      'direction': FormControl<String>(
+        value: widget.fixedDirection ?? 'credit',
+        validators: [
+          Validators.oneOf(['credit', 'debit']),
+        ],
+      ),
+      'reference_type': FormControl<String>(
+        value: 'billing',
+        validators: [
+          Validators.oneOf(['billing', 'seed_purchase', 'grain_sale', 'other']),
+        ],
+      ),
+      'amount': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0.01,
+          ),
+        ],
+      ),
+      'description': FormControl<String>(
+        validators: [BusinessFormValidation.trimmedText(maxLength: 1000)],
+      ),
+    });
+  }
+
+  @override
   void dispose() {
-    _amountController.dispose();
-    _descriptionController.dispose();
+    _form.dispose();
+    for (final focusNode in _focusNodes.values) {
+      focusNode.dispose();
+    }
     super.dispose();
+  }
+
+  void _focusFirstInvalid() {
+    final field = BusinessFormValidation.firstInvalidControl(_form, const [
+      'farmer_id',
+      'direction',
+      'reference_type',
+      'amount',
+      'description',
+    ]);
+    if (field != null) _focusNodes[field]?.requestFocus();
   }
 
   Future<void> _submit() async {
     if (_isSubmitting) return;
 
-    final farmerId = _selectedFarmerId;
-    if (farmerId == null || !widget.farmers.containsKey(farmerId)) {
-      setState(() => _errorText = 'Please select a farmer account.');
+    if (!_form.valid) {
+      _focusFirstInvalid();
       return;
     }
-
-    final parsedAmount = double.tryParse(_amountController.text.trim());
-    if (parsedAmount == null || parsedAmount <= 0) {
-      setState(
-        () => _errorText = 'Please enter a valid amount greater than ₹0.',
-      );
+    final farmerId = (_form.control('farmer_id').value as String).trim();
+    if (!widget.farmers.containsKey(farmerId)) {
+      _form.control('farmer_id').setErrors({
+        ..._form.control('farmer_id').errors,
+        BusinessFormValidation.server: 'Please select a farmer account.',
+      });
+      _focusNodes['farmer_id']?.requestFocus();
       return;
     }
 
@@ -86,18 +138,21 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
       setState(() => _errorText = 'Transaction submission is not configured.');
       return;
     }
+    final parsedAmount = double.parse(
+      _form.control('amount').value.toString().trim(),
+    );
 
     setState(() {
       _isSubmitting = true;
       _errorText = null;
     });
 
-    final desc = _descriptionController.text.trim();
+    final desc = (_form.control('description').value as String?)?.trim() ?? '';
     final err = await onSubmit(
       farmerId: farmerId,
       amount: parsedAmount,
-      direction: widget.fixedDirection ?? _direction,
-      referenceType: _referenceType,
+      direction: _form.control('direction').value as String,
+      referenceType: _form.control('reference_type').value as String,
       description: desc.isEmpty ? null : desc,
     );
 
@@ -105,10 +160,22 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
     if (err == null) {
       Navigator.of(context).pop(true);
     } else {
+      final formError = BusinessFormValidation.applyServerMessage(
+        _form,
+        err,
+        fieldOrder: const [
+          'farmer_id',
+          'direction',
+          'reference_type',
+          'amount',
+          'description',
+        ],
+      );
       setState(() {
         _isSubmitting = false;
-        _errorText = err;
+        _errorText = formError;
       });
+      _focusFirstInvalid();
     }
   }
 
@@ -126,96 +193,79 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Drag handle
-            SheetDragHandle(),
-            const SizedBox(height: 16),
-
-            // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.canopyLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.add_card_rounded,
-                        color: AppColors.canopy,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.fixedDirection == 'credit'
-                              ? 'Record Credit'
-                              : 'Record Transaction',
-                          style: GoogleFonts.manrope(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.text,
-                          ),
+        child: ReactiveForm(
+          formGroup: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SheetDragHandle(),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.canopyLight,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        Text(
-                          'Create manual bill / invoice',
-                          style: GoogleFonts.manrope(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textMuted,
-                          ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.add_card_rounded,
+                          color: AppColors.canopy,
+                          size: 20,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 20,
-                    color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.fixedDirection == 'credit'
+                                ? 'Record Credit'
+                                : 'Record Transaction',
+                            style: GoogleFonts.manrope(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.text,
+                            ),
+                          ),
+                          Text(
+                            'Create manual bill / invoice',
+                            style: GoogleFonts.manrope(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  onPressed: () => Navigator.of(context).pop(),
-                  splashRadius: 20,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Farmer Selector
-            Text(
-              'Select Farmer',
-              style: GoogleFonts.manrope(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
+                  IconButton(
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
+              const SizedBox(height: 16),
+              _label('Select Farmer'),
+              const SizedBox(height: 6),
+              _dropdownContainer(
+                ReactiveDropdownField<String>(
+                  formControlName: 'farmer_id',
+                  focusNode: _focusNodes['farmer_id'],
                   isExpanded: true,
-                  value: widget.farmers.containsKey(_selectedFarmerId)
-                      ? _selectedFarmerId
-                      : null,
                   hint: Text(
                     widget.farmers.isEmpty
                         ? 'No farmer accounts available'
@@ -225,61 +275,44 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                       color: AppColors.textFaint,
                     ),
                   ),
-                  items: widget.farmers.entries.map((e) {
+                  items: widget.farmers.entries.map((entry) {
                     return DropdownMenuItem<String>(
-                      value: e.key,
+                      value: entry.key,
                       child: Text(
-                        e.value.phone.isNotEmpty
-                            ? '${e.value.name} (${e.value.phone})'
-                            : e.value.name,
+                        entry.value.phone.isNotEmpty
+                            ? '${entry.value.name} (${entry.value.phone})'
+                            : entry.value.name,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
-                          fontSize: 13,
-                          color: AppColors.text,
-                        ),
                       ),
                     );
                   }).toList(),
-                  onChanged: _isSubmitting
-                      ? null
-                      : (val) {
-                          setState(() {
-                            _selectedFarmerId = val;
-                            _errorText = null;
-                          });
-                        },
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  validationMessages: {
+                    BusinessFormValidation.requiredTrimmed: (_) =>
+                        'Please select a farmer account.',
+                    BusinessFormValidation.server: (error) => error.toString(),
+                  },
+                  onChanged: BusinessFormValidation.clearServerError,
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-
-            // Direction and Type Row
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Direction',
-                        style: GoogleFonts.manrope(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.text,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _label('Direction'),
+                        const SizedBox(height: 6),
+                        _dropdownContainer(
+                          ReactiveDropdownField<String>(
+                            formControlName: 'direction',
+                            focusNode: _focusNodes['direction'],
                             isExpanded: true,
-                            value: widget.fixedDirection ?? _direction,
+                            readOnly: widget.fixedDirection != null,
                             items: const [
                               DropdownMenuItem(
                                 value: 'credit',
@@ -290,44 +323,32 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                                 child: Text('Debit (Payout)'),
                               ),
                             ],
-                            onChanged: widget.fixedDirection == null
-                                ? (val) {
-                                    if (val != null) {
-                                      setState(() => _direction = val);
-                                    }
-                                  }
-                                : null,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            validationMessages: {
+                              ValidationMessage.oneOf: (_) =>
+                                  'Choose a transaction direction.',
+                            },
+                            onChanged: BusinessFormValidation.clearServerError,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Type',
-                        style: GoogleFonts.manrope(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.text,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _label('Type'),
+                        const SizedBox(height: 6),
+                        _dropdownContainer(
+                          ReactiveDropdownField<String>(
+                            formControlName: 'reference_type',
+                            focusNode: _focusNodes['reference_type'],
                             isExpanded: true,
-                            value: _referenceType,
                             items: const [
                               DropdownMenuItem(
                                 value: 'billing',
@@ -346,149 +367,165 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                                 child: Text('Other'),
                               ),
                             ],
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _referenceType = val);
-                              }
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            validationMessages: {
+                              ValidationMessage.oneOf: (_) =>
+                                  'Choose a transaction type.',
                             },
+                            onChanged: BusinessFormValidation.clearServerError,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _label('Amount (₹)'),
+              const SizedBox(height: 6),
+              ReactiveTextField<String>(
+                key: const Key('transaction_amount'),
+                formControlName: 'amount',
+                focusNode: _focusNodes['amount'],
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'e.g. 5000',
+                  prefixIcon: const Icon(
+                    Icons.currency_rupee_rounded,
+                    size: 18,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surfaceAlt,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.line),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Amount Input
-            Text(
-              'Amount (₹)',
-              style: GoogleFonts.manrope(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
+                validationMessages: {
+                  BusinessFormValidation.requiredTrimmed: (_) =>
+                      'Amount is required.',
+                  ValidationMessage.number: (_) =>
+                      'Enter an amount with up to 2 decimal places.',
+                  BusinessFormValidation.minValue: (_) =>
+                      'Amount must be greater than ₹0.',
+                  BusinessFormValidation.server: (error) => error.toString(),
+                },
+                onChanged: BusinessFormValidation.clearServerError,
               ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                hintText: 'e.g. 5000',
-                prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
-                filled: true,
-                fillColor: AppColors.surfaceAlt,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Description Input
-            Text(
-              'Description / Memo',
-              style: GoogleFonts.manrope(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _descriptionController,
-              decoration: InputDecoration(
-                hintText: 'e.g. Custom service fee or transport charge',
-                filled: true,
-                fillColor: AppColors.surfaceAlt,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.line),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            if (_errorText != null) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.badBg,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.bad.withValues(alpha: 0.3),
+              const SizedBox(height: 14),
+              _label('Description / Memo'),
+              const SizedBox(height: 6),
+              ReactiveTextField<String>(
+                formControlName: 'description',
+                focusNode: _focusNodes['description'],
+                maxLines: 3,
+                maxLength: 1000,
+                decoration: InputDecoration(
+                  hintText: 'e.g. Custom service fee or transport charge',
+                  filled: true,
+                  fillColor: AppColors.surfaceAlt,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.line),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      size: 18,
+                validationMessages: {
+                  BusinessFormValidation.maxLengthTrimmed: (_) =>
+                      'Description cannot exceed 1000 characters.',
+                  BusinessFormValidation.server: (error) => error.toString(),
+                },
+                onChanged: BusinessFormValidation.clearServerError,
+              ),
+              const SizedBox(height: 20),
+              if (_errorText != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.badBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.bad.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    _errorText!,
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.bad,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _errorText!,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              ElevatedButton(
+                onPressed: _isSubmitting ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.canopy,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'Submit Record',
                         style: GoogleFonts.manrope(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.bad,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
-                    ),
-                  ],
-                ),
               ),
-              const SizedBox(height: 12),
             ],
-
-            // Submit Button
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.canopy,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      'Submit Record',
-                      style: GoogleFonts.manrope(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _label(String text) => Text(
+    text,
+    style: GoogleFonts.manrope(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: AppColors.text,
+    ),
+  );
+
+  Widget _dropdownContainer(Widget child) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceAlt,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.line),
+    ),
+    child: child,
+  );
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:agriflow_admin/core/network/api_client.dart';
+import 'package:agriflow_admin/core/network/fastapi_error_formatter.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import '../../domain/entities/billing_exception.dart';
 import '../../domain/entities/billing_pagination.dart';
@@ -22,8 +23,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -51,16 +52,21 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
         case 'GET':
           return await client.get(uri, headers: headers).timeout(timeout);
         case 'POST':
-          return await client.post(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .post(uri, headers: headers, body: body)
+              .timeout(timeout);
         case 'PATCH':
-          return await client.patch(uri, headers: headers, body: body).timeout(timeout);
+          return await client
+              .patch(uri, headers: headers, body: body)
+              .timeout(timeout);
         default:
           throw UnsupportedError('Unsupported HTTP method: $method');
       }
     } on AuthException catch (e) {
       throw BillingException(
         message: e.message,
-        statusCode: e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : null),
+        statusCode:
+            e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : null),
         isNetworkError: e.isNetworkError,
       );
     }
@@ -97,16 +103,12 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
       final body = jsonDecode(response.body);
       if (body is Map<String, dynamic>) {
         if (body['detail'] != null) {
-          message = body['detail'].toString();
+          message = FastApiErrorFormatter.format(body['detail']);
         } else if (body['message'] != null) {
-          message = body['message'].toString();
+          message = FastApiErrorFormatter.format(body['message']);
         } else if (body['error'] != null) {
           final err = body['error'];
-          if (err is Map && err['message'] != null) {
-            message = err['message'].toString();
-          } else {
-            message = err.toString();
-          }
+          message = FastApiErrorFormatter.format(err);
         }
       }
     } catch (_) {
@@ -130,7 +132,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
   }
 
   @override
-  Future<({List<BillingTransactionItem> items, BillingPagination pagination})> getTransactions({
+  Future<({List<BillingTransactionItem> items, BillingPagination pagination})>
+  getTransactions({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -144,10 +147,7 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
     String? order,
   }) async {
     try {
-      final query = <String, dynamic>{
-        'page': page,
-        'page_size': pageSize,
-      };
+      final query = <String, dynamic>{'page': page, 'page_size': pageSize};
       if (search != null && search.trim().isNotEmpty) {
         query['search'] = search.trim();
       }
@@ -194,7 +194,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
             .map((item) => BillingTransactionItem.fromJson(item))
             .toList();
 
-        final paginationJson = json['pagination'] as Map<String, dynamic>? ?? {};
+        final paginationJson =
+            json['pagination'] as Map<String, dynamic>? ?? {};
         final pagination = BillingPagination.fromJson(paginationJson);
 
         return (items: items, pagination: pagination);
@@ -203,7 +204,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
       _handleErrorResponse(response);
     } on SocketException catch (_) {
       throw const BillingException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -250,7 +252,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
       _handleErrorResponse(response);
     } on SocketException catch (_) {
       throw const BillingException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -289,7 +292,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
       _handleErrorResponse(response);
     } on SocketException catch (_) {
       throw const BillingException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
     } on TimeoutException catch (_) {
@@ -301,9 +305,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmers({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmers({required String accessToken}) async {
     try {
       final response = await _send(
         'GET',
@@ -322,7 +325,8 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
             final id = item['id'].toString();
             final name = item['name'] as String? ?? 'Farmer';
             final phone = item['phone'] as String? ?? '';
-            final village = item['village'] as String? ?? item['address'] as String?;
+            final village =
+                item['village'] as String? ?? item['address'] as String?;
             map[id] = (name: name, phone: phone, village: village);
           }
         }

@@ -32,7 +32,8 @@ class AuthRepositoryImpl implements AuthRepository {
       // Clear any leftover storage
       await localDataSource.clearSession();
       throw AuthException(
-        message: 'Access restricted: Only Admin and Manager accounts are authorized to sign in to this application.',
+        message:
+            'Access restricted: Only Admin and Manager accounts are authorized to sign in to this application.',
         statusCode: 403,
         errorCode: 'UNSUPPORTED_ROLE',
       );
@@ -86,7 +87,10 @@ class AuthRepositoryImpl implements AuthRepository {
           }
 
           final isRemembered = await localDataSource.isRemembered();
-          await localDataSource.saveSession(refreshed, rememberMe: isRemembered);
+          await localDataSource.saveSession(
+            refreshed,
+            rememberMe: isRemembered,
+          );
           return refreshed;
         } on AuthException catch (refreshErr) {
           // If refresh token is explicitly rejected (401, 403, 422, 400), clear session

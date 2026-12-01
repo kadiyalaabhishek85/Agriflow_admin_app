@@ -7,8 +7,9 @@ import '../../domain/entities/notification_item.dart';
 
 /// Remote data source for Admin/Manager notifications.
 ///
-/// Uses the verified live FastAPI endpoints:
+/// Uses the FastAPI endpoints for Admin/Manager notifications:
 /// - GET  /api/v1/notifications
+/// - GET  /api/v1/notifications/unread-count
 /// - PATCH /api/v1/notifications/{notification_id}/read
 /// - PATCH /api/v1/notifications/read-all
 /// - POST  /api/v1/events/ticket
@@ -20,6 +21,9 @@ abstract class NotificationRemoteDataSource {
     int page,
     int pageSize,
   });
+
+  /// Fetches the exact unread total, independent of the current list page.
+  Future<int> fetchUnreadCount({required String accessToken});
 
   /// Marks a single notification as read.
   Future<void> markRead({
@@ -56,15 +60,14 @@ class FastApiNotificationRemoteDataSource
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Uri _uri(String path, [Map<String, dynamic>? queryParams]) {
     final base = Uri.parse('$baseUrl$apiPrefix$path');
     if (queryParams != null && queryParams.isNotEmpty) {
       return base.replace(
-        queryParameters:
-            queryParams.map((k, v) => MapEntry(k, v.toString())),
+        queryParameters: queryParams.map((k, v) => MapEntry(k, v.toString())),
       );
     }
     return base;
@@ -73,17 +76,19 @@ class FastApiNotificationRemoteDataSource
   String _pathWithQuery(String path, Map<String, dynamic>? queryParams) {
     if (queryParams == null || queryParams.isEmpty) return path;
     final query = queryParams.entries
-        .map((e) =>
-            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value.toString())}')
+        .map(
+          (e) =>
+              '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value.toString())}',
+        )
         .join('&');
     return '$path?$query';
   }
 
   Map<String, String> _headers({required String token}) => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
 
   Future<http.Response> _send(
     String method,
@@ -140,7 +145,10 @@ class FastApiNotificationRemoteDataSource
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
-      final list = (json['data'] is List) ? json['data'] as List : [];
+      if (json is! Map<String, dynamic> || json['data'] is! List) {
+        throw const FormatException('Unexpected notifications response.');
+      }
+      final list = json['data'] as List;
       return list
           .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -151,7 +159,40 @@ class FastApiNotificationRemoteDataSource
     }
 
     throw Exception(
-        'Failed to fetch notifications (HTTP ${response.statusCode})');
+      'Failed to fetch notifications (HTTP ${response.statusCode})',
+    );
+  }
+
+  @override
+  Future<int> fetchUnreadCount({required String accessToken}) async {
+    final response = await _send(
+      'GET',
+      '/notifications/unread-count',
+      accessToken: accessToken,
+      timeout: const Duration(seconds: 10),
+    );
+
+    if (response.statusCode == 200) {
+      final json = jsonDecode(response.body);
+      final data = json is Map<String, dynamic> ? json['data'] : null;
+      final unreadCount = data is Map<String, dynamic>
+          ? data['unread_count']
+          : null;
+      if (unreadCount is num && unreadCount >= 0) {
+        return unreadCount.toInt();
+      }
+      throw const FormatException(
+        'Unexpected unread notification count response.',
+      );
+    }
+
+    if (response.statusCode == 401) {
+      throw const SocketException('Session expired — please log in again.');
+    }
+
+    throw Exception(
+      'Failed to fetch unread notification count (HTTP ${response.statusCode})',
+    );
   }
 
   @override
@@ -167,7 +208,9 @@ class FastApiNotificationRemoteDataSource
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to mark notification read');
+      throw Exception(
+        'Failed to mark notification read (HTTP ${response.statusCode})',
+      );
     }
   }
 
@@ -181,7 +224,9 @@ class FastApiNotificationRemoteDataSource
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to mark all notifications read');
+      throw Exception(
+        'Failed to mark all notifications read (HTTP ${response.statusCode})',
+      );
     }
   }
 
@@ -200,7 +245,9 @@ class FastApiNotificationRemoteDataSource
       return (data['ticket'] ?? '').toString();
     }
 
-    throw Exception('Failed to get stream ticket (HTTP ${response.statusCode})');
+    throw Exception(
+      'Failed to get stream ticket (HTTP ${response.statusCode})',
+    );
   }
 
   /// Builds the SSE stream URI for a single-use ticket.

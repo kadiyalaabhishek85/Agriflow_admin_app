@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import 'package:agriflow_admin/features/dashboard/shared/presentation/dashboard_state.dart';
@@ -11,6 +13,7 @@ class ManagerDashboardController extends ChangeNotifier {
 
   DashboardState<ManagerDashboardData> _state = DashboardState.initial();
   DashboardState<ManagerDashboardData> get state => _state;
+  Timer? _autoRefreshTimer;
 
   ManagerDashboardController({
     required this.repository,
@@ -22,7 +25,9 @@ class ManagerDashboardController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final data = await repository.getManagerDashboard(accessToken: accessToken);
+      final data = await repository.getManagerDashboard(
+        accessToken: accessToken,
+      );
       _state = DashboardState.success(data);
     } on AuthException catch (e) {
       _state = DashboardState.error(
@@ -48,7 +53,9 @@ class ManagerDashboardController extends ChangeNotifier {
     }
 
     try {
-      final data = await repository.getManagerDashboard(accessToken: accessToken);
+      final data = await repository.getManagerDashboard(
+        accessToken: accessToken,
+      );
       _state = DashboardState.success(data);
     } on AuthException catch (e) {
       _state = DashboardState.error(
@@ -67,4 +74,20 @@ class ManagerDashboardController extends ChangeNotifier {
   }
 
   Future<void> retry() => loadDashboard();
+
+  void startAutoRefresh({Duration interval = const Duration(seconds: 30)}) {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = Timer.periodic(interval, (_) => refreshDashboard());
+  }
+
+  void stopAutoRefresh() {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = null;
+  }
+
+  @override
+  void dispose() {
+    stopAutoRefresh();
+    super.dispose();
+  }
 }

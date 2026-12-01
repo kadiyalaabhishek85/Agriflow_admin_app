@@ -19,7 +19,9 @@ class BillingMetricsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 260;
-        final cardWidth = isNarrow ? constraints.maxWidth : (constraints.maxWidth - 10) / 2;
+        final cardWidth = isNarrow
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 10) / 2;
 
         return Wrap(
           spacing: 10,

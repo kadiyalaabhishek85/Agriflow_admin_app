@@ -17,12 +17,17 @@ class BookingRepositoryImpl implements BookingRepository {
   Future<void> _ensureCatalogsLoaded(String accessToken) async {
     if (_catalogsLoaded) return;
     try {
-      final warehousesFuture = remoteDataSource.getWarehouses(accessToken: accessToken);
-      final farmersFuture = remoteDataSource.getFarmerLookup(accessToken: accessToken);
+      final warehousesFuture = remoteDataSource.getWarehouses(
+        accessToken: accessToken,
+      );
+      final farmersFuture = remoteDataSource.getFarmerLookup(
+        accessToken: accessToken,
+      );
 
       final results = await Future.wait([warehousesFuture, farmersFuture]);
       final warehousesList = results[0] as List<WarehouseItem>;
-      final farmersMap = results[1] as Map<String, ({String name, String phone})>;
+      final farmersMap =
+          results[1] as Map<String, ({String name, String phone})>;
 
       for (final wh in warehousesList) {
         _warehousesCache[wh.id] = wh;
@@ -46,7 +51,8 @@ class BookingRepositoryImpl implements BookingRepository {
     );
   }
 
-  Future<({List<BookingItem> items, BookingPagination pagination})> _fetchRawBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  _fetchRawBookings({
     required String accessToken,
     required int page,
     required int pageSize,
@@ -75,7 +81,8 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
-  Future<({List<BookingItem> items, BookingPagination pagination})> getBookings({
+  Future<({List<BookingItem> items, BookingPagination pagination})>
+  getBookings({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -138,7 +145,9 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
-  Future<List<WarehouseItem>> getWarehouses({required String accessToken}) async {
+  Future<List<WarehouseItem>> getWarehouses({
+    required String accessToken,
+  }) async {
     await _ensureCatalogsLoaded(accessToken);
     return _warehousesCache.values.toList();
   }
@@ -168,13 +177,17 @@ class BookingRepositoryImpl implements BookingRepository {
       'cancelled',
     ];
     final result = Map<String, int>.from(seedKnown);
-    final pendingStatuses = statuses.where((s) => !result.containsKey(s)).toList();
+    final pendingStatuses = statuses
+        .where((s) => !result.containsKey(s))
+        .toList();
     if (pendingStatuses.isEmpty) return result;
 
-    final normalizedSearch =
-        (search == null || search.trim().isEmpty) ? null : search.trim();
-    final normalizedDate =
-        (bookingDate == null || bookingDate.trim().isEmpty) ? null : bookingDate.trim();
+    final normalizedSearch = (search == null || search.trim().isEmpty)
+        ? null
+        : search.trim();
+    final normalizedDate = (bookingDate == null || bookingDate.trim().isEmpty)
+        ? null
+        : bookingDate.trim();
 
     final entries = await Future.wait(
       pendingStatuses.map((status) async {

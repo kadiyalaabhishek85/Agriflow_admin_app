@@ -38,9 +38,7 @@ class DetailRow extends StatelessWidget {
         color: valueColor ?? AppColors.text,
       ).copyWith(fontWeight: FontWeight.w800);
     } else {
-      valueStyle = AppTypography.bodySmall(
-        color: valueColor ?? AppColors.text,
-      );
+      valueStyle = AppTypography.bodySmall(color: valueColor ?? AppColors.text);
     }
 
     return Padding(
@@ -53,11 +51,7 @@ class DetailRow extends StatelessWidget {
             style: AppTypography.bodySmall(color: AppColors.textMuted),
           ),
           Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: valueStyle,
-            ),
+            child: Text(value, textAlign: TextAlign.end, style: valueStyle),
           ),
         ],
       ),

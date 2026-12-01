@@ -17,8 +17,7 @@ class MockAuthRepository implements AuthRepository {
     required String phone,
     required String password,
     bool rememberMe = true,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<AuthSession?> restoreSession() async => null;
@@ -56,114 +55,126 @@ void main() {
       authController = AuthController(repository: mockRepo);
     });
 
-    testWidgets('Initial send starts 60-second cooldown and persists timestamp in SharedPreferences', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets(
+      'Initial send starts 60-second cooldown and persists timestamp in SharedPreferences',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ForgotPasswordScreen(
-            authController: authController,
-            initialPhone: '9876543210',
-            prefs: prefs,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ForgotPasswordScreen(
+              authController: authController,
+              initialPhone: '9876543210',
+              prefs: prefs,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final sendBtn = find.text('Send Reset OTP Code');
-      expect(sendBtn, findsOneWidget);
+        final sendBtn = find.text('Send Reset OTP Code');
+        expect(sendBtn, findsOneWidget);
 
-      await tester.tap(sendBtn);
-      await tester.pumpAndSettle();
+        await tester.tap(sendBtn);
+        await tester.pumpAndSettle();
 
-      expect(mockRepo.sendOtpCallCount, 1);
-      expect(mockRepo.lastSentPhone, '9876543210');
+        expect(mockRepo.sendOtpCallCount, 1);
+        expect(mockRepo.lastSentPhone, '9876543210');
 
-      // Verify timestamp is persisted
-      final savedTs = prefs.getInt(ForgotPasswordScreen.otpTimestampKey);
-      expect(savedTs, isNotNull);
+        // Verify timestamp is persisted
+        final savedTs = prefs.getInt(ForgotPasswordScreen.otpTimestampKey);
+        expect(savedTs, isNotNull);
 
-      // Verify cooldown text appears
-      expect(find.textContaining('Resend OTP in'), findsOneWidget);
-    });
+        // Verify cooldown text appears
+        expect(find.textContaining('Resend OTP in'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Screen re-entry preserves active cooldown and calculates remaining time', (tester) async {
-      // Simulate that OTP was sent 20 seconds ago (40 seconds remaining)
-      final twentySecondsAgo = DateTime.now().millisecondsSinceEpoch - 20000;
-      SharedPreferences.setMockInitialValues({
-        ForgotPasswordScreen.otpTimestampKey: twentySecondsAgo,
-        ForgotPasswordScreen.otpPhoneKey: '9876543210',
-      });
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets(
+      'Screen re-entry preserves active cooldown and calculates remaining time',
+      (tester) async {
+        // Simulate that OTP was sent 20 seconds ago (40 seconds remaining)
+        final twentySecondsAgo = DateTime.now().millisecondsSinceEpoch - 20000;
+        SharedPreferences.setMockInitialValues({
+          ForgotPasswordScreen.otpTimestampKey: twentySecondsAgo,
+          ForgotPasswordScreen.otpPhoneKey: '9876543210',
+        });
+        final prefs = await SharedPreferences.getInstance();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ForgotPasswordScreen(
-            authController: authController,
-            prefs: prefs,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ForgotPasswordScreen(
+              authController: authController,
+              prefs: prefs,
+            ),
           ),
-        ),
-      );
-      // Let _initCooldown complete
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        // Let _initCooldown complete
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Should show cooldown remaining (~39 or 40s) and resend should be disabled
-      expect(find.textContaining('Resend OTP in 40s'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Resend OTP'), findsNothing);
-    });
+        // Should show cooldown remaining (~39 or 40s) and resend should be disabled
+        expect(find.textContaining('Resend OTP in 40s'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Resend OTP'), findsNothing);
+      },
+    );
 
-    testWidgets('Expired cooldown timestamp (> 60s) enables resend and clears stale timestamp', (tester) async {
-      // Simulate that OTP was sent 90 seconds ago (expired)
-      final ninetySecondsAgo = DateTime.now().millisecondsSinceEpoch - 90000;
-      SharedPreferences.setMockInitialValues({
-        ForgotPasswordScreen.otpTimestampKey: ninetySecondsAgo,
-      });
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets(
+      'Expired cooldown timestamp (> 60s) enables resend and clears stale timestamp',
+      (tester) async {
+        // Simulate that OTP was sent 90 seconds ago (expired)
+        final ninetySecondsAgo = DateTime.now().millisecondsSinceEpoch - 90000;
+        SharedPreferences.setMockInitialValues({
+          ForgotPasswordScreen.otpTimestampKey: ninetySecondsAgo,
+        });
+        final prefs = await SharedPreferences.getInstance();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ForgotPasswordScreen(
-            authController: authController,
-            initialPhone: '9876543210',
-            prefs: prefs,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ForgotPasswordScreen(
+              authController: authController,
+              initialPhone: '9876543210',
+              prefs: prefs,
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Cooldown expired: Send button is enabled
-      final sendBtn = find.text('Send Reset OTP Code');
-      expect(sendBtn, findsOneWidget);
+        // Cooldown expired: Send button is enabled
+        final sendBtn = find.text('Send Reset OTP Code');
+        expect(sendBtn, findsOneWidget);
 
-      // Expired timestamp is cleaned up from prefs
-      expect(prefs.getInt(ForgotPasswordScreen.otpTimestampKey), isNull);
-    });
+        // Expired timestamp is cleaned up from prefs
+        expect(prefs.getInt(ForgotPasswordScreen.otpTimestampKey), isNull);
+      },
+    );
 
-    testWidgets('Corrupted or invalid timestamp is handled safely without crashing', (tester) async {
-      // Timestamp in the distant future or negative
-      SharedPreferences.setMockInitialValues({
-        ForgotPasswordScreen.otpTimestampKey: -999999999,
-      });
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets(
+      'Corrupted or invalid timestamp is handled safely without crashing',
+      (tester) async {
+        // Timestamp in the distant future or negative
+        SharedPreferences.setMockInitialValues({
+          ForgotPasswordScreen.otpTimestampKey: -999999999,
+        });
+        final prefs = await SharedPreferences.getInstance();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ForgotPasswordScreen(
-            authController: authController,
-            initialPhone: '9876543210',
-            prefs: prefs,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ForgotPasswordScreen(
+              authController: authController,
+              initialPhone: '9876543210',
+              prefs: prefs,
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Screen opens normally and allows sending OTP
-      final sendBtn = find.text('Send Reset OTP Code');
-      expect(sendBtn, findsOneWidget);
-    });
+        // Screen opens normally and allows sending OTP
+        final sendBtn = find.text('Send Reset OTP Code');
+        expect(sendBtn, findsOneWidget);
+      },
+    );
   });
 }

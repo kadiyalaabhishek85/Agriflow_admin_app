@@ -94,34 +94,43 @@ void main() {
       expect(controller.currentRole, isNull);
     });
 
-    test('restoreSession transitions to authenticated when valid session exists', () async {
-      mockRepo.mockSession = adminSession;
+    test(
+      'restoreSession transitions to authenticated when valid session exists',
+      () async {
+        mockRepo.mockSession = adminSession;
 
-      await controller.restoreSession();
+        await controller.restoreSession();
 
-      expect(controller.state.status, equals(AuthStatus.authenticated));
-      expect(controller.currentSession, equals(adminSession));
-      expect(controller.currentRole, equals(UserRole.superAdmin));
-      expect(controller.currentRole!.isAdmin, isTrue);
-    });
+        expect(controller.state.status, equals(AuthStatus.authenticated));
+        expect(controller.currentSession, equals(adminSession));
+        expect(controller.currentRole, equals(UserRole.superAdmin));
+        expect(controller.currentRole!.isAdmin, isTrue);
+      },
+    );
 
-    test('restoreSession transitions to unauthenticated when no session exists', () async {
-      mockRepo.mockSession = null;
+    test(
+      'restoreSession transitions to unauthenticated when no session exists',
+      () async {
+        mockRepo.mockSession = null;
 
-      await controller.restoreSession();
+        await controller.restoreSession();
 
-      expect(controller.state.status, equals(AuthStatus.unauthenticated));
-      expect(controller.currentSession, isNull);
-    });
+        expect(controller.state.status, equals(AuthStatus.unauthenticated));
+        expect(controller.currentSession, isNull);
+      },
+    );
 
-    test('restoreSession transitions to unsupportedRole if role is unauthorized (farmer)', () async {
-      mockRepo.mockSession = farmerSession;
+    test(
+      'restoreSession transitions to unsupportedRole if role is unauthorized (farmer)',
+      () async {
+        mockRepo.mockSession = farmerSession;
 
-      await controller.restoreSession();
+        await controller.restoreSession();
 
-      expect(controller.state.status, equals(AuthStatus.unsupportedRole));
-      expect(controller.currentRole, isNull); // Strict: No Manager access!
-    });
+        expect(controller.state.status, equals(AuthStatus.unsupportedRole));
+        expect(controller.currentRole, isNull); // Strict: No Manager access!
+      },
+    );
 
     test('login transitions to authenticated upon valid credentials', () async {
       mockRepo.mockSession = adminSession;
@@ -136,36 +145,48 @@ void main() {
       expect(controller.currentRole, equals(UserRole.superAdmin));
     });
 
-    test('login transitions to authenticationFailure when backend returns 401', () async {
-      mockRepo.mockError = const AuthException(
-        message: 'Invalid phone number or password',
-        statusCode: 401,
-        errorCode: 'UNAUTHORIZED',
-      );
+    test(
+      'login transitions to authenticationFailure when backend returns 401',
+      () async {
+        mockRepo.mockError = const AuthException(
+          message: 'Invalid phone number or password',
+          statusCode: 401,
+          errorCode: 'UNAUTHORIZED',
+        );
 
-      final success = await controller.login(
-        phone: '9999999999',
-        password: 'WrongPassword',
-      );
+        final success = await controller.login(
+          phone: '9999999999',
+          password: 'WrongPassword',
+        );
 
-      expect(success, isFalse);
-      expect(controller.state.status, equals(AuthStatus.authenticationFailure));
-      expect(controller.state.errorMessage, equals('Invalid phone number or password'));
-      expect(controller.currentSession, isNull);
-    });
+        expect(success, isFalse);
+        expect(
+          controller.state.status,
+          equals(AuthStatus.authenticationFailure),
+        );
+        expect(
+          controller.state.errorMessage,
+          equals('Invalid phone number or password'),
+        );
+        expect(controller.currentSession, isNull);
+      },
+    );
 
-    test('login transitions to unsupportedRole when user possesses unauthorized role', () async {
-      mockRepo.mockSession = farmerSession;
+    test(
+      'login transitions to unsupportedRole when user possesses unauthorized role',
+      () async {
+        mockRepo.mockSession = farmerSession;
 
-      final success = await controller.login(
-        phone: '9123456780',
-        password: 'FarmerPassword123',
-      );
+        final success = await controller.login(
+          phone: '9123456780',
+          password: 'FarmerPassword123',
+        );
 
-      expect(success, isFalse);
-      expect(controller.state.status, equals(AuthStatus.unsupportedRole));
-      expect(controller.currentRole, isNull);
-    });
+        expect(success, isFalse);
+        expect(controller.state.status, equals(AuthStatus.unsupportedRole));
+        expect(controller.currentRole, isNull);
+      },
+    );
 
     test('logout clears session and resets state to unauthenticated', () async {
       mockRepo.mockSession = adminSession;

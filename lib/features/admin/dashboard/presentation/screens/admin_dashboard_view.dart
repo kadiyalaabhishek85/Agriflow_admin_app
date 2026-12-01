@@ -39,13 +39,16 @@ class AdminDashboardView extends StatelessWidget {
 
         if (state.isError && state.data == null) {
           return DashboardErrorView(
-            message: state.errorMessage ?? 'Unable to connect to the AgriFlow server.',
+            message:
+                state.errorMessage ??
+                'Unable to connect to the AgriFlow server.',
             isNetworkError: state.isNetworkError,
             onRetry: controller.retry,
           );
         }
 
-        final data = state.data ??
+        final data =
+            state.data ??
             const AdminDashboardData(
               totalFarmers: 0,
               activeFarmers: 0,
@@ -64,14 +67,15 @@ class AdminDashboardView extends StatelessWidget {
               visitsToday: 0,
             );
         final hasIncompleteData = data.sectionWarnings.isNotEmpty;
-        final hasPendingWork = data.pendingFarmerApprovals > 0 ||
+        final hasPendingWork =
+            data.pendingFarmerApprovals > 0 ||
             data.pendingPayments > 0 ||
             data.pendingGrainSales > 0;
         final systemStatus = hasIncompleteData
             ? 'Data Incomplete'
             : hasPendingWork
-                ? 'Needs Attention'
-                : 'All Systems Operational';
+            ? 'Needs Attention'
+            : 'All Systems Operational';
         final systemStatusType = hasIncompleteData || hasPendingWork
             ? PillType.warn
             : PillType.good;
@@ -152,13 +156,15 @@ class AdminDashboardView extends StatelessWidget {
   }
 
   Widget _buildHeader() {
-    final name = session.user.name.isNotEmpty ? session.user.name : 'Super Admin';
+    final name = session.user.name.isNotEmpty
+        ? session.user.name
+        : 'Super Admin';
     final hour = DateTime.now().hour;
     final greeting = hour < 12
         ? 'Good Morning'
         : hour < 17
-            ? 'Good Afternoon'
-            : 'Good Evening';
+        ? 'Good Afternoon'
+        : 'Good Evening';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -182,11 +188,12 @@ class AdminDashboardView extends StatelessWidget {
               ),
               child: Text(
                 'SUPER ADMIN',
-                style: AppTypography.caption(color: AppColors.adminNavy).copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 10,
-                  letterSpacing: 0.5,
-                ),
+                style: AppTypography.caption(color: AppColors.adminNavy)
+                    .copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10,
+                      letterSpacing: 0.5,
+                    ),
               ),
             ),
           ],
@@ -194,10 +201,9 @@ class AdminDashboardView extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '$greeting, $name 👋',
-          style: AppTypography.displayMedium(color: AppColors.text).copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
+          style: AppTypography.displayMedium(
+            color: AppColors.text,
+          ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
@@ -223,7 +229,8 @@ class AdminDashboardView extends StatelessWidget {
           icon: Icons.shopping_cart_outlined,
           iconColor: const Color(0xFF0369A1),
           iconBgColor: const Color(0xFFECF5FD),
-          deltaText: '▲ ${(data.totalSeedStockKg / 1000).toStringAsFixed(1)} T total',
+          deltaText:
+              '▲ ${(data.totalSeedStockKg / 1000).toStringAsFixed(1)} T total',
           deltaColor: AppColors.canopyDeep,
           onTap: () => onNavigate(NavDestination.seedsInventory.id),
         ),
@@ -233,7 +240,8 @@ class AdminDashboardView extends StatelessWidget {
           icon: Icons.calendar_today_outlined,
           iconColor: AppColors.canopy,
           iconBgColor: const Color(0xFFF0F8EC),
-          deltaText: 'Inv: ${(data.warehouseInventoryKg / 100).toStringAsFixed(0)} Qtl',
+          deltaText:
+              'Inv: ${(data.warehouseInventoryKg / 100).toStringAsFixed(0)} Qtl',
           deltaColor: AppColors.textMuted,
           onTap: () => onTabSelected(1),
         ),
@@ -246,7 +254,9 @@ class AdminDashboardView extends StatelessWidget {
           deltaText: data.warehousesFetchFailed
               ? 'Hub count unavailable'
               : '${data.activeWarehouses} warehouses',
-          deltaColor: data.warehousesFetchFailed ? AppColors.bad : AppColors.textMuted,
+          deltaColor: data.warehousesFetchFailed
+              ? AppColors.bad
+              : AppColors.textMuted,
           onTap: () => onNavigate(NavDestination.warehouse.id),
         ),
         DashboardMetricCard(
@@ -255,7 +265,8 @@ class AdminDashboardView extends StatelessWidget {
           icon: Icons.storefront_outlined,
           iconColor: const Color(0xFF6B4C9A),
           iconBgColor: const Color(0xFFF4F2F7),
-          deltaText: 'Procured: ${(data.procurementMtdKg / 100).toStringAsFixed(0)} Qtl',
+          deltaText:
+              'Procured: ${(data.procurementMtdKg / 100).toStringAsFixed(0)} Qtl',
           deltaColor: AppColors.canopyDeep,
           onTap: () => onTabSelected(3),
         ),
@@ -283,10 +294,7 @@ class AdminDashboardView extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            StatusPill(
-              label: '● $status',
-              type: statusType,
-            ),
+            StatusPill(label: '● $status', type: statusType),
           ],
         ),
         const SizedBox(height: 12),
@@ -421,11 +429,9 @@ class AdminDashboardView extends StatelessWidget {
           const SizedBox(height: 7),
           Text(
             title,
-            style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 10,
-              height: 1.2,
-            ),
+            style: AppTypography.caption(
+              color: AppColors.textMuted,
+            ).copyWith(fontWeight: FontWeight.w700, fontSize: 10, height: 1.2),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -437,16 +443,76 @@ class AdminDashboardView extends StatelessWidget {
 
   Widget _buildMoreTools() {
     final tools = [
-      ('Inventory', Icons.inventory_2_outlined, const Color(0xFF0369A1), const Color(0xFFECF5FD), NavDestination.seedsInventory.id),
-      ('Warehouse', Icons.warehouse_outlined, const Color(0xFF6B4C9A), const Color(0xFFF4F2F7), NavDestination.warehouse.id),
-      ('Billing', Icons.receipt_long_outlined, AppColors.canopyDeep, const Color(0xFFF0F8EC), NavDestination.billing.id),
-      ('Market Rates', Icons.trending_up_rounded, AppColors.amber, const Color(0xFFFDF5EC), NavDestination.marketRates.id),
-      ('Reports', Icons.bar_chart_rounded, const Color(0xFF0369A1), const Color(0xFFECF5FD), NavDestination.reports.id),
-      ('Event Logs', Icons.fact_check_outlined, const Color(0xFF6B4C9A), const Color(0xFFF4F2F7), NavDestination.eventLogs.id),
-      ('Managers', Icons.badge_outlined, AppColors.amber, const Color(0xFFFDF3E5), NavDestination.managers.id),
-      ('All Farmers', Icons.people_outline_rounded, AppColors.canopyDeep, const Color(0xFFF0F8EC), NavDestination.allFarmers.id),
-      ('Credits', Icons.credit_card_outlined, const Color(0xFF0369A1), const Color(0xFFECF5FD), NavDestination.credits.id),
-      ('Cache', Icons.storage_rounded, const Color(0xFF6B4C9A), const Color(0xFFF4F2F7), NavDestination.cacheManagement.id),
+      (
+        'Inventory',
+        Icons.inventory_2_outlined,
+        const Color(0xFF0369A1),
+        const Color(0xFFECF5FD),
+        NavDestination.seedsInventory.id,
+      ),
+      (
+        'Warehouse',
+        Icons.warehouse_outlined,
+        const Color(0xFF6B4C9A),
+        const Color(0xFFF4F2F7),
+        NavDestination.warehouse.id,
+      ),
+      (
+        'Billing',
+        Icons.receipt_long_outlined,
+        AppColors.canopyDeep,
+        const Color(0xFFF0F8EC),
+        NavDestination.billing.id,
+      ),
+      (
+        'Market Rates',
+        Icons.trending_up_rounded,
+        AppColors.amber,
+        const Color(0xFFFDF5EC),
+        NavDestination.marketRates.id,
+      ),
+      (
+        'Reports',
+        Icons.bar_chart_rounded,
+        const Color(0xFF0369A1),
+        const Color(0xFFECF5FD),
+        NavDestination.reports.id,
+      ),
+      (
+        'Event Logs',
+        Icons.fact_check_outlined,
+        const Color(0xFF6B4C9A),
+        const Color(0xFFF4F2F7),
+        NavDestination.eventLogs.id,
+      ),
+      (
+        'Managers',
+        Icons.badge_outlined,
+        AppColors.amber,
+        const Color(0xFFFDF3E5),
+        NavDestination.managers.id,
+      ),
+      (
+        'All Farmers',
+        Icons.people_outline_rounded,
+        AppColors.canopyDeep,
+        const Color(0xFFF0F8EC),
+        NavDestination.allFarmers.id,
+      ),
+      (
+        'Credits',
+        Icons.credit_card_outlined,
+        const Color(0xFF0369A1),
+        const Color(0xFFECF5FD),
+        NavDestination.credits.id,
+      ),
+      (
+        'Cache',
+        Icons.storage_rounded,
+        const Color(0xFF6B4C9A),
+        const Color(0xFFF4F2F7),
+        NavDestination.cacheManagement.id,
+      ),
     ];
 
     return Column(
@@ -511,12 +577,16 @@ class AdminDashboardView extends StatelessWidget {
                 children: [
                   Text(
                     'View all',
-                    style: AppTypography.caption(color: AppColors.adminNavy).copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTypography.caption(
+                      color: AppColors.adminNavy,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.adminNavy),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 14,
+                    color: AppColors.adminNavy,
+                  ),
                 ],
               ),
             ),
@@ -570,7 +640,9 @@ class AdminDashboardView extends StatelessWidget {
                         if (log.details != null && log.details!.isNotEmpty)
                           Text(
                             log.details!,
-                            style: AppTypography.caption(color: AppColors.textMuted),
+                            style: AppTypography.caption(
+                              color: AppColors.textMuted,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -601,7 +673,11 @@ class AdminDashboardView extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.amber),
+          const Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: AppColors.amber,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -621,9 +697,9 @@ class AdminDashboardView extends StatelessWidget {
             ),
             child: Text(
               'Retry',
-              style: AppTypography.caption(color: AppColors.adminNavy).copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTypography.caption(
+                color: AppColors.adminNavy,
+              ).copyWith(fontWeight: FontWeight.w700),
             ),
           ),
         ],

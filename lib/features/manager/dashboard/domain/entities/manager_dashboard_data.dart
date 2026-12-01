@@ -63,12 +63,12 @@ class ManagerDashboardData {
   });
 
   factory ManagerDashboardData.empty() => const ManagerDashboardData(
-        pendingSeedOrders: 0,
-        todaySeedOrders: 0,
-        bookingsTotal: 0,
-        farmVisitsCount: 0,
-        farmVisitsScheduled: 0,
-        grainSalesTotal: 0,
-        revenueMtd: 0.0,
-      );
+    pendingSeedOrders: 0,
+    todaySeedOrders: 0,
+    bookingsTotal: 0,
+    farmVisitsCount: 0,
+    farmVisitsScheduled: 0,
+    grainSalesTotal: 0,
+    revenueMtd: 0.0,
+  );
 }

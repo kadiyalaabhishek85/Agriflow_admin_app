@@ -6,7 +6,7 @@ import '../../domain/entities/manager_pagination.dart';
 /// Mirrors the verified FastAPI routes (live OpenAPI, 2026-09-28).
 abstract class ManagerRemoteDataSource {
   Future<({List<ManagerItem> items, ManagerPagination pagination})>
-      getManagers({
+  getManagers({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

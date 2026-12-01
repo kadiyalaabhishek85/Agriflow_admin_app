@@ -4,7 +4,8 @@ import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purch
 
 abstract class SeedPurchaseRepository {
   /// Fetches paginated seed purchases directly from FastAPI
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -20,9 +21,7 @@ abstract class SeedPurchaseRepository {
   });
 
   /// Fetches seed catalog for relationship enrichment
-  Future<List<SeedCatalogItem>> getSeeds({
-    required String accessToken,
-  });
+  Future<List<SeedCatalogItem>> getSeeds({required String accessToken});
 
   /// Fetches farmers map for relationship enrichment
   Future<Map<String, ({String name, String phone})>> getFarmerLookup({

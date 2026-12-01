@@ -10,7 +10,8 @@ import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purch
 import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purchase_pagination.dart';
 
 abstract class SeedPurchaseRemoteDataSource {
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -26,7 +27,9 @@ abstract class SeedPurchaseRemoteDataSource {
 
   Future<List<SeedCatalogItem>> getSeeds({required String accessToken});
 
-  Future<Map<String, ({String name, String phone})>> getFarmerLookup({required String accessToken});
+  Future<Map<String, ({String name, String phone})>> getFarmerLookup({
+    required String accessToken,
+  });
 }
 
 class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
@@ -41,8 +44,8 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  })  : baseUrl = baseUrl ?? defaultBaseUrl,
-        client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+       client = client ?? http.Client();
 
   Future<http.Response> _send(
     String method,
@@ -65,11 +68,14 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
       if (method == 'GET') {
         return await client.get(uri, headers: headers).timeout(timeout);
       }
-      return await client.patch(uri, headers: headers, body: body).timeout(timeout);
+      return await client
+          .patch(uri, headers: headers, body: body)
+          .timeout(timeout);
     } on AuthException catch (e) {
       throw SeedPurchaseException(
         e.message,
-        statusCode: e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : 0),
+        statusCode:
+            e.statusCode ?? (e.errorCode == 'SESSION_EXPIRED' ? 401 : 0),
         isNetworkError: e.isNetworkError,
       );
     }
@@ -84,10 +90,10 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
   }
 
   Map<String, String> _buildHeaders(String token) => {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      };
+    'Authorization': 'Bearer $token',
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+  };
 
   Never _handleErrorResponse(http.Response response) {
     String message = 'Request failed with status ${response.statusCode}';
@@ -96,7 +102,8 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
       if (decoded is Map<String, dynamic>) {
         if (decoded['detail'] != null) {
           message = decoded['detail'].toString();
-        } else if (decoded['error'] is Map && decoded['error']['message'] != null) {
+        } else if (decoded['error'] is Map &&
+            decoded['error']['message'] != null) {
           message = decoded['error']['message'].toString();
         } else if (decoded['message'] != null) {
           message = decoded['message'].toString();
@@ -106,23 +113,39 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
 
     switch (response.statusCode) {
       case 401:
-        throw SeedPurchaseException('Session expired. Please log in again.', statusCode: 401);
+        throw SeedPurchaseException(
+          'Session expired. Please log in again.',
+          statusCode: 401,
+        );
       case 403:
-        throw SeedPurchaseException('Access denied. You do not have permission for this action.', statusCode: 403);
+        throw SeedPurchaseException(
+          'Access denied. You do not have permission for this action.',
+          statusCode: 403,
+        );
       case 404:
-        throw SeedPurchaseException('Seed purchase record not found.', statusCode: 404);
+        throw SeedPurchaseException(
+          'Seed purchase record not found.',
+          statusCode: 404,
+        );
       case 422:
-        throw SeedPurchaseException('Validation error: $message', statusCode: 422);
+        throw SeedPurchaseException(
+          'Validation error: $message',
+          statusCode: 422,
+        );
       default:
         if (response.statusCode >= 500) {
-          throw SeedPurchaseException('Server error (${response.statusCode}). Please try again shortly.', statusCode: response.statusCode);
+          throw SeedPurchaseException(
+            'Server error (${response.statusCode}). Please try again shortly.',
+            statusCode: response.statusCode,
+          );
         }
         throw SeedPurchaseException(message, statusCode: response.statusCode);
     }
   }
 
   @override
-  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})> getPurchases({
+  Future<({List<SeedPurchaseItem> items, SeedPurchasePagination pagination})>
+  getPurchases({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -166,11 +189,20 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
         _handleErrorResponse(response);
       }
     } on SocketException {
-      throw const SeedPurchaseException('Unable to connect to server. Please check your internet connection.', isNetworkError: true);
+      throw const SeedPurchaseException(
+        'Unable to connect to server. Please check your internet connection.',
+        isNetworkError: true,
+      );
     } on TimeoutException {
-      throw const SeedPurchaseException('The server is taking too long to respond. Please try again.', isNetworkError: true);
+      throw const SeedPurchaseException(
+        'The server is taking too long to respond. Please try again.',
+        isNetworkError: true,
+      );
     } on http.ClientException catch (e) {
-      throw SeedPurchaseException('Network error: ${e.message}', isNetworkError: true);
+      throw SeedPurchaseException(
+        'Network error: ${e.message}',
+        isNetworkError: true,
+      );
     }
   }
 
@@ -198,11 +230,20 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
         _handleErrorResponse(response);
       }
     } on SocketException {
-      throw const SeedPurchaseException('Unable to connect to server. Please check your internet connection.', isNetworkError: true);
+      throw const SeedPurchaseException(
+        'Unable to connect to server. Please check your internet connection.',
+        isNetworkError: true,
+      );
     } on TimeoutException {
-      throw const SeedPurchaseException('The server is taking too long to respond. Please verify order status before retrying.', isNetworkError: true);
+      throw const SeedPurchaseException(
+        'The server is taking too long to respond. Please verify order status before retrying.',
+        isNetworkError: true,
+      );
     } on http.ClientException catch (e) {
-      throw SeedPurchaseException('Network error: ${e.message}', isNetworkError: true);
+      throw SeedPurchaseException(
+        'Network error: ${e.message}',
+        isNetworkError: true,
+      );
     }
   }
 
@@ -214,7 +255,9 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final list = (decoded['data'] as List<dynamic>?) ?? [];
-        return list.map((e) => SeedCatalogItem.fromJson(e as Map<String, dynamic>)).toList();
+        return list
+            .map((e) => SeedCatalogItem.fromJson(e as Map<String, dynamic>))
+            .toList();
       }
       return [];
     } catch (_) {

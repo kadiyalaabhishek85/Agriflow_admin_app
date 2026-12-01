@@ -70,7 +70,8 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       widget.controller.loadMoreVisits();
     }
   }
@@ -106,7 +107,9 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
     if (success == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Visit for ${item.displayFarmerName} rescheduled successfully.'),
+          content: Text(
+            'Visit for ${item.displayFarmerName} rescheduled successfully.',
+          ),
           backgroundColor: AppColors.text,
         ),
       );
@@ -124,37 +127,37 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
     final success = await CompleteVisitDialog.show(
       context,
       item: item,
-      onUploadPhoto: ({
-        required fileBytes,
-        required fileName,
-        required contentType,
-      }) =>
-          widget.controller.uploadVisitPhoto(
-            fileBytes: fileBytes,
-            fileName: fileName,
-            contentType: contentType,
-          ),
-      onConfirm: ({
-        required String verifiedAcres,
-        required String report,
-        String? diagnosis,
-        String? recommendation,
-      }) async {
-        return await widget.controller.completeVisit(
-          visitId: item.id,
-          verifiedAcres: verifiedAcres,
-          report: report,
-          diagnosis: diagnosis,
-          recommendation: recommendation,
-        );
-      },
+      onUploadPhoto:
+          ({required fileBytes, required fileName, required contentType}) =>
+              widget.controller.uploadVisitPhoto(
+                fileBytes: fileBytes,
+                fileName: fileName,
+                contentType: contentType,
+              ),
+      onConfirm:
+          ({
+            required String verifiedAcres,
+            required String report,
+            String? diagnosis,
+            String? recommendation,
+          }) async {
+            return await widget.controller.completeVisit(
+              visitId: item.id,
+              verifiedAcres: verifiedAcres,
+              report: report,
+              diagnosis: diagnosis,
+              recommendation: recommendation,
+            );
+          },
       errorMessage: () => widget.controller.errorMessage,
     );
 
     if (success == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Visit for ${item.displayFarmerName} marked as complete.'),
+          content: Text(
+            'Visit for ${item.displayFarmerName} marked as complete.',
+          ),
           backgroundColor: AppColors.good,
         ),
       );
@@ -174,7 +177,9 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          message ?? widget.controller.errorMessage ?? 'Could not send reminders.',
+          message ??
+              widget.controller.errorMessage ??
+              'Could not send reminders.',
         ),
         backgroundColor: message != null ? AppColors.good : AppColors.bad,
       ),
@@ -187,19 +192,20 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
       loadCrops: widget.controller.getCropOptions,
       loadStaff: widget.controller.getStaffOptions,
       isSubmitting: widget.controller.isSubmitting,
-      onSubmit: ({
-        required String cropId,
-        required int visitMonth,
-        required String scheduledDate,
-        String? staffId,
-      }) {
-        return widget.controller.createVisit(
-          cropId: cropId,
-          visitMonth: visitMonth,
-          scheduledDate: scheduledDate,
-          staffId: staffId,
-        );
-      },
+      onSubmit:
+          ({
+            required String cropId,
+            required int visitMonth,
+            required String scheduledDate,
+            String? staffId,
+          }) {
+            return widget.controller.createVisit(
+              cropId: cropId,
+              visitMonth: visitMonth,
+              scheduledDate: scheduledDate,
+              staffId: staffId,
+            );
+          },
       errorMessage: () => widget.controller.errorMessage,
     );
 
@@ -236,9 +242,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                 const SizedBox(height: 12),
 
                 // Main Content Body
-                Expanded(
-                  child: _buildBody(),
-                ),
+                Expanded(child: _buildBody()),
               ],
             ),
           ),
@@ -272,9 +276,9 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                 const SizedBox(height: 2),
                 Text(
                   'Farm Visits',
-                  style: AppTypography.displayMedium(color: AppColors.text).copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTypography.displayMedium(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -326,10 +330,18 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
           decoration: InputDecoration(
             hintText: 'Search by farmer, crop or phone...',
             hintStyle: AppTypography.bodyMedium(color: AppColors.textFaint),
-            prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textMuted),
+            prefixIcon: const Icon(
+              Icons.search,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear, size: 18, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.clear,
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
                     onPressed: () {
                       _searchDebounce?.cancel();
                       _searchController.clear();
@@ -362,7 +374,8 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                 Builder(
                   builder: (context) {
                     final filter = _filters[i];
-                    final isSelected = widget.controller.activeFilter == filter.value;
+                    final isSelected =
+                        widget.controller.activeFilter == filter.value;
 
                     return ChoiceChip(
                       label: Text(filter.label),
@@ -374,12 +387,15 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                       },
                       selectedColor: AppColors.canopy,
                       backgroundColor: AppColors.surface,
-                      labelStyle: AppTypography.bodySmall(
-                        color: isSelected ? Colors.white : AppColors.text,
-                      ).copyWith(
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      ),
+                      labelStyle:
+                          AppTypography.bodySmall(
+                            color: isSelected ? Colors.white : AppColors.text,
+                          ).copyWith(
+                            fontSize: 12,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                       side: BorderSide(
                         color: isSelected ? AppColors.canopy : AppColors.line,
                       ),
@@ -390,7 +406,10 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                       labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
                     );
                   },
                 ),
@@ -403,13 +422,15 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
   }
 
   Widget _buildBody() {
-    if (widget.controller.isLoading || widget.controller.status == FarmVisitViewStatus.initial) {
+    if (widget.controller.isLoading ||
+        widget.controller.status == FarmVisitViewStatus.initial) {
       return const DashboardLoadingView();
     }
 
     if (widget.controller.isError) {
       return DashboardErrorView(
-        message: widget.controller.errorMessage ?? 'Unable to load farm visits.',
+        message:
+            widget.controller.errorMessage ?? 'Unable to load farm visits.',
         onRetry: widget.controller.loadVisits,
       );
     }
@@ -436,9 +457,9 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'No visits here',
-                    style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: AppTypography.titleMedium(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Text(

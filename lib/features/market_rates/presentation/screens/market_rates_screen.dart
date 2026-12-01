@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../controllers/market_rates_controller.dart';
+import '../../domain/entities/market_rate_group.dart';
 import '../widgets/market_rate_card.dart';
 import '../widgets/set_rate_sheet.dart';
 
@@ -51,10 +52,12 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openSetRateSheet() async {
+  Future<void> _openSetRateSheet({MarketRateGroup? group}) async {
     final result = await SetRateSheet.show(
       context,
       controller: widget.controller,
+      initialCropType: group?.cropType,
+      initialRates: group?.rates ?? const [],
     );
     if (!mounted || result == null) return;
 
@@ -72,9 +75,13 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  result.succeeded == 1
-                      ? 'Market rate set successfully'
-                      : '${result.succeeded} market rates set successfully',
+                  group == null
+                      ? result.succeeded == 1
+                            ? 'Market rate set successfully'
+                            : '${result.succeeded} market rates set successfully'
+                      : result.succeeded == 1
+                      ? 'Market rate updated successfully'
+                      : '${result.succeeded} market rates updated successfully',
                   style: GoogleFonts.manrope(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -326,6 +333,11 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: MarketRateCard(
                           group: controller.groups[index],
+                          onEdit: controller.canSetRate
+                              ? () => _openSetRateSheet(
+                                  group: controller.groups[index],
+                                )
+                              : null,
                         ),
                       ),
                       childCount: controller.groups.length,

@@ -12,10 +12,7 @@ class FarmerController extends ChangeNotifier {
   final FarmerRepository repository;
   final String accessToken;
 
-  FarmerController({
-    required this.repository,
-    required this.accessToken,
-  });
+  FarmerController({required this.repository, required this.accessToken});
 
   List<FarmerItem> _farmers = [];
   FarmerPagination _pagination = FarmerPagination.empty();
@@ -28,7 +25,8 @@ class FarmerController extends ChangeNotifier {
   String _searchQuery = '';
   String _liveQuery = '';
   int _loadEpoch = 0;
-  String _currentFilter = 'all'; // 'all', 'active', 'pending', 'rejected', 'suspended'
+  String _currentFilter =
+      'all'; // 'all', 'active', 'pending', 'rejected', 'suspended'
 
   FarmerItem? _selectedFarmer;
   bool _isLoadingDetail = false;
@@ -63,9 +61,7 @@ class FarmerController extends ChangeNotifier {
     Iterable<FarmerItem> items = _farmers;
     if (_currentFilter != 'all') {
       final targetStatus = _currentFilter.toLowerCase();
-      items = items.where(
-        (item) => item.status.toLowerCase() == targetStatus,
-      );
+      items = items.where((item) => item.status.toLowerCase() == targetStatus);
     }
     final activeQuery = _liveQuery.isNotEmpty ? _liveQuery : _searchQuery;
     if (activeQuery.isNotEmpty) {
@@ -73,6 +69,7 @@ class FarmerController extends ChangeNotifier {
     }
     return List.unmodifiable(items);
   }
+
   FarmerPagination get pagination => _pagination;
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
@@ -85,7 +82,8 @@ class FarmerController extends ChangeNotifier {
   FarmerItem? get selectedFarmer => _selectedFarmer;
   bool get isLoadingDetail => _isLoadingDetail;
 
-  List<BankChangeRequestItem> get bankRequests => List.unmodifiable(_bankRequests);
+  List<BankChangeRequestItem> get bankRequests =>
+      List.unmodifiable(_bankRequests);
   FarmerPagination get bankRequestsPagination => _bankRequestsPagination;
   bool get isLoadingBankRequests => _isLoadingBankRequests;
   String? get bankRequestsError => _bankRequestsError;
@@ -97,7 +95,8 @@ class FarmerController extends ChangeNotifier {
   int get activeCount => _farmers.where((f) => f.isActive).length;
   int get pendingCount => _farmers.where((f) => f.isPending).length;
   int get totalRecords => _pagination.totalRecords;
-  int get pendingBankRequestsCount => _bankRequests.where((r) => r.isPending).length;
+  int get pendingBankRequestsCount =>
+      _bankRequests.where((r) => r.isPending).length;
 
   /// Loads initial page of farmers with active filters
   Future<void> loadFarmers({bool refresh = false}) async {
@@ -151,7 +150,10 @@ class FarmerController extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (e) {
       if (epoch != _loadEpoch) return;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading farmers');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading farmers',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         _isLoading = false;
@@ -239,7 +241,10 @@ class FarmerController extends ChangeNotifier {
       _errorMessage = e.message;
       return null;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading farmer details');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading farmer details',
+      );
       return null;
     } finally {
       _isLoadingDetail = false;
@@ -298,7 +303,10 @@ class FarmerController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Updating status');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating status',
+      );
       return false;
     } finally {
       _isSubmitting = false;
@@ -341,7 +349,10 @@ class FarmerController extends ChangeNotifier {
       _errorMessage = e.message;
       return null;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Farmer registration');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Farmer registration',
+      );
       return null;
     } finally {
       _isSubmitting = false;
@@ -367,7 +378,10 @@ class FarmerController extends ChangeNotifier {
     } on FarmerException catch (e) {
       _bankRequestsError = e.message;
     } catch (e) {
-      _bankRequestsError = ErrorSanitizer.sanitize(e, defaultAction: 'Loading bank change requests');
+      _bankRequestsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading bank change requests',
+      );
     } finally {
       _isLoadingBankRequests = false;
       notifyListeners();
@@ -396,7 +410,10 @@ class FarmerController extends ChangeNotifier {
     } on FarmerException catch (e) {
       _bankRequestsError = e.message;
     } catch (e) {
-      _bankRequestsError = ErrorSanitizer.sanitize(e, defaultAction: 'Loading more bank requests');
+      _bankRequestsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading more bank requests',
+      );
     } finally {
       _isLoadingMoreBankRequests = false;
       notifyListeners();
@@ -427,7 +444,10 @@ class FarmerController extends ChangeNotifier {
       _bankRequestsError = e.message;
       return false;
     } catch (e) {
-      _bankRequestsError = ErrorSanitizer.sanitize(e, defaultAction: 'Reviewing bank change request');
+      _bankRequestsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Reviewing bank change request',
+      );
       return false;
     } finally {
       _isSubmitting = false;
@@ -479,7 +499,10 @@ class FarmerController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Updating farmer profile');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Updating farmer profile',
+      );
       return false;
     } finally {
       _isSubmitting = false;

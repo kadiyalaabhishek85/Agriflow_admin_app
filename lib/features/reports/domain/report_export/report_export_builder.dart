@@ -12,9 +12,11 @@ Future<Uint8List> buildMonthlyReportPdf(
   MonthlyReport report,
   String monthLabel, {
   required Uint8List fontBytes,
+  Uint8List? logoBytes,
   bool compress = true,
 }) async {
   final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
+  final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
   final doc = pw.Document(compress: compress);
 
   pw.Widget metricRow(String label, String value) {
@@ -25,15 +27,26 @@ Future<Uint8List> buildMonthlyReportPdf(
         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
       ),
       child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(
-            label,
-            style: pw.TextStyle(font: font, fontSize: 11, color: PdfColors.grey700),
+          pw.Expanded(
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 11,
+                color: PdfColors.grey700,
+              ),
+            ),
           ),
+          pw.SizedBox(width: 12),
           pw.Text(
             value,
-            style: pw.TextStyle(font: font, fontSize: 13, color: PdfColors.grey900),
+            textAlign: pw.TextAlign.right,
+            style: pw.TextStyle(
+              font: font,
+              fontSize: 13,
+              color: PdfColors.grey900,
+            ),
           ),
         ],
       ),
@@ -45,22 +58,42 @@ Future<Uint8List> buildMonthlyReportPdf(
   doc.addPage(
     pw.Page(
       pageFormat: PdfPageFormat.a4,
+      // A 44pt inset keeps all content within common printer-safe margins.
       margin: const pw.EdgeInsets.all(44),
       build: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          pw.Center(
-            child: pw.Text(
-              'SRI SIVA SAI SEEDS',
-              style: pw.TextStyle(font: font, fontSize: 18, color: PdfColors.grey900),
-            ),
-          ),
-          pw.SizedBox(height: 3),
-          pw.Center(
-            child: pw.Text(
-              'AgriFlow Admin Console · Monthly Operations Report',
-              style: pw.TextStyle(font: font, fontSize: 10, color: PdfColors.grey600),
-            ),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              if (logo != null) ...[
+                pw.Image(logo, width: 42, height: 42, fit: pw.BoxFit.contain),
+                pw.SizedBox(width: 12),
+              ],
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'SRI SIVA SAI SEEDS',
+                    style: pw.TextStyle(
+                      font: font,
+                      fontSize: 16,
+                      color: PdfColors.grey900,
+                    ),
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text(
+                    'Monthly Operations Report',
+                    style: pw.TextStyle(
+                      font: font,
+                      fontSize: 10,
+                      color: PdfColors.grey600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           pw.SizedBox(height: 12),
           pw.Divider(color: PdfColors.grey400, thickness: 0.8),
@@ -70,11 +103,19 @@ Future<Uint8List> buildMonthlyReportPdf(
             children: [
               pw.Text(
                 'Period: $monthLabel (${report.month})',
-                style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.green900),
+                style: pw.TextStyle(
+                  font: font,
+                  fontSize: 12,
+                  color: PdfColors.green900,
+                ),
               ),
               pw.Text(
                 'Generated: $generatedAt',
-                style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey600),
+                style: pw.TextStyle(
+                  font: font,
+                  fontSize: 9,
+                  color: PdfColors.grey600,
+                ),
               ),
             ],
           ),
@@ -89,16 +130,26 @@ Future<Uint8List> buildMonthlyReportPdf(
             MonthlyReport.formatAmount(report.totalGrainSalesAmount),
           ),
           pw.SizedBox(height: 8),
-          metricRow('Total Bookings', '${report.totalBookings}'),
+          metricRow(
+            'Total Bookings',
+            MonthlyReport.formatCount(report.totalBookings),
+          ),
           pw.SizedBox(height: 8),
-          metricRow('New Farmers', '${report.newFarmers}'),
+          metricRow(
+            'New Farmers',
+            MonthlyReport.formatCount(report.newFarmers),
+          ),
           pw.SizedBox(height: 20),
           pw.Divider(color: PdfColors.grey400, thickness: 0.8),
           pw.SizedBox(height: 6),
           pw.Center(
             child: pw.Text(
-              'Generated from verified AgriFlow live monthly report data.',
-              style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey600),
+              'AgriFlow · Monthly Operations Report',
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 9,
+                color: PdfColors.grey600,
+              ),
             ),
           ),
         ],

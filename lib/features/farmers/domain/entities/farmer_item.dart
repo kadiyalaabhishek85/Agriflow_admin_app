@@ -27,8 +27,11 @@ class FarmerItem {
 
   factory FarmerItem.fromJson(Map<String, dynamic> json) {
     FarmerProfileItem? profile;
-    if (json['farmer_profile'] != null && json['farmer_profile'] is Map<String, dynamic>) {
-      profile = FarmerProfileItem.fromJson(json['farmer_profile'] as Map<String, dynamic>);
+    if (json['farmer_profile'] != null &&
+        json['farmer_profile'] is Map<String, dynamic>) {
+      profile = FarmerProfileItem.fromJson(
+        json['farmer_profile'] as Map<String, dynamic>,
+      );
     }
 
     return FarmerItem(

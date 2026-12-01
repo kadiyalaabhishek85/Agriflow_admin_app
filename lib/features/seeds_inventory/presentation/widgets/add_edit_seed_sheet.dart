@@ -16,6 +16,7 @@ import '../../../../core/widgets/sheet_drag_handle.dart';
 class AddEditSeedSheet extends StatefulWidget {
   final SeedInventoryItem? seed;
   final List<SeedWarehouseBrief> availableWarehouses;
+  final List<SeedInventoryItem> inventorySeeds;
   final Future<bool> Function({
     required String name,
     required double pricePerKg,
@@ -29,7 +30,8 @@ class AddEditSeedSheet extends StatefulWidget {
     List<String>? warehouseIds,
     String? description,
     String? imageUrl,
-  }) onAdd;
+  })
+  onAdd;
 
   final Future<bool> Function({
     required String seedId,
@@ -46,13 +48,15 @@ class AddEditSeedSheet extends StatefulWidget {
     String? description,
     String? imageUrl,
     bool? isActive,
-  }) onEdit;
+  })
+  onEdit;
 
   final Future<String?> Function({
     required List<int> fileBytes,
     required String fileName,
     required String contentType,
-  })? onUploadImage;
+  })?
+  onUploadImage;
 
   /// Injectable image picker; defaults to the device gallery picker.
   final SeedImagePicker? imagePicker;
@@ -64,6 +68,7 @@ class AddEditSeedSheet extends StatefulWidget {
     super.key,
     this.seed,
     this.availableWarehouses = const [],
+    this.inventorySeeds = const [],
     required this.onAdd,
     required this.onEdit,
     this.onUploadImage,
@@ -76,6 +81,18 @@ class AddEditSeedSheet extends StatefulWidget {
 }
 
 class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
+  static const List<String> _commonCropTypes = [
+    'Rice',
+    'Wheat',
+    'Maize',
+    'Cotton',
+    'Groundnut',
+    'Sugarcane',
+    'Turmeric',
+    'Chili',
+    'Other',
+  ];
+
   late final TextEditingController _nameController;
   late final TextEditingController _cropTypeController;
   late final TextEditingController _varietyController;
@@ -89,6 +106,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   late final TextEditingController _imageUrlController;
 
   String? _nameError;
+  String? _cropTypeError;
+  String? _varietyError;
   String? _priceError;
   String? _stockError;
   String? _gradeAError;
@@ -100,12 +119,142 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
   late bool _isActive;
   late List<String> _selectedWarehouseIds;
+  String? _cropTypeSelection;
+  String? _varietySelection;
   bool _isSubmitting = false;
   bool _isUploading = false;
   bool _showImageInput = false;
   late final SeedImagePicker _imagePicker;
 
   bool get isEditing => widget.seed != null;
+
+  List<String> get _cropTypeOptions {
+    final options = <String>[];
+    for (final crop in [
+      ..._commonCropTypes,
+      ...widget.inventorySeeds.map((seed) => seed.cropType ?? ''),
+      widget.seed?.cropType ?? '',
+    ]) {
+      final value = crop.trim();
+      if (value.isNotEmpty &&
+          value.toLowerCase() != 'other' &&
+          !options.any(
+            (option) => option.toLowerCase() == value.toLowerCase(),
+          )) {
+        options.add(value);
+      }
+    }
+    return [...options, 'Other'];
+  }
+
+  List<String> get _varietyOptions => _varietyOptionsFor(
+    _cropTypeSelection == 'Other'
+        ? _cropTypeController.text
+        : _cropTypeSelection,
+  );
+
+  List<String> _varietyOptionsFor(String? cropType) {
+    final selectedCrop = cropType?.trim().toLowerCase() ?? '';
+    if (selectedCrop.isEmpty || selectedCrop == 'other') return const [];
+
+    final options = <String>[];
+    final seeds = [
+      ...widget.inventorySeeds,
+      if (widget.seed != null) widget.seed!,
+    ];
+    for (final seed in seeds) {
+      if (seed.cropType?.trim().toLowerCase() != selectedCrop) continue;
+      final variety = seed.variety?.trim() ?? '';
+      if (variety.isNotEmpty &&
+          variety.toLowerCase() != 'other' &&
+          !options.any(
+            (option) => option.toLowerCase() == variety.toLowerCase(),
+          )) {
+        options.add(variety);
+      }
+    }
+    return options;
+  }
+
+  void _toggleWarehouse(SeedWarehouseBrief warehouse, bool isSelected) {
+    setState(() {
+      if (isSelected) {
+        _selectedWarehouseIds.remove(warehouse.id);
+      } else {
+        _selectedWarehouseIds.add(warehouse.id);
+      }
+    });
+  }
+
+  Widget _buildSelectField({
+    required String label,
+    required String? value,
+    required List<String> options,
+    required String hint,
+    required ValueChanged<String?> onChanged,
+    String? errorText,
+    bool enabled = true,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.bodySmall(
+            color: AppColors.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: enabled ? AppColors.surface : AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: errorText == null ? AppColors.line : AppColors.bad,
+            ),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              key: ValueKey(
+                label.startsWith('Crop Type')
+                    ? 'seed-crop-type-dropdown'
+                    : 'seed-variety-dropdown',
+              ),
+              value: value,
+              isExpanded: true,
+              hint: Text(
+                hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption(color: AppColors.textFaint),
+              ),
+              items: options
+                  .map(
+                    (option) => DropdownMenuItem<String>(
+                      value: option,
+                      child: Text(
+                        option,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySmall(color: AppColors.text),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: enabled ? onChanged : null,
+            ),
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 4),
+          Text(errorText, style: AppTypography.caption(color: AppColors.bad)),
+        ],
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -139,9 +288,28 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     _isActive = seed?.isActive ?? true;
 
     // Initialize selected warehouse IDs from seed or fallback to warehouseId
+    final savedWarehouseIds = seed?.warehouseIds ?? const <String>[];
     _selectedWarehouseIds = List<String>.from(
-      seed?.warehouseIds ?? (seed?.warehouseId != null ? [seed!.warehouseId!] : <String>[]),
+      savedWarehouseIds.isNotEmpty
+          ? savedWarehouseIds
+          : seed?.warehouses.isNotEmpty == true
+          ? seed!.warehouses.map((warehouse) => warehouse.id)
+          : seed?.warehouseId != null
+          ? [seed!.warehouseId!]
+          : <String>[],
     );
+    final cropType = seed?.cropType?.trim();
+    _cropTypeSelection = cropType == null || cropType.isEmpty
+        ? null
+        : _cropTypeOptions.contains(cropType)
+        ? cropType
+        : 'Other';
+    final variety = seed?.variety?.trim();
+    _varietySelection = variety == null || variety.isEmpty
+        ? null
+        : _varietyOptionsFor(cropType).contains(variety)
+        ? variety
+        : 'Other';
   }
 
   @override
@@ -164,6 +332,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     bool valid = true;
     setState(() {
       _nameError = null;
+      _cropTypeError = null;
+      _varietyError = null;
       _priceError = null;
       _stockError = null;
       _gradeAError = null;
@@ -178,6 +348,15 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         valid = false;
       } else if (name.length > 120) {
         _nameError = 'Seed name must be under 120 characters';
+        valid = false;
+      }
+
+      if (_cropTypeController.text.trim().isEmpty) {
+        _cropTypeError = 'Select or enter a crop type';
+        valid = false;
+      }
+      if (_varietyController.text.trim().isEmpty) {
+        _varietyError = 'Select or enter a variety';
         valid = false;
       }
 
@@ -313,7 +492,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       setState(() {
         _isSubmitting = false;
         if (!success) {
-          _submitError = widget.errorProvider?.call() ??
+          _submitError =
+              widget.errorProvider?.call() ??
               'Unable to save seed changes. Please try again.';
         }
       });
@@ -348,15 +528,18 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
             _showImageInput = false;
           });
         } else {
-          setState(() =>
-              _uploadError = 'Image upload completed, but the server did not return a public image URL.');
+          setState(
+            () => _uploadError =
+                'Image upload completed, but the server did not return a public image URL.',
+          );
         }
       }
     } on SeedsInventoryException catch (e) {
       if (mounted) setState(() => _uploadError = e.message);
     } catch (_) {
       // Never display raw exception text — fixed safe message only.
-      if (mounted) setState(() => _uploadError = ErrorSanitizer.genericErrorMessage);
+      if (mounted)
+        setState(() => _uploadError = ErrorSanitizer.genericErrorMessage);
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
@@ -394,11 +577,15 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                       children: [
                         Text(
                           'Seed catalogue',
-                          style: AppTypography.eyebrow(color: AppColors.textMuted),
+                          style: AppTypography.eyebrow(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          isEditing ? 'Edit Seed Product' : 'Add New Seed Variety',
+                          isEditing
+                              ? 'Edit Seed Product'
+                              : 'Add New Seed Variety',
                           style: AppTypography.titleLarge(
                             color: AppColors.text,
                             fontWeight: FontWeight.w700,
@@ -415,215 +602,273 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                 ],
               ),
 
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            if (_submitError != null) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.badLight,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.bad.withValues(alpha: 0.3)),
+              if (_submitError != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.badLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.bad.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    _submitError!,
+                    style: AppTypography.bodySmall(color: AppColors.bad),
+                  ),
                 ),
-                child: Text(
-                  _submitError!,
-                  style: AppTypography.bodySmall(color: AppColors.bad),
-                ),
+                const SizedBox(height: 14),
+              ],
+
+              // 1. Seed Image Section
+              _buildImageSection(),
+              const SizedBox(height: 16),
+
+              // 2. Seed Name
+              AppTextField(
+                label: 'Seed Name *',
+                controller: _nameController,
+                hint: 'e.g. BPT-5204 (Samba Mahsuri)',
+                errorText: _nameError,
+                enabled: !_isSubmitting,
               ),
               const SizedBox(height: 14),
-            ],
 
-            // 1. Seed Image Section
-            _buildImageSection(),
-            const SizedBox(height: 16),
-
-            // 2. Seed Name
-            AppTextField(
-              label: 'Seed Name *',
-              controller: _nameController,
-              hint: 'e.g. BPT-5204 (Samba Mahsuri)',
-              errorText: _nameError,
-              enabled: !_isSubmitting,
-            ),
-            const SizedBox(height: 14),
-
-            // 3. Crop Type & Variety Row
-            Row(
-              children: [
-                Expanded(
-                  child: AppTextField(
-                    label: 'Crop Type',
-                    controller: _cropTypeController,
-                    hint: 'e.g. Paddy, Cotton',
-                    enabled: !_isSubmitting,
+              // 3. Crop Type & Variety
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildSelectField(
+                      label: 'Crop Type *',
+                      value: _cropTypeSelection,
+                      options: _cropTypeOptions,
+                      hint: 'Select crop',
+                      errorText: _cropTypeError,
+                      onChanged: (value) {
+                        setState(() {
+                          _cropTypeSelection = value;
+                          _cropTypeController.text =
+                              value == null || value == 'Other' ? '' : value;
+                          _cropTypeError = null;
+                          _varietySelection = null;
+                          _varietyController.clear();
+                          _varietyError = null;
+                        });
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AppTextField(
-                    label: 'Variety',
-                    controller: _varietyController,
-                    hint: 'e.g. High Yield, Hybrid',
-                    enabled: !_isSubmitting,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildSelectField(
+                      label: 'Variety *',
+                      value: _varietySelection,
+                      options: [..._varietyOptions, 'Other'],
+                      hint: 'Select variety',
+                      errorText: _varietyError,
+                      enabled: !_isSubmitting,
+                      onChanged: (value) {
+                        setState(() {
+                          _varietySelection = value;
+                          _varietyController.text =
+                              value == null || value == 'Other' ? '' : value;
+                          _varietyError = null;
+                        });
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // 4. Base Price & Stock Row
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: AppTextField(
-                    label: 'Base Price / kg (₹) *',
-                    controller: _priceController,
-                    hint: '65.50',
-                    errorText: _priceError,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    enabled: !_isSubmitting,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AppTextField(
-                    label: 'Stock (Quintals) *',
-                    controller: _stockQtlController,
-                    hint: '100.00',
-                    errorText: _stockError,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    enabled: !_isSubmitting,
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 14),
-              child: Text(
-                '1 Quintal = 100 kg. Global inventory pool across all fulfillment hubs.',
-                style: AppTypography.caption(color: AppColors.textFaint),
+                ],
               ),
-            ),
-
-            // 5. Grade Pricing Section
-            _buildGradePricingSection(),
-            const SizedBox(height: 16),
-
-            // 6. Max Order Quantity
-            AppTextField(
-              label: 'Maximum Order Quantity (Kg)',
-              controller: _maxOrderController,
-              hint: 'e.g. 50.00 (leave blank for unlimited)',
-              errorText: _maxOrderError,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              enabled: !_isSubmitting,
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 16),
-              child: Text(
-                'Maximum kg a farmer can purchase in one order.',
-                style: AppTypography.caption(color: AppColors.textFaint),
-              ),
-            ),
-
-            // 7. Multi-Warehouse Selection Checkboxes
-            _buildWarehouseSection(),
-            const SizedBox(height: 16),
-
-            // 8. Description
-            AppTextField(
-              label: 'Description',
-              controller: _descController,
-              hint: 'High yield pest resistant variety details...',
-              maxLines: 2,
-              enabled: !_isSubmitting,
-            ),
-            const SizedBox(height: 14),
-
-            // 9. Catalog Availability Toggle
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Catalog Availability',
-                        style: AppTypography.bodyMedium(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        _isActive ? 'Visible to farmers for purchase' : 'Hidden from farmer catalog',
-                        style: AppTypography.caption(color: AppColors.textMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Switch(
-                  value: _isActive,
-                  activeThumbColor: AppColors.canopy,
-                  onChanged: _isSubmitting
-                      ? null
-                      : (val) => setState(() => _isActive = val),
+              if (_cropTypeSelection == 'Other') ...[
+                const SizedBox(height: 10),
+                AppTextField(
+                  label: 'Custom Crop Type *',
+                  controller: _cropTypeController,
+                  hint: 'Enter crop type',
+                  errorText: _cropTypeError,
+                  enabled: !_isSubmitting,
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-
-            if (_submitError != null) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.badLight,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.bad.withValues(alpha: 0.3)),
+              if (_varietySelection == 'Other') ...[
+                const SizedBox(height: 10),
+                AppTextField(
+                  label: 'Custom Variety *',
+                  controller: _varietyController,
+                  hint: 'Enter seed variety',
+                  errorText: _varietyError,
+                  enabled: !_isSubmitting,
                 ),
+              ],
+              const SizedBox(height: 14),
+
+              // 4. Base Price & Stock Row
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      label: 'Base Price / kg (₹) *',
+                      controller: _priceController,
+                      hint: '65.50',
+                      errorText: _priceError,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      enabled: !_isSubmitting,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppTextField(
+                      label: 'Stock (Quintals) *',
+                      controller: _stockQtlController,
+                      hint: '100.00',
+                      errorText: _stockError,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      enabled: !_isSubmitting,
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 14),
                 child: Text(
-                  _submitError!,
-                  style: AppTypography.bodySmall(color: AppColors.bad),
+                  '1 Quintal = 100 kg. Global inventory pool across all fulfillment hubs.',
+                  style: AppTypography.caption(color: AppColors.textFaint),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
 
-            // Submit Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _handleSubmit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.adminNavy,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              // 5. Grade Pricing Section
+              _buildGradePricingSection(),
+              const SizedBox(height: 16),
+
+              // 6. Max Order Quantity
+              AppTextField(
+                key: const ValueKey('seed-max-order-quantity'),
+                label: 'Maximum Order Quantity (Kg)',
+                controller: _maxOrderController,
+                hint: 'Leave blank for unlimited',
+                errorText: _maxOrderError,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                enabled: !_isSubmitting,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 16),
+                child: Text(
+                  'Maximum kg a farmer can purchase in one order.',
+                  style: AppTypography.caption(color: AppColors.textFaint),
+                ),
+              ),
+
+              // 7. Multi-Warehouse Selection Checkboxes
+              _buildWarehouseSection(),
+              const SizedBox(height: 16),
+
+              // 8. Description
+              AppTextField(
+                label: 'Description',
+                controller: _descController,
+                hint: 'High yield pest resistant variety details...',
+                maxLines: 2,
+                enabled: !_isSubmitting,
+              ),
+              const SizedBox(height: 14),
+
+              // 9. Catalog Availability Toggle
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Catalog Availability',
+                          style: AppTypography.bodyMedium(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          _isActive
+                              ? 'Visible to farmers for purchase'
+                              : 'Hidden from farmer catalog',
+                          style: AppTypography.caption(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Switch(
+                    value: _isActive,
+                    activeThumbColor: AppColors.canopy,
+                    onChanged: _isSubmitting
+                        ? null
+                        : (val) => setState(() => _isActive = val),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              if (_submitError != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.badLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.bad.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    _submitError!,
+                    style: AppTypography.bodySmall(color: AppColors.bad),
                   ),
                 ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                const SizedBox(height: 12),
+              ],
+
+              // Submit Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSubmitting ? null : _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.adminNavy,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          isEditing ? 'Save Changes' : 'Add Seed to Catalog',
+                          style: AppTypography.button(color: Colors.white),
                         ),
-                      )
-                    : Text(
-                        isEditing ? 'Save Changes' : 'Add Seed to Catalog',
-                        style: AppTypography.button(color: Colors.white),
-                      ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -657,11 +902,14 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   onPressed: _isSubmitting
                       ? null
                       : () => setState(() {
-                            _imageUrlController.clear();
-                            _showImageInput = true;
-                          }),
+                          _imageUrlController.clear();
+                          _showImageInput = true;
+                        }),
                   icon: const Icon(Icons.close, size: 14, color: AppColors.bad),
-                  label: Text('Remove', style: AppTypography.caption(color: AppColors.bad)),
+                  label: Text(
+                    'Remove',
+                    style: AppTypography.caption(color: AppColors.bad),
+                  ),
                 ),
             ],
           ),
@@ -681,7 +929,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                     child: Center(
                       child: Text(
                         'Image Preview Unavailable',
-                        style: AppTypography.caption(color: AppColors.textFaint),
+                        style: AppTypography.caption(
+                          color: AppColors.textFaint,
+                        ),
                       ),
                     ),
                   ),
@@ -725,7 +975,10 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.cloud_upload_outlined, size: 16),
+                              : const Icon(
+                                  Icons.cloud_upload_outlined,
+                                  size: 16,
+                                ),
                           label: Text(
                             _isUploading ? 'Uploading...' : 'Upload Image',
                             maxLines: 1,
@@ -779,7 +1032,10 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                       onPressed: () => setState(() {}),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.canopy,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                       ),
                       child: const Text(
                         'Preview',
@@ -819,7 +1075,11 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.military_tech_outlined, size: 16, color: AppColors.canopy),
+              const Icon(
+                Icons.military_tech_outlined,
+                size: 16,
+                color: AppColors.canopy,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -846,7 +1106,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   controller: _priceGradeAController,
                   hint: '75.00',
                   errorText: _gradeAError,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   enabled: !_isSubmitting,
                 ),
               ),
@@ -857,7 +1119,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   controller: _priceGradeBController,
                   hint: '70.00',
                   errorText: _gradeBError,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   enabled: !_isSubmitting,
                 ),
               ),
@@ -868,7 +1132,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   controller: _priceGradeCController,
                   hint: '65.00',
                   errorText: _gradeCError,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   enabled: !_isSubmitting,
                 ),
               ),
@@ -894,7 +1160,11 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.warehouse_outlined, size: 16, color: AppColors.canopy),
+              const Icon(
+                Icons.warehouse_outlined,
+                size: 16,
+                color: AppColors.canopy,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -917,8 +1187,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
           if (warehouses.isEmpty) ...[
             Text(
               'No warehouses currently loaded from backend.',
-              style: AppTypography.caption(color: AppColors.textFaint)
-                  .copyWith(fontStyle: FontStyle.italic),
+              style: AppTypography.caption(
+                color: AppColors.textFaint,
+              ).copyWith(fontStyle: FontStyle.italic),
             ),
           ] else ...[
             Column(
@@ -927,15 +1198,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                 return InkWell(
                   onTap: _isSubmitting
                       ? null
-                      : () {
-                          setState(() {
-                            if (isChecked) {
-                              _selectedWarehouseIds.remove(w.id);
-                            } else {
-                              _selectedWarehouseIds.add(w.id);
-                            }
-                          });
-                        },
+                      : () => _toggleWarehouse(w, isChecked),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
@@ -945,17 +1208,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                           activeColor: AppColors.canopy,
                           onChanged: _isSubmitting
                               ? null
-                              : (val) {
-                                  setState(() {
-                                    if (val == true) {
-                                      if (!_selectedWarehouseIds.contains(w.id)) {
-                                        _selectedWarehouseIds.add(w.id);
-                                      }
-                                    } else {
-                                      _selectedWarehouseIds.remove(w.id);
-                                    }
-                                  });
-                                },
+                              : (_) => _toggleWarehouse(w, isChecked),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -966,13 +1219,17 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                                 w.name,
                                 style: AppTypography.bodySmall(
                                   color: AppColors.text,
-                                  fontWeight: isChecked ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: isChecked
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                 ),
                               ),
                               if (w.location != null && w.location!.isNotEmpty)
                                 Text(
                                   w.location!,
-                                  style: AppTypography.caption(color: AppColors.textFaint),
+                                  style: AppTypography.caption(
+                                    color: AppColors.textFaint,
+                                  ),
                                 ),
                             ],
                           ),

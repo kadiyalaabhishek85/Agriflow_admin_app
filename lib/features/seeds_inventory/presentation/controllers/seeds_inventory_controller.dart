@@ -42,7 +42,8 @@ class SeedsInventoryController extends ChangeNotifier {
   int get totalSeedsCount => _seeds.length;
   int get activeSeedsCount => _seeds.where((s) => s.isActive).length;
   int get inactiveSeedsCount => _seeds.where((s) => !s.isActive).length;
-  int get lowStockCount => _seeds.where((s) => s.isActive && s.isLowStock).length;
+  int get lowStockCount =>
+      _seeds.where((s) => s.isActive && s.isLowStock).length;
 
   /// Reactive filtered list according to search query and active filter tab
   List<SeedInventoryItem> get filteredSeeds {
@@ -66,11 +67,21 @@ class SeedsInventoryController extends ChangeNotifier {
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
         final nameMatch = seed.name.toLowerCase().contains(query);
-        final cropTypeMatch = (seed.cropType ?? '').toLowerCase().contains(query);
+        final cropTypeMatch = (seed.cropType ?? '').toLowerCase().contains(
+          query,
+        );
         final varietyMatch = (seed.variety ?? '').toLowerCase().contains(query);
-        final descMatch = (seed.description ?? '').toLowerCase().contains(query);
-        final warehouseMatch = seed.warehouses.any((w) => w.name.toLowerCase().contains(query));
-        if (!nameMatch && !cropTypeMatch && !varietyMatch && !descMatch && !warehouseMatch) {
+        final descMatch = (seed.description ?? '').toLowerCase().contains(
+          query,
+        );
+        final warehouseMatch = seed.warehouses.any(
+          (w) => w.name.toLowerCase().contains(query),
+        );
+        if (!nameMatch &&
+            !cropTypeMatch &&
+            !varietyMatch &&
+            !descMatch &&
+            !warehouseMatch) {
           return false;
         }
       }
@@ -94,7 +105,9 @@ class SeedsInventoryController extends ChangeNotifier {
     try {
       final results = await Future.wait([
         repository.getSeeds(accessToken: accessToken),
-        repository.getWarehouses(accessToken: accessToken).catchError((_) => <SeedWarehouseBrief>[]),
+        repository
+            .getWarehouses(accessToken: accessToken)
+            .catchError((_) => <SeedWarehouseBrief>[]),
       ]);
 
       _seeds = results[0] as List<SeedInventoryItem>;
@@ -179,7 +192,8 @@ class SeedsInventoryController extends ChangeNotifier {
       _successMessage = 'Seed "${created.name}" added successfully.';
       return true;
     } on SeedsInventoryForbiddenException {
-      _errorMessage = 'Action forbidden: Manager role does not have permission to modify seed catalog.';
+      _errorMessage =
+          'Action forbidden: Manager role does not have permission to modify seed catalog.';
       return false;
     } on SeedsInventoryException catch (e) {
       _errorMessage = e.message;
@@ -241,7 +255,8 @@ class SeedsInventoryController extends ChangeNotifier {
       _successMessage = 'Seed "${updated.name}" updated successfully.';
       return true;
     } on SeedsInventoryForbiddenException {
-      _errorMessage = 'Action forbidden: Manager role does not have permission to modify seed catalog.';
+      _errorMessage =
+          'Action forbidden: Manager role does not have permission to modify seed catalog.';
       return false;
     } on SeedsInventoryException catch (e) {
       _errorMessage = e.message;
@@ -263,10 +278,7 @@ class SeedsInventoryController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await repository.deleteSeed(
-        accessToken: accessToken,
-        seedId: seedId,
-      );
+      await repository.deleteSeed(accessToken: accessToken, seedId: seedId);
 
       final matchIndex = _seeds.indexWhere((s) => s.id == seedId);
       final seedName = matchIndex != -1 ? _seeds[matchIndex].name : 'Seed';
@@ -276,7 +288,8 @@ class SeedsInventoryController extends ChangeNotifier {
       _successMessage = 'Seed "$seedName" deleted successfully.';
       return true;
     } on SeedsInventoryForbiddenException {
-      _errorMessage = 'Action forbidden: Manager role does not have permission to modify seed catalog.';
+      _errorMessage =
+          'Action forbidden: Manager role does not have permission to modify seed catalog.';
       return false;
     } on SeedsInventoryException catch (e) {
       _errorMessage = e.message;

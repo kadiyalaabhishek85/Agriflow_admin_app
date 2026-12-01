@@ -60,7 +60,8 @@ class GrainSaleItem {
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
-      bookingSlotId: (json['booking_slot_id'] ?? json['booking_id'])?.toString(),
+      bookingSlotId: (json['booking_slot_id'] ?? json['booking_id'])
+          ?.toString(),
     );
   }
 
@@ -98,7 +99,8 @@ class GrainSaleItem {
       bookingSlotId: bookingSlotId ?? this.bookingSlotId,
       enrichedFarmerName: enrichedFarmerName ?? this.enrichedFarmerName,
       enrichedFarmerPhone: enrichedFarmerPhone ?? this.enrichedFarmerPhone,
-      enrichedFarmerVillage: enrichedFarmerVillage ?? this.enrichedFarmerVillage,
+      enrichedFarmerVillage:
+          enrichedFarmerVillage ?? this.enrichedFarmerVillage,
     );
   }
 
@@ -143,48 +145,54 @@ class GrainSaleItem {
   String get rawMaterialQuintals {
     final kg = double.tryParse(rawMaterialKg) ?? 0.0;
     final qtl = kg / 100.0;
-    return qtl.toStringAsFixed(1);
+    return qtl.toStringAsFixed(2);
   }
 
   /// Convert Good Material KG to Quintals (1 Quintal = 100 KG)
   String get goodMaterialQuintals {
     final kg = double.tryParse(goodMaterialKg) ?? 0.0;
     final qtl = kg / 100.0;
-    return qtl.toStringAsFixed(1);
+    return qtl.toStringAsFixed(2);
   }
 
   /// Convert Wastage KG to Quintals (1 Quintal = 100 KG)
   String get wastageQuintals {
     final kg = double.tryParse(wastageKg) ?? 0.0;
     final qtl = kg / 100.0;
-    return qtl.toStringAsFixed(1);
+    return qtl.toStringAsFixed(2);
   }
 
-  /// Display formatted rate per quintal or per kg
+  /// Display the backend rate in both supported units without rounding away
+  /// fractional currency values.
   String get displayRate {
     if (pricePerKg != null && pricePerKg!.isNotEmpty) {
       final pKg = double.tryParse(pricePerKg!) ?? 0.0;
       final pQtl = pKg * 100.0;
-      return '₹${pQtl.toStringAsFixed(0)}/qtl';
+      return '₹${pKg.toStringAsFixed(2)}/kg (₹${pQtl.toStringAsFixed(2)}/qtl)';
     }
     final amt = double.tryParse(totalAmount) ?? 0.0;
-    final gQtl = (double.tryParse(goodMaterialKg) ?? 0.0) / 100.0;
-    if (gQtl > 0 && amt > 0) {
-      final rate = amt / gQtl;
-      return '₹${rate.toStringAsFixed(0)}/qtl';
+    final goodKg = double.tryParse(goodMaterialKg) ?? 0.0;
+    if (goodKg > 0 && amt > 0) {
+      final ratePerKg = amt / goodKg;
+      final ratePerQtl = ratePerKg * 100.0;
+      return '₹${ratePerKg.toStringAsFixed(2)}/kg '
+          '(₹${ratePerQtl.toStringAsFixed(2)}/qtl)';
     }
-    return '₹—/qtl';
+    return 'Not set';
   }
 
-  /// Display total payout formatted as INR currency
+  /// Use the backend-calculated payout; an unpriced pending sale is not ₹0.
   String get displayTotalPayout {
     final amt = double.tryParse(totalAmount) ?? 0.0;
-    return '₹${amt.toStringAsFixed(0)}';
+    final hasRate = pricePerKg != null && pricePerKg!.isNotEmpty;
+    if (!hasRate && amt == 0) return 'Not calculated';
+    return '₹${amt.toStringAsFixed(2)}';
   }
 
   /// Display village or location with fallback
   String get displayVillage {
-    if (enrichedFarmerVillage != null && enrichedFarmerVillage!.trim().isNotEmpty) {
+    if (enrichedFarmerVillage != null &&
+        enrichedFarmerVillage!.trim().isNotEmpty) {
       return enrichedFarmerVillage!;
     }
     return 'Main Village';

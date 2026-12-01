@@ -76,7 +76,10 @@ class WarehouseInventoryItem {
 
   @override
   int get hashCode =>
-      id.hashCode ^ warehouseId.hashCode ^ grainType.hashCode ^ quantityKg.hashCode;
+      id.hashCode ^
+      warehouseId.hashCode ^
+      grainType.hashCode ^
+      quantityKg.hashCode;
 
   @override
   String toString() =>

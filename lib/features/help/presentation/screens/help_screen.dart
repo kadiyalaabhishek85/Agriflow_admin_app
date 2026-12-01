@@ -35,10 +35,7 @@ class HelpScreen extends StatelessWidget {
   }
 
   Future<void> _callSupport(BuildContext context) async {
-    final uri = Uri(
-      scheme: 'tel',
-      path: supportPhone.replaceAll(' ', ''),
-    );
+    final uri = Uri(scheme: 'tel', path: supportPhone.replaceAll(' ', ''));
     var launched = false;
     try {
       launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -130,13 +127,15 @@ class HelpScreen extends StatelessWidget {
                       child: ExpansionTile(
                         key: ValueKey('help-faq-$index'),
                         tilePadding: EdgeInsets.zero,
-                        childrenPadding:
-                            const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          12,
+                          0,
+                          12,
+                          12,
+                        ),
                         title: Text(
                           faqQuestions[index],
-                          style: AppTypography.bodySmall(
-                            color: AppColors.text,
-                          ),
+                          style: AppTypography.bodySmall(color: AppColors.text),
                         ),
                         children: [
                           Align(

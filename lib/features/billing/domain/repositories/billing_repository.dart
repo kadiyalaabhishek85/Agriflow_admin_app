@@ -5,8 +5,14 @@ import '../entities/billing_transaction_item.dart';
 /// Abstract repository contract for Billing & Invoices data access.
 abstract class BillingRepository {
   /// Fetches paginated list of transactions with server-side filters.
-  Future<({List<BillingTransactionItem> items, BillingPagination pagination, BillingMetrics metrics})>
-      getTransactions({
+  Future<
+    ({
+      List<BillingTransactionItem> items,
+      BillingPagination pagination,
+      BillingMetrics metrics,
+    })
+  >
+  getTransactions({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -38,7 +44,6 @@ abstract class BillingRepository {
   });
 
   /// Fetches farmer catalog for name/phone enrichment.
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  });
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken});
 }

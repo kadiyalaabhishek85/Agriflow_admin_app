@@ -92,9 +92,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
                 if (ctrl.errorMessage != null && ctrl.logs.isNotEmpty) ...[
                   _buildErrorBanner(ctrl.errorMessage!),
                 ],
-                Expanded(
-                  child: _buildLogList(ctrl),
-                ),
+                Expanded(child: _buildLogList(ctrl)),
               ],
             ),
           ),
@@ -108,9 +106,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          SquircleIconButton.back(
-            onTap: widget.onBack,
-          ),
+          SquircleIconButton.back(onTap: widget.onBack),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -213,13 +209,19 @@ class _EventLogScreenState extends State<EventLogScreen> {
               fontSize: 13,
               color: AppColors.textFaint,
             ),
-            prefixIcon: const Icon(Icons.search_rounded,
-                size: 20, color: AppColors.textFaint),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: AppColors.textFaint,
+            ),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
                     key: const Key('event_log_search_clear_btn'),
-                    icon: const Icon(Icons.clear_rounded,
-                        size: 18, color: AppColors.textFaint),
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                     onPressed: () {
                       _searchDebounce?.cancel();
                       _searchController.clear();
@@ -248,16 +250,20 @@ class _EventLogScreenState extends State<EventLogScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded,
-              size: 16, color: AppColors.bad),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: AppColors.bad,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.bad,
-                  fontWeight: FontWeight.w600),
+                fontSize: 11.5,
+                color: AppColors.bad,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -279,8 +285,11 @@ class _EventLogScreenState extends State<EventLogScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 48, color: AppColors.bad),
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: AppColors.bad,
+              ),
               const SizedBox(height: 12),
               Text(
                 ctrl.errorMessage!,
@@ -315,8 +324,11 @@ class _EventLogScreenState extends State<EventLogScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: const [
-              Icon(Icons.history_toggle_off_rounded,
-                  size: 48, color: AppColors.textFaint),
+              Icon(
+                Icons.history_toggle_off_rounded,
+                size: 48,
+                color: AppColors.textFaint,
+              ),
               SizedBox(height: 12),
               Text(
                 'No events found',
@@ -329,10 +341,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
               SizedBox(height: 4),
               Text(
                 'Try a different action or entity name.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -356,7 +365,9 @@ class _EventLogScreenState extends State<EventLogScreen> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: AppColors.canopy),
+                    strokeWidth: 2,
+                    color: AppColors.canopy,
+                  ),
                 ),
               ),
             );
@@ -396,8 +407,11 @@ class _EventLogTile extends StatelessWidget {
                   color: Color(0xFFEAF1FB),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.bolt_rounded,
-                    size: 14, color: AppColors.adminNavy),
+                child: const Icon(
+                  Icons.bolt_rounded,
+                  size: 14,
+                  color: AppColors.adminNavy,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(

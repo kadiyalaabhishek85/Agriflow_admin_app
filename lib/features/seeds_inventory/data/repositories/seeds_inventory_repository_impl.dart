@@ -7,9 +7,7 @@ import '../datasources/fast_api_seeds_inventory_remote_data_source.dart';
 class SeedsInventoryRepositoryImpl implements SeedsInventoryRepository {
   final SeedsInventoryRemoteDataSource remoteDataSource;
 
-  SeedsInventoryRepositoryImpl({
-    required this.remoteDataSource,
-  });
+  SeedsInventoryRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<List<SeedInventoryItem>> getSeeds({required String accessToken}) {
@@ -21,10 +19,7 @@ class SeedsInventoryRepositoryImpl implements SeedsInventoryRepository {
     required String accessToken,
     required String seedId,
   }) {
-    return remoteDataSource.getSeed(
-      accessToken: accessToken,
-      seedId: seedId,
-    );
+    return remoteDataSource.getSeed(accessToken: accessToken, seedId: seedId);
   }
 
   @override
@@ -109,7 +104,9 @@ class SeedsInventoryRepositoryImpl implements SeedsInventoryRepository {
   }
 
   @override
-  Future<List<SeedWarehouseBrief>> getWarehouses({required String accessToken}) {
+  Future<List<SeedWarehouseBrief>> getWarehouses({
+    required String accessToken,
+  }) {
     return remoteDataSource.getWarehouses(accessToken: accessToken);
   }
 

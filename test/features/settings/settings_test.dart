@@ -16,27 +16,32 @@ void main() {
   }
 
   group('M10 Settings screen (AdminMobile UIUX #screen-settings)', () {
-    testWidgets('Renders header, three notification toggles and version footer', (tester) async {
-      await pumpSettings(tester);
+    testWidgets(
+      'Renders header, three notification toggles and version footer',
+      (tester) async {
+        await pumpSettings(tester);
 
-      expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Push notifications'), findsOneWidget);
-      expect(find.text('Email alerts'), findsOneWidget);
-      expect(find.text('SMS alerts for urgent items'), findsOneWidget);
-      expect(
-        find.text('Sri Siva Sai Seeds Admin Console v1.0.0'),
-        findsOneWidget,
-      );
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Push notifications'), findsOneWidget);
+        expect(find.text('Email alerts'), findsOneWidget);
+        expect(find.text('SMS alerts for urgent items'), findsOneWidget);
+        expect(
+          find.text('Sri Siva Sai Seeds Admin Console v1.0.0'),
+          findsOneWidget,
+        );
 
-      final switches = find.byType(Switch);
-      expect(switches, findsNWidgets(3));
-      // HTML defaults: push ON, email ON, SMS OFF.
-      expect(tester.widget<Switch>(switches.at(0)).value, isTrue);
-      expect(tester.widget<Switch>(switches.at(1)).value, isTrue);
-      expect(tester.widget<Switch>(switches.at(2)).value, isFalse);
-    });
+        final switches = find.byType(Switch);
+        expect(switches, findsNWidgets(3));
+        // HTML defaults: push ON, email ON, SMS OFF.
+        expect(tester.widget<Switch>(switches.at(0)).value, isTrue);
+        expect(tester.widget<Switch>(switches.at(1)).value, isTrue);
+        expect(tester.widget<Switch>(switches.at(2)).value, isFalse);
+      },
+    );
 
-    testWidgets('Toggling a switch persists to shared preferences', (tester) async {
+    testWidgets('Toggling a switch persists to shared preferences', (
+      tester,
+    ) async {
       await pumpSettings(tester);
 
       final switches = find.byType(Switch);
@@ -53,7 +58,9 @@ void main() {
       expect(reloaded[NotificationPreferences.pushKey], isFalse);
     });
 
-    testWidgets('Terms of service row opens the static legal document', (tester) async {
+    testWidgets('Terms of service row opens the static legal document', (
+      tester,
+    ) async {
       await pumpSettings(tester);
 
       await tester.tap(find.text('Terms of service'));
@@ -67,7 +74,9 @@ void main() {
       expect(find.textContaining('logged and auditable'), findsOneWidget);
     });
 
-    testWidgets('Privacy policy row opens the static legal document', (tester) async {
+    testWidgets('Privacy policy row opens the static legal document', (
+      tester,
+    ) async {
       await pumpSettings(tester);
 
       await tester.tap(find.text('Privacy policy'));

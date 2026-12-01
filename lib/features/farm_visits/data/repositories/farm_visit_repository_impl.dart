@@ -7,7 +7,8 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
   final FarmVisitRemoteDataSource remoteDataSource;
 
   // In-memory cache for relationship enrichment
-  final Map<String, ({String name, String phone, String? village})> _farmersCache = {};
+  final Map<String, ({String name, String phone, String? village})>
+  _farmersCache = {};
   final Map<String, ({String cropType, String acres})> _cropsCache = {};
   final Map<String, ({String name, String phone})> _staffCache = {};
   bool _catalogsLoaded = false;
@@ -17,13 +18,26 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
   Future<void> _ensureCatalogsLoaded(String accessToken) async {
     if (_catalogsLoaded) return;
     try {
-      final farmersFuture = remoteDataSource.getFarmerLookup(accessToken: accessToken);
-      final cropsFuture = remoteDataSource.getCropLookup(accessToken: accessToken);
-      final staffFuture = remoteDataSource.getStaffLookup(accessToken: accessToken);
+      final farmersFuture = remoteDataSource.getFarmerLookup(
+        accessToken: accessToken,
+      );
+      final cropsFuture = remoteDataSource.getCropLookup(
+        accessToken: accessToken,
+      );
+      final staffFuture = remoteDataSource.getStaffLookup(
+        accessToken: accessToken,
+      );
 
-      final results = await Future.wait([farmersFuture, cropsFuture, staffFuture]);
-      final farmersMap = results[0] as Map<String, ({String name, String phone, String? village})>;
-      final cropsMap = results[1] as Map<String, ({String cropType, String acres})>;
+      final results = await Future.wait([
+        farmersFuture,
+        cropsFuture,
+        staffFuture,
+      ]);
+      final farmersMap =
+          results[0]
+              as Map<String, ({String name, String phone, String? village})>;
+      final cropsMap =
+          results[1] as Map<String, ({String cropType, String acres})>;
       final staffMap = results[2] as Map<String, ({String name, String phone})>;
 
       _farmersCache.addAll(farmersMap);
@@ -51,7 +65,8 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
   }
 
   @override
-  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})> getVisits({
+  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})>
+  getVisits({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -149,7 +164,9 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
     required String accessToken,
   }) async {
     await _ensureCatalogsLoaded(accessToken);
-    return Map<String, ({String cropType, String acres})>.unmodifiable(_cropsCache);
+    return Map<String, ({String cropType, String acres})>.unmodifiable(
+      _cropsCache,
+    );
   }
 
   @override

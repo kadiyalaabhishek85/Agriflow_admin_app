@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
-import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/forms/business_form_validation.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for logging incoming grain inventory stock intake.
@@ -14,7 +15,8 @@ class AddInventorySheet extends StatefulWidget {
     required String warehouseId,
     required String grainType,
     required double quantityKg,
-  }) onAdd;
+  })
+  onAdd;
 
   const AddInventorySheet({
     super.key,
@@ -30,13 +32,12 @@ class AddInventorySheet extends StatefulWidget {
 }
 
 class _AddInventorySheetState extends State<AddInventorySheet> {
-  String _selectedGrainType = 'Rice';
-  final _customTypeController = TextEditingController();
-  final _quantityQtlController = TextEditingController();
+  late final FormGroup _form;
+  final _grainTypeFocusNode = FocusNode();
+  final _customTypeFocusNode = FocusNode();
+  final _quantityFocusNode = FocusNode();
   bool _isSubmitting = false;
 
-  String? _customTypeError;
-  String? _quantityError;
   String? _serverError;
 
   final List<String> _commonGrainTypes = const [
@@ -50,51 +51,82 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _form = FormGroup({
+      'grain_type': FormControl<String>(
+        value: 'Rice',
+        validators: [Validators.required],
+      ),
+      'custom_grain_type': FormControl<String>(),
+      'quantity_qtl': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0.000001,
+            maximum: widget.availableCapacityKg == null
+                ? null
+                : widget.availableCapacityKg! / 100,
+          ),
+        ],
+      ),
+    });
+    _form.control('grain_type').valueChanges.listen((value) {
+      final customType = _form.control('custom_grain_type');
+      if (value == 'Other Seeds') {
+        customType.setValidators([
+          BusinessFormValidation.trimmedText(
+            isRequired: true,
+            minLength: 2,
+            maxLength: 80,
+          ),
+        ]);
+      } else {
+        customType.clearValidators();
+      }
+      customType.updateValueAndValidity();
+    });
+  }
+
+  @override
   void dispose() {
-    _customTypeController.dispose();
-    _quantityQtlController.dispose();
+    _form.dispose();
+    _grainTypeFocusNode.dispose();
+    _customTypeFocusNode.dispose();
+    _quantityFocusNode.dispose();
     super.dispose();
   }
 
-  bool _validate() {
-    bool valid = true;
-    setState(() {
-      _customTypeError = null;
-      _quantityError = null;
-      _serverError = null;
+  void _focusFirstInvalid() {
+    final field = BusinessFormValidation.firstInvalidControl(_form, const [
+      'grain_type',
+      'custom_grain_type',
+      'quantity_qtl',
+    ]);
+    if (field == 'grain_type') _grainTypeFocusNode.requestFocus();
+    if (field == 'custom_grain_type') _customTypeFocusNode.requestFocus();
+    if (field == 'quantity_qtl') _quantityFocusNode.requestFocus();
+  }
 
-      if (_selectedGrainType == 'Other Seeds') {
-        final custom = _customTypeController.text.trim();
-        if (custom.isEmpty) {
-          _customTypeError = 'Please specify the crop type.';
-          valid = false;
-        }
-      }
-
-      final qtlText = _quantityQtlController.text.trim();
-      final qtl = double.tryParse(qtlText);
-      if (qtl == null || qtl <= 0) {
-        _quantityError = 'Enter a valid positive quantity in Quintals.';
-        valid = false;
-      } else if (widget.availableCapacityKg != null &&
-          qtl * 100.0 > widget.availableCapacityKg! + 0.01) {
-        final availQtl = (widget.availableCapacityKg! / 100.0).clamp(0.0, double.infinity);
-        _quantityError =
-            'Exceeds available warehouse space (${availQtl.toStringAsFixed(1)} Qtl available).';
-        valid = false;
-      }
-    });
-
-    return valid;
+  void _onGrainTypeChanged(AbstractControl<dynamic> control) {
+    BusinessFormValidation.clearServerError(control);
+    if (mounted) setState(() {});
   }
 
   Future<void> _handleSubmit() async {
-    if (!_validate()) return;
+    if (!_form.valid) {
+      _focusFirstInvalid();
+      return;
+    }
 
-    final qtl = double.parse(_quantityQtlController.text.trim());
-    final finalGrainType = _selectedGrainType == 'Other Seeds'
-        ? _customTypeController.text.trim()
-        : _selectedGrainType;
+    final qtl = double.parse(
+      _form.control('quantity_qtl').value.toString().trim(),
+    );
+    final selectedType = _form.control('grain_type').value as String;
+    final finalGrainType = selectedType == 'Other Seeds'
+        ? (_form.control('custom_grain_type').value as String).trim()
+        : selectedType.trim();
 
     final quantityKg = qtl * 100.0; // 1 Qtl = 100 Kg
 
@@ -110,16 +142,25 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
     );
 
     if (mounted) {
+      if (success) {
+        setState(() => _isSubmitting = false);
+        Navigator.of(context).pop();
+        return;
+      }
+      final message =
+          widget.errorMessage?.call() ??
+          'Failed to add grain stock. Please try again.';
+      final formError = BusinessFormValidation.applyServerMessage(
+        _form,
+        message,
+        fieldOrder: const ['grain_type', 'custom_grain_type', 'quantity_qtl'],
+        serverFieldAliases: const {'quantity_kg': 'quantity_qtl'},
+      );
       setState(() {
         _isSubmitting = false;
-        if (!success) {
-          _serverError = widget.errorMessage?.call() ??
-              'Failed to add grain stock. Please try again.';
-        }
+        _serverError = formError;
       });
-      if (success) {
-        Navigator.of(context).pop();
-      }
+      _focusFirstInvalid();
     }
   }
 
@@ -128,7 +169,9 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
     final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
     return Material(
       color: AppColors.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppColors.radiusLg),
+      ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
@@ -140,193 +183,285 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
             bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
           ),
           child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Handle
-            SheetDragHandle(margin: const EdgeInsets.only(bottom: 16)),
+            child: ReactiveForm(
+              formGroup: _form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Handle
+                  SheetDragHandle(margin: const EdgeInsets.only(bottom: 16)),
 
-            // Title
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // Title
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Log Incoming Grain Stock',
-                        style: AppTypography.titleMedium(
-                          color: AppColors.text,
-                        ).copyWith(fontWeight: FontWeight.w800),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Log Incoming Grain Stock',
+                              style: AppTypography.titleMedium(
+                                color: AppColors.text,
+                              ).copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Destination: ${widget.warehouseName}',
+                              style: AppTypography.caption(
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Destination: ${widget.warehouseName}',
-                        style: AppTypography.caption(color: AppColors.textMuted),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close,
+                          color: AppColors.textMuted,
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: AppColors.textMuted),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-            // Grain Type Dropdown
-            Text(
-              'Grain / Seed Crop Type *',
-              style: AppTypography.caption(color: AppColors.text).copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  value: _selectedGrainType,
-                  icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textMuted),
-                  items: _commonGrainTypes.map((type) {
-                    return DropdownMenuItem<String>(
-                      value: type,
-                      child: Text(
-                        type,
-                        style: AppTypography.bodySmall(color: AppColors.text),
+                  // Grain Type Dropdown
+                  Text(
+                    'Grain / Seed Crop Type *',
+                    style: AppTypography.caption(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: ReactiveDropdownField<String>(
+                      formControlName: 'grain_type',
+                      focusNode: _grainTypeFocusNode,
+                      isExpanded: true,
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: AppColors.textMuted,
                       ),
-                    );
-                  }).toList(),
-                  onChanged: _isSubmitting
-                      ? null
-                      : (val) {
-                          if (val != null) {
-                            setState(() => _selectedGrainType = val);
-                          }
-                        },
-                ),
-              ),
-            ),
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      validationMessages: {
+                        ValidationMessage.required: (_) =>
+                            'Select a crop type.',
+                        BusinessFormValidation.server: (error) =>
+                            error.toString(),
+                      },
+                      items: _commonGrainTypes.map((type) {
+                        return DropdownMenuItem<String>(
+                          value: type,
+                          child: Text(
+                            type,
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: _onGrainTypeChanged,
+                    ),
+                  ),
 
-            if (_selectedGrainType == 'Other Seeds') ...[
-              const SizedBox(height: 14),
-              AppTextField(
-                label: 'Custom Seed / Crop Type *',
-                hint: 'e.g. Sunflower, Mustard, Barley',
-                controller: _customTypeController,
-                errorText: _customTypeError,
-                enabled: !_isSubmitting,
-              ),
-            ],
+                  if (_form.control('grain_type').value == 'Other Seeds') ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Custom Seed / Crop Type *',
+                      style: AppTypography.caption(
+                        color: AppColors.text,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 6),
+                    ReactiveTextField<String>(
+                      formControlName: 'custom_grain_type',
+                      focusNode: _customTypeFocusNode,
+                      maxLength: 80,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. Sunflower, Mustard, Barley',
+                        filled: true,
+                        fillColor: AppColors.surfaceAlt,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppColors.radiusSm,
+                          ),
+                          borderSide: const BorderSide(color: AppColors.line),
+                        ),
+                      ),
+                      validationMessages: {
+                        BusinessFormValidation.requiredTrimmed: (_) =>
+                            'Please specify the crop type.',
+                        BusinessFormValidation.minLengthTrimmed: (_) =>
+                            'Crop type must be at least 2 characters.',
+                        BusinessFormValidation.maxLengthTrimmed: (_) =>
+                            'Crop type cannot exceed 80 characters.',
+                        BusinessFormValidation.server: (error) =>
+                            error.toString(),
+                      },
+                      onChanged: BusinessFormValidation.clearServerError,
+                    ),
+                  ],
 
-            const SizedBox(height: 14),
+                  const SizedBox(height: 14),
 
-            // Quantity in Quintals
-            AppTextField(
-              label: 'Quantity (Quintals) *',
-              hint: widget.availableCapacityKg != null
-                  ? 'Max ${(widget.availableCapacityKg! / 100.0).clamp(0.0, double.infinity).toStringAsFixed(1)} Qtl available'
-                  : 'e.g. 50 (equivalent to 5,000 kg)',
-              controller: _quantityQtlController,
-              errorText: _quantityError,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              enabled: !_isSubmitting,
-            ),
+                  // Quantity in Quintals
+                  Text(
+                    'Quantity (Quintals) *',
+                    style: AppTypography.caption(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  ReactiveTextField<String>(
+                    key: const Key('warehouse_inventory_quantity'),
+                    formControlName: 'quantity_qtl',
+                    focusNode: _quantityFocusNode,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: widget.availableCapacityKg != null
+                          ? 'Max ${(widget.availableCapacityKg! / 100.0).clamp(0.0, double.infinity).toStringAsFixed(1)} Qtl available'
+                          : 'e.g. 50 (equivalent to 5,000 kg)',
+                      filled: true,
+                      fillColor: AppColors.surfaceAlt,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                        borderSide: const BorderSide(color: AppColors.line),
+                      ),
+                    ),
+                    validationMessages: {
+                      BusinessFormValidation.requiredTrimmed: (_) =>
+                          'Quantity is required.',
+                      ValidationMessage.number: (_) =>
+                          'Enter a positive quantity with up to 2 decimals.',
+                      BusinessFormValidation.minValue: (_) =>
+                          'Quantity must be greater than 0.',
+                      BusinessFormValidation.maxValue: (_) =>
+                          'Exceeds available warehouse space '
+                          '(${(widget.availableCapacityKg! / 100).toStringAsFixed(1)} Qtl available).',
+                      BusinessFormValidation.server: (error) =>
+                          error.toString(),
+                    },
+                    onChanged: BusinessFormValidation.clearServerError,
+                  ),
 
-            if (_serverError != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.badBg,
-                  borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                  border: Border.all(color: AppColors.bad.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, size: 16, color: AppColors.bad),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _serverError!,
-                        style: AppTypography.caption(color: AppColors.bad),
+                  if (_serverError != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.badBg,
+                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                        border: Border.all(
+                          color: AppColors.bad.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 16,
+                            color: AppColors.bad,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _serverError!,
+                              style: AppTypography.caption(
+                                color: AppColors.bad,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ],
 
-            const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-            // Action Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                      ),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: AppTypography.bodySmall(color: AppColors.text),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.canopy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppColors.radiusSm),
-                      ),
-                    ),
-                    onPressed: _isSubmitting ? null : _handleSubmit,
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                  // Action Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
                             ),
-                          )
-                        : Text(
-                            'Add Inventory',
-                            style: AppTypography.bodySmall(color: Colors.white).copyWith(
-                              fontWeight: FontWeight.bold,
+                            side: const BorderSide(color: AppColors.line),
+                          ),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: Text(
+                            'Cancel',
+                            style: AppTypography.bodySmall(
+                              color: AppColors.text,
                             ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.canopy,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppColors.radiusSm,
+                              ),
+                            ),
+                          ),
+                          onPressed: _isSubmitting ? null : _handleSubmit,
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Add Inventory',
+                                  style: AppTypography.bodySmall(
+                                    color: Colors.white,
+                                  ).copyWith(fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
-    ),
-    ),
     );
   }
 }

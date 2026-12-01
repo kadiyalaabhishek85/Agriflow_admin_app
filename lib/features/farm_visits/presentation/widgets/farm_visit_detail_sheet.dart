@@ -76,22 +76,29 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     StatusPill.fromStatus(item.status),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceAlt,
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
                         'Month ${item.visitMonth}',
-                        style: AppTypography.caption(color: AppColors.textMuted).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.caption(
+                          color: AppColors.textMuted,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: AppColors.textMuted),
+                  icon: const Icon(
+                    Icons.close,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -111,9 +118,9 @@ class FarmVisitDetailSheet extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     item.farmerInitials,
-                    style: AppTypography.titleLarge(color: AppColors.canopyDeep).copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: AppTypography.titleLarge(
+                      color: AppColors.canopyDeep,
+                    ).copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -123,19 +130,26 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         item.displayFarmerName,
-                        style: AppTypography.titleLarge(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.titleLarge(
+                          color: AppColors.text,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
-                      if (item.enrichedFarmerPhone != null && item.enrichedFarmerPhone!.isNotEmpty) ...[
+                      if (item.enrichedFarmerPhone != null &&
+                          item.enrichedFarmerPhone!.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.phone_outlined, size: 14, color: AppColors.textMuted),
+                            const Icon(
+                              Icons.phone_outlined,
+                              size: 14,
+                              color: AppColors.textMuted,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               item.enrichedFarmerPhone!,
-                              style: AppTypography.bodySmall(color: AppColors.textMuted),
+                              style: AppTypography.bodySmall(
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ],
                         ),
@@ -143,11 +157,17 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textMuted),
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: AppColors.textMuted,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             item.displayVillage,
-                            style: AppTypography.bodySmall(color: AppColors.textMuted),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -173,34 +193,35 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         'Crop',
-                        style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textMuted,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         item.displayCropName,
-                        style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.text,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
-                  if (item.enrichedCropAcres != null && item.enrichedCropAcres!.isNotEmpty) ...[
+                  if (item.enrichedCropAcres != null &&
+                      item.enrichedCropAcres!.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           'Acres',
-                          style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textMuted,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
                           '${item.enrichedCropAcres} acres',
-                          style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppTypography.bodyMedium(
+                            color: AppColors.text,
+                          ).copyWith(fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
@@ -225,15 +246,15 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         'Scheduled Date',
-                        style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textMuted,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         _formatDate(item.scheduledDate),
-                        style: AppTypography.bodyMedium(color: AppColors.adminNavy).copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.adminNavy,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -243,15 +264,15 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     children: [
                       Text(
                         'Field Officer',
-                        style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.bodySmall(
+                          color: AppColors.textMuted,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
                         item.displayStaffName,
-                        style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.text,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -262,15 +283,15 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       children: [
                         Text(
                           'Actual Date',
-                          style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textMuted,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
                           _formatDate(item.actualDate),
-                          style: AppTypography.bodyMedium(color: AppColors.good).copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppTypography.bodyMedium(
+                            color: AppColors.good,
+                          ).copyWith(fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
@@ -326,9 +347,9 @@ class FarmVisitDetailSheet extends StatelessWidget {
                   item.isCompleted
                       ? 'This visit has been marked as complete.'
                       : 'This visit is ${item.status}.',
-                  style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
+                  style: AppTypography.bodySmall(
+                    color: AppColors.textMuted,
+                  ).copyWith(fontStyle: FontStyle.italic),
                 ),
               ),
             ],
@@ -341,6 +362,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
   Widget _buildReportAndPhotoSection(BuildContext context) {
     final cleanNotes = item.cleanReportNotes;
     final photoUrl = item.fieldPhotoUrl;
+    final photoExpired = item.hasExpiredFieldPhoto;
 
     if (cleanNotes == null && photoUrl == null) return const SizedBox.shrink();
 
@@ -350,9 +372,9 @@ class FarmVisitDetailSheet extends StatelessWidget {
         if (cleanNotes != null && cleanNotes.isNotEmpty) ...[
           Text(
             'Visit Report',
-            style: AppTypography.titleSmall(color: AppColors.text).copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppTypography.titleSmall(
+              color: AppColors.text,
+            ).copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Container(
@@ -370,12 +392,12 @@ class FarmVisitDetailSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        if (photoUrl != null && photoUrl.isNotEmpty) ...[
+        if (photoExpired || (photoUrl != null && photoUrl.isNotEmpty)) ...[
           Text(
             'Field Photo',
-            style: AppTypography.titleSmall(color: AppColors.text).copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppTypography.titleSmall(
+              color: AppColors.text,
+            ).copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Container(
@@ -390,66 +412,74 @@ class FarmVisitDetailSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: () => _openFullScreenImage(context, photoUrl),
-                  child: Image.network(
-                    photoUrl,
-                    width: double.infinity,
-                    height: 200,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Container(
-                        height: 160,
-                        color: AppColors.surfaceAlt,
-                        alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: AppColors.canopy,
+                if (photoExpired)
+                  const SizedBox(
+                    height: 120,
+                    child: Center(child: Text('Field photo link expired')),
+                  )
+                else if (photoUrl != null)
+                  GestureDetector(
+                    onTap: () => _openFullScreenImage(context, photoUrl),
+                    child: Image.network(
+                      photoUrl,
+                      width: double.infinity,
+                      height: 200,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          height: 160,
+                          color: AppColors.surfaceAlt,
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.canopy,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Loading field photo...',
-                              style: AppTypography.caption(color: AppColors.textMuted),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 120,
-                        color: AppColors.surfaceAlt,
-                        padding: const EdgeInsets.all(16),
-                        alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.broken_image_outlined,
-                              size: 32,
-                              color: AppColors.textFaint,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Field photo unavailable',
-                              style: AppTypography.bodySmall(color: AppColors.textMuted).copyWith(
-                                fontWeight: FontWeight.w600,
+                              const SizedBox(height: 8),
+                              Text(
+                                'Loading field photo...',
+                                style: AppTypography.caption(
+                                  color: AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 120,
+                          color: AppColors.surfaceAlt,
+                          padding: const EdgeInsets.all(16),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.broken_image_outlined,
+                                size: 32,
+                                color: AppColors.textFaint,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Field photo unavailable',
+                                style: AppTypography.bodySmall(
+                                  color: AppColors.textMuted,
+                                ).copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             ),
           ),

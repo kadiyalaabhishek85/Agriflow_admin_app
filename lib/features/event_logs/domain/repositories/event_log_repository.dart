@@ -6,10 +6,8 @@ import '../entities/audit_log_pagination.dart';
 /// Backend API (verified against live OpenAPI):
 /// - `GET /api/v1/admin/audit-logs` → PaginatedResponse[AuditLogPublic]
 abstract class EventLogRepository {
-  Future<({
-    List<AuditLogItem> items,
-    AuditLogPagination pagination,
-  })> getAuditLogs({
+  Future<({List<AuditLogItem> items, AuditLogPagination pagination})>
+  getAuditLogs({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

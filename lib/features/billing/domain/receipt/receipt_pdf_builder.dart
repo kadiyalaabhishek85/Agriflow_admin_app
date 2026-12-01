@@ -27,7 +27,11 @@ Future<Uint8List> buildReceiptPdf(
             width: 150,
             child: pw.Text(
               label,
-              style: pw.TextStyle(font: font, fontSize: 10, color: PdfColors.grey700),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 10,
+                color: PdfColors.grey700,
+              ),
             ),
           ),
           pw.Expanded(
@@ -54,21 +58,33 @@ Future<Uint8List> buildReceiptPdf(
           pw.Center(
             child: pw.Text(
               'SRI SIVA SAI SEEDS',
-              style: pw.TextStyle(font: font, fontSize: 17, color: PdfColors.grey900),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 17,
+                color: PdfColors.grey900,
+              ),
             ),
           ),
           pw.SizedBox(height: 2),
           pw.Center(
             child: pw.Text(
               'AgriFlow Financial Desk',
-              style: pw.TextStyle(font: font, fontSize: 10, color: PdfColors.grey600),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 10,
+                color: PdfColors.grey600,
+              ),
             ),
           ),
           pw.SizedBox(height: 4),
           pw.Center(
             child: pw.Text(
               'INVOICE RECEIPT',
-              style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.indigo800),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 12,
+                color: PdfColors.indigo800,
+              ),
             ),
           ),
           pw.SizedBox(height: 10),
@@ -81,8 +97,8 @@ Future<Uint8List> buildReceiptPdf(
             valueColor: data.status == 'COMPLETED'
                 ? PdfColors.green800
                 : data.status == 'FAILED'
-                    ? PdfColors.red800
-                    : PdfColors.orange800,
+                ? PdfColors.red800
+                : PdfColors.orange800,
           ),
           row('Transaction Type:', data.category),
           row('Date & Time:', data.dateTime),
@@ -102,7 +118,11 @@ Future<Uint8List> buildReceiptPdf(
           pw.Center(
             child: pw.Text(
               'Generated from AgriFlow transaction record.',
-              style: pw.TextStyle(font: font, fontSize: 9, color: PdfColors.grey600),
+              style: pw.TextStyle(
+                font: font,
+                fontSize: 9,
+                color: PdfColors.grey600,
+              ),
             ),
           ),
         ];

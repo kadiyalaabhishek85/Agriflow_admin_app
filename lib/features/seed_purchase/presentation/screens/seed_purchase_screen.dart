@@ -27,7 +27,6 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
-
   @override
   void initState() {
     super.initState();
@@ -60,7 +59,8 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       widget.controller.loadMorePurchases();
     }
   }
@@ -99,14 +99,18 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Purchase request ${item.invoiceNumber ?? item.id.substring(0, 6)} marked rejected'),
+              content: Text(
+                'Purchase request ${item.invoiceNumber ?? item.id.substring(0, 6)} marked rejected',
+              ),
               backgroundColor: AppColors.bad,
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(widget.controller.errorMessage ?? 'Rejection failed'),
+              content: Text(
+                widget.controller.errorMessage ?? 'Rejection failed',
+              ),
               backgroundColor: AppColors.bad,
             ),
           );
@@ -124,7 +128,9 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Purchase request ${item.invoiceNumber ?? item.id.substring(0, 6)} approved & marked paid!'),
+            content: Text(
+              'Purchase request ${item.invoiceNumber ?? item.id.substring(0, 6)} approved & marked paid!',
+            ),
             backgroundColor: AppColors.canopy,
           ),
         );
@@ -183,9 +189,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                 const SizedBox(height: 12),
 
                 // Main Content
-                Expanded(
-                  child: _buildBody(),
-                ),
+                Expanded(child: _buildBody()),
               ],
             ),
           ),
@@ -200,7 +204,11 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: AppColors.text),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: AppColors.text,
+            ),
             onPressed: widget.onBack,
           ),
           const SizedBox(width: 8),
@@ -214,10 +222,9 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                 ),
                 Text(
                   'Seed Purchase Requests',
-                  style: AppTypography.titleLarge(color: AppColors.text).copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 20,
-                  ),
+                  style: AppTypography.titleLarge(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w700, fontSize: 20),
                 ),
               ],
             ),
@@ -241,10 +248,18 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
         decoration: InputDecoration(
           hintText: 'Search by farmer, seed or invoice...',
           hintStyle: AppTypography.bodySmall(color: AppColors.textMuted),
-          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textMuted),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: AppColors.textMuted,
+          ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                  icon: const Icon(
+                    Icons.clear_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
                   onPressed: () {
                     _searchDebounce?.cancel();
                     _searchController.clear();
@@ -255,7 +270,10 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
               : null,
           filled: true,
           fillColor: AppColors.surface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppColors.radiusMd),
             borderSide: const BorderSide(color: AppColors.line),
@@ -305,7 +323,9 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                     totalCount != null ? '${f.$2} ($totalCount)' : f.$2,
                     style: TextStyle(
                       color: isSelected ? Colors.white : AppColors.text,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                       fontSize: 12,
                     ),
                   ),
@@ -320,7 +340,10 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                     borderRadius: BorderRadius.circular(100),
                   ),
                   showCheckmark: false,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -333,13 +356,15 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   }
 
   Widget _buildBody() {
-    if (widget.controller.isLoading || widget.controller.status == SeedPurchaseViewStatus.initial) {
+    if (widget.controller.isLoading ||
+        widget.controller.status == SeedPurchaseViewStatus.initial) {
       return const DashboardLoadingView();
     }
 
     if (widget.controller.isError) {
       return DashboardErrorView(
-        message: widget.controller.errorMessage ?? 'Failed to load seed purchases',
+        message:
+            widget.controller.errorMessage ?? 'Failed to load seed purchases',
         onRetry: widget.controller.loadPurchases,
       );
     }
@@ -353,7 +378,11 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.inventory_2_outlined, size: 48, color: AppColors.textMuted.withValues(alpha: 0.5)),
+              Icon(
+                Icons.inventory_2_outlined,
+                size: 48,
+                color: AppColors.textMuted.withValues(alpha: 0.5),
+              ),
               const SizedBox(height: 12),
               Text(
                 'No seed purchases found',
@@ -388,7 +417,10 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                 child: SizedBox(
                   width: 24,
                   height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.canopy),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.canopy,
+                  ),
                 ),
               ),
             );

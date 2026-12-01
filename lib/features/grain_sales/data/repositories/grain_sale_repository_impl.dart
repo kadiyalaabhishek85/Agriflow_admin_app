@@ -19,14 +19,15 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
   });
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken}) async {
     if (_farmerCache != null && _farmerCache!.isNotEmpty) {
       return _farmerCache!;
     }
     try {
-      _farmerCache = await remoteDataSource.getFarmers(accessToken: accessToken);
+      _farmerCache = await remoteDataSource.getFarmers(
+        accessToken: accessToken,
+      );
       return _farmerCache!;
     } catch (_) {
       return _farmerCache ?? {};
@@ -34,7 +35,8 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
   }
 
   @override
-  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})> getGrainSales({
+  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})>
+  getGrainSales({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -55,15 +57,21 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
         order: order,
       ),
       if (_farmerCache == null)
-        remoteDataSource.getFarmers(accessToken: accessToken).catchError(
+        remoteDataSource
+            .getFarmers(accessToken: accessToken)
+            .catchError(
               (_) => <String, ({String name, String phone, String? village})>{},
             )
       else
         Future.value(_farmerCache!),
     ]);
 
-    final salesData = results[0] as ({List<GrainSaleItem> items, GrainSalePagination pagination});
-    _farmerCache = results[1] as Map<String, ({String name, String phone, String? village})>;
+    final salesData =
+        results[0]
+            as ({List<GrainSaleItem> items, GrainSalePagination pagination});
+    _farmerCache =
+        results[1]
+            as Map<String, ({String name, String phone, String? village})>;
 
     final enrichedItems = salesData.items.map((sale) {
       final farmer = _farmerCache?[sale.farmerId];
@@ -234,9 +242,18 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
     String? search,
     Map<String, int> seedKnown = const {},
   }) async {
-    const statuses = ['all', 'pending', 'received', 'approved', 'rejected', 'paid'];
+    const statuses = [
+      'all',
+      'pending',
+      'received',
+      'approved',
+      'rejected',
+      'paid',
+    ];
     final result = Map<String, int>.from(seedKnown);
-    final pendingStatuses = statuses.where((s) => !result.containsKey(s)).toList();
+    final pendingStatuses = statuses
+        .where((s) => !result.containsKey(s))
+        .toList();
     if (pendingStatuses.isEmpty) return result;
 
     final entries = await Future.wait(
@@ -246,7 +263,9 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
             accessToken: accessToken,
             page: 1,
             pageSize: 1,
-            search: (search == null || search.trim().isEmpty) ? null : search.trim(),
+            search: (search == null || search.trim().isEmpty)
+                ? null
+                : search.trim(),
             status: status == 'all' ? null : status,
           );
           return MapEntry<String, int?>(status, res.pagination.total);

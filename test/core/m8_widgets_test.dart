@@ -19,9 +19,7 @@ void main() {
 
     testWidgets('Default value style is bodySmall w600', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: DetailRow('Label', 'Value')),
-        ),
+        const MaterialApp(home: Scaffold(body: DetailRow('Label', 'Value'))),
       );
       final value = tester.widget<Text>(find.text('Value'));
       expect(value.style?.fontWeight, FontWeight.w600);
@@ -30,9 +28,7 @@ void main() {
     testWidgets('Emphasis value style is titleSmall w800', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: DetailRow('Total', '\$1,250', emphasis: true),
-          ),
+          home: Scaffold(body: DetailRow('Total', '\$1,250', emphasis: true)),
         ),
       );
       final value = tester.widget<Text>(find.text('\$1,250'));
@@ -43,11 +39,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: DetailRow(
-              'Status',
-              'Paid',
-              valueColor: Color(0xFF0B7A4B),
-            ),
+            body: DetailRow('Status', 'Paid', valueColor: Color(0xFF0B7A4B)),
           ),
         ),
       );
@@ -69,7 +61,9 @@ void main() {
       expect(tester.getSize(handle), const Size(40, 4));
     });
 
-    testWidgets('Preserves caller margin without changing handle width', (tester) async {
+    testWidgets('Preserves caller margin without changing handle width', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -87,7 +81,9 @@ void main() {
   });
 
   group('SquircleIconButton touch target (ISSUE-P3-03)', () {
-    testWidgets('Hit box is at least 48x48 even when visual is smaller', (tester) async {
+    testWidgets('Hit box is at least 48x48 even when visual is smaller', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -130,28 +126,33 @@ void main() {
       expect(tester.getSize(visual), const Size(32, 32));
     });
 
-    testWidgets('Tap outside the 32dp visual but inside the 48dp box fires onTap', (tester) async {
-      var taps = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SquircleIconButton(
-                size: 32,
-                icon: const Icon(Icons.settings, size: 16),
-                onTap: () => taps++,
+    testWidgets(
+      'Tap outside the 32dp visual but inside the 48dp box fires onTap',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SquircleIconButton(
+                  size: 32,
+                  icon: const Icon(Icons.settings, size: 16),
+                  onTap: () => taps++,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      final center = tester.getCenter(find.byType(SquircleIconButton));
-      await tester.tapAt(center + const Offset(22, 22));
-      await tester.pump();
-      expect(taps, 1);
-    });
+        );
+        final center = tester.getCenter(find.byType(SquircleIconButton));
+        await tester.tapAt(center + const Offset(22, 22));
+        await tester.pump();
+        expect(taps, 1);
+      },
+    );
 
-    testWidgets('Center tap still fires onTap (default 38dp variant)', (tester) async {
+    testWidgets('Center tap still fires onTap (default 38dp variant)', (
+      tester,
+    ) async {
       var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -175,10 +176,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: DateSelectorStrip(
-              selectedDate: null,
-              onDateSelected: (_) {},
-            ),
+            body: DateSelectorStrip(selectedDate: null, onDateSelected: (_) {}),
           ),
         ),
       );
@@ -217,7 +215,9 @@ void main() {
       expect(picked, isNotNull);
     });
 
-    testWidgets('Custom date chip opens calendar and applies selected date', (tester) async {
+    testWidgets('Custom date chip opens calendar and applies selected date', (
+      tester,
+    ) async {
       DateTime? picked;
       await tester.pumpWidget(
         MaterialApp(
@@ -235,8 +235,11 @@ void main() {
       expect(find.byType(DatePickerDialog), findsOneWidget);
 
       final today = DateTime.now();
-      final targetDate = DateTime(today.year, today.month, today.day)
-          .add(const Duration(days: 10));
+      final targetDate = DateTime(
+        today.year,
+        today.month,
+        today.day,
+      ).add(const Duration(days: 10));
       if (targetDate.month != today.month) {
         await tester.tap(find.byTooltip('Next month'));
         await tester.pumpAndSettle();
@@ -246,7 +249,10 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      expect(picked, DateTime(targetDate.year, targetDate.month, targetDate.day));
+      expect(
+        picked,
+        DateTime(targetDate.year, targetDate.month, targetDate.day),
+      );
     });
   });
 }

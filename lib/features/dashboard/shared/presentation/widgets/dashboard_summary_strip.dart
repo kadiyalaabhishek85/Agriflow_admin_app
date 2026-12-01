@@ -32,10 +32,7 @@ class DashboardSummaryStrip extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF16293F),
-                Color(0xFF1E3A5C),
-              ],
+              colors: [Color(0xFF16293F), Color(0xFF1E3A5C)],
             ),
             borderRadius: BorderRadius.circular(AppColors.radiusMd),
             boxShadow: AppColors.shadowSm,
@@ -75,7 +72,9 @@ class DashboardSummaryStrip extends StatelessWidget {
                           child: Text(
                             primaryLabel,
                             style: AppTypography.caption(
-                              color: const Color(0xFFEEF3F9).withValues(alpha: 0.85),
+                              color: const Color(
+                                0xFFEEF3F9,
+                              ).withValues(alpha: 0.85),
                             ).copyWith(fontWeight: FontWeight.w600),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

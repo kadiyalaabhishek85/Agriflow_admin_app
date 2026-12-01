@@ -30,10 +30,12 @@ class _TestBillingDataSource implements BillingRemoteDataSource {
   Exception? errorToThrow;
   int pageSize = 20;
   Future<void> Function(int callIndex)? gate;
-  Map<String, ({String name, String phone, String? village})> farmersToReturn = {};
+  Map<String, ({String name, String phone, String? village})> farmersToReturn =
+      {};
 
   @override
-  Future<({List<BillingTransactionItem> items, BillingPagination pagination})> getTransactions({
+  Future<({List<BillingTransactionItem> items, BillingPagination pagination})>
+  getTransactions({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -66,10 +68,13 @@ class _TestBillingDataSource implements BillingRemoteDataSource {
         ? <BillingTransactionItem>[]
         : filtered.sublist(
             start,
-            start + pageSize > filtered.length ? filtered.length : start + pageSize,
+            start + pageSize > filtered.length
+                ? filtered.length
+                : start + pageSize,
           );
-    final totalPages =
-        filtered.isEmpty ? 1 : (filtered.length + pageSize - 1) ~/ pageSize;
+    final totalPages = filtered.isEmpty
+        ? 1
+        : (filtered.length + pageSize - 1) ~/ pageSize;
 
     return (
       items: slice,
@@ -104,9 +109,8 @@ class _TestBillingDataSource implements BillingRemoteDataSource {
   }
 
   @override
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmers({
-    required String accessToken,
-  }) async {
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmers({required String accessToken}) async {
     return farmersToReturn;
   }
 }
@@ -152,7 +156,9 @@ BillingTransactionItem _tx({
 /// Waits until the controller has no in-flight load/refresh/load-more.
 Future<void> _settle(BillingController controller) async {
   for (var i = 0; i < 200; i++) {
-    if (!controller.isLoading && !controller.isRefreshing && !controller.isLoadingMore) {
+    if (!controller.isLoading &&
+        !controller.isRefreshing &&
+        !controller.isLoadingMore) {
       break;
     }
     await Future<void>.delayed(Duration.zero);
@@ -198,29 +204,41 @@ void main() {
 
       controller.setStatusFilter('all');
       await _settle(controller);
-      expect(ds.statusesRequested.last, isNull,
-          reason: 'All must reload with no status query parameter');
+      expect(
+        ds.statusesRequested.last,
+        isNull,
+        reason: 'All must reload with no status query parameter',
+      );
     });
 
     test('2. Completed -> "completed"', () async {
       controller.setStatusFilter('completed');
       await _settle(controller);
       expect(ds.statusesRequested.last, 'completed');
-      expect(controller.transactions.every((t) => t.status == 'completed'), isTrue);
+      expect(
+        controller.transactions.every((t) => t.status == 'completed'),
+        isTrue,
+      );
     });
 
     test('3. Pending -> "pending"', () async {
       controller.setStatusFilter('pending');
       await _settle(controller);
       expect(ds.statusesRequested.last, 'pending');
-      expect(controller.transactions.every((t) => t.status == 'pending'), isTrue);
+      expect(
+        controller.transactions.every((t) => t.status == 'pending'),
+        isTrue,
+      );
     });
 
     test('4. Failed -> "failed"', () async {
       controller.setStatusFilter('failed');
       await _settle(controller);
       expect(ds.statusesRequested.last, 'failed');
-      expect(controller.transactions.every((t) => t.status == 'failed'), isTrue);
+      expect(
+        controller.transactions.every((t) => t.status == 'failed'),
+        isTrue,
+      );
     });
   });
 
@@ -301,14 +319,23 @@ void main() {
       await _settle(controller);
       expect(controller.transactions.length, 1);
       expect(controller.transactions.single.status, 'failed');
-      expect(controller.transactions.any((t) => t.status == 'completed'), isFalse);
+      expect(
+        controller.transactions.any((t) => t.status == 'completed'),
+        isFalse,
+      );
     });
 
-    testWidgets('12. Empty Pending response displays correct empty state', (tester) async {
-      ds.allTransactions = [_tx(id: 'c1', status: 'completed', invoice: 'SP-C-1')];
-      await tester.pumpWidget(MaterialApp(
-        home: BillingScreen(controller: controller, onBack: () {}),
-      ));
+    testWidgets('12. Empty Pending response displays correct empty state', (
+      tester,
+    ) async {
+      ds.allTransactions = [
+        _tx(id: 'c1', status: 'completed', invoice: 'SP-C-1'),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('billing-filter-pending')));
@@ -319,11 +346,17 @@ void main() {
       expect(controller.errorMessage, isNull);
     });
 
-    testWidgets('13. Empty Failed response displays correct empty state', (tester) async {
-      ds.allTransactions = [_tx(id: 'c1', status: 'completed', invoice: 'SP-C-1')];
-      await tester.pumpWidget(MaterialApp(
-        home: BillingScreen(controller: controller, onBack: () {}),
-      ));
+    testWidgets('13. Empty Failed response displays correct empty state', (
+      tester,
+    ) async {
+      ds.allTransactions = [
+        _tx(id: 'c1', status: 'completed', invoice: 'SP-C-1'),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('billing-filter-failed')));
@@ -386,33 +419,36 @@ void main() {
       expect(controller.transactions.length, 3);
     });
 
-    test('18. Rapid Completed -> Pending -> Failed keeps final filter', () async {
-      final gates = _Gates();
-      ds.gate = gates.wait;
+    test(
+      '18. Rapid Completed -> Pending -> Failed keeps final filter',
+      () async {
+        final gates = _Gates();
+        ds.gate = gates.wait;
 
-      controller.loadTransactions();
-      gates.open(1);
-      await _settle(controller);
-      expect(controller.transactions.length, 3);
+        controller.loadTransactions();
+        gates.open(1);
+        await _settle(controller);
+        expect(controller.transactions.length, 3);
 
-      // Rapid taps with no waiting — every tap must issue a request.
-      controller.setStatusFilter('completed');
-      controller.setStatusFilter('pending');
-      controller.setStatusFilter('failed');
-      expect(ds.statusesRequested, [null, 'completed', 'pending', 'failed']);
+        // Rapid taps with no waiting — every tap must issue a request.
+        controller.setStatusFilter('completed');
+        controller.setStatusFilter('pending');
+        controller.setStatusFilter('failed');
+        expect(ds.statusesRequested, [null, 'completed', 'pending', 'failed']);
 
-      // Newest request finishes first; older ones land afterwards.
-      gates.open(4);
-      await _settle(controller);
-      gates.open(3);
-      gates.open(2);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+        // Newest request finishes first; older ones land afterwards.
+        gates.open(4);
+        await _settle(controller);
+        gates.open(3);
+        gates.open(2);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
 
-      expect(controller.statusFilter, 'failed');
-      expect(controller.transactions.single.status, 'failed');
-      expect(controller.transactions.single.invoiceNumber, 'SP-F-1');
-    });
+        expect(controller.statusFilter, 'failed');
+        expect(controller.transactions.single.status, 'failed');
+        expect(controller.transactions.single.invoiceNumber, 'SP-F-1');
+      },
+    );
   });
 
   group('Correction Sprint — Pagination tests (19-22)', () {
@@ -425,8 +461,10 @@ void main() {
       ds.allTransactions = [
         for (var i = 0; i < 40; i++)
           _tx(id: 'c$i', status: 'completed', invoice: 'SP-C-$i'),
-        for (var i = 0; i < 3; i++) _tx(id: 'f$i', status: 'failed', invoice: 'SP-F-$i'),
-        for (var i = 0; i < 25; i++) _tx(id: 'p$i', status: 'pending', invoice: 'SP-P-$i'),
+        for (var i = 0; i < 3; i++)
+          _tx(id: 'f$i', status: 'failed', invoice: 'SP-F-$i'),
+        for (var i = 0; i < 25; i++)
+          _tx(id: 'p$i', status: 'pending', invoice: 'SP-P-$i'),
       ];
       controller = _controllerFor(ds);
     });
@@ -445,7 +483,10 @@ void main() {
       expect(ds.pagesRequested.last, 1);
       expect(controller.pagination.page, 1);
       expect(controller.transactions.length, 3);
-      expect(controller.transactions.every((t) => t.status == 'failed'), isTrue);
+      expect(
+        controller.transactions.every((t) => t.status == 'failed'),
+        isTrue,
+      );
     });
 
     test('20. Loading more uses the selected status', () async {
@@ -459,7 +500,10 @@ void main() {
       expect(ds.statusesRequested.last, 'pending');
       expect(controller.pagination.page, 2);
       expect(controller.transactions.length, 25);
-      expect(controller.transactions.every((t) => t.status == 'pending'), isTrue);
+      expect(
+        controller.transactions.every((t) => t.status == 'pending'),
+        isTrue,
+      );
     });
 
     test('21. No duplicate page requests', () async {
@@ -470,10 +514,15 @@ void main() {
       ds.gate = gates.wait;
 
       final first = controller.loadMoreTransactions();
-      final second = controller.loadMoreTransactions(); // ignored while in flight
+      final second = controller
+          .loadMoreTransactions(); // ignored while in flight
       await Future<void>.delayed(Duration.zero);
 
-      expect(ds.getTransactionsCallCount, 2, reason: 'second loadMore must not fire a request');
+      expect(
+        ds.getTransactionsCallCount,
+        2,
+        reason: 'second loadMore must not fire a request',
+      );
       expect(ds.pagesRequested, [1, 2]);
 
       gates.open(2);
@@ -482,7 +531,10 @@ void main() {
       await _settle(controller);
 
       expect(controller.transactions.length, 40);
-      expect(ds.pagesRequested, [1, 2], reason: 'page 2 requested exactly once');
+      expect(ds.pagesRequested, [
+        1,
+        2,
+      ], reason: 'page 2 requested exactly once');
     });
 
     test('22. No stale response overwrites newer filter state', () async {
@@ -500,17 +552,30 @@ void main() {
 
       gates.open(3); // newer finishes first
       await _settle(controller);
-      expect(controller.transactions.every((t) => t.status == 'pending'), isTrue);
-      expect(controller.transactions.length, 20, reason: 'first page of Pending');
+      expect(
+        controller.transactions.every((t) => t.status == 'pending'),
+        isTrue,
+      );
+      expect(
+        controller.transactions.length,
+        20,
+        reason: 'first page of Pending',
+      );
 
       gates.open(2); // stale refresh lands afterwards — must be discarded
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
 
       expect(controller.statusFilter, 'pending');
-      expect(controller.transactions.length, 20,
-          reason: 'stale unfiltered refresh must not overwrite filtered list');
-      expect(controller.transactions.every((t) => t.status == 'pending'), isTrue);
+      expect(
+        controller.transactions.length,
+        20,
+        reason: 'stale unfiltered refresh must not overwrite filtered list',
+      );
+      expect(
+        controller.transactions.every((t) => t.status == 'pending'),
+        isTrue,
+      );
     });
   });
 
@@ -520,7 +585,9 @@ void main() {
 
     setUp(() {
       ds = _TestBillingDataSource();
-      ds.allTransactions = [_tx(id: 'c1', status: 'completed', invoice: 'SP-C-1')];
+      ds.allTransactions = [
+        _tx(id: 'c1', status: 'completed', invoice: 'SP-C-1'),
+      ];
       controller = _controllerFor(ds);
     });
 
@@ -535,12 +602,17 @@ void main() {
     test('24. 403 handling', () async {
       ds.errorToThrow = const BillingForbiddenException();
       await controller.loadTransactions();
-      expect(controller.errorMessage, 'You do not have permission to perform this action.');
+      expect(
+        controller.errorMessage,
+        'You do not have permission to perform this action.',
+      );
       expect(controller.isLoading, isFalse);
     });
 
     test('25. 422 handling', () async {
-      ds.errorToThrow = const BillingValidationException(message: 'Invalid status filter');
+      ds.errorToThrow = const BillingValidationException(
+        message: 'Invalid status filter',
+      );
       await controller.loadTransactions();
       expect(controller.errorMessage, 'Invalid status filter');
       expect(controller.isLoading, isFalse);
@@ -549,18 +621,24 @@ void main() {
     test('26. 500 handling', () async {
       ds.errorToThrow = const BillingServerException();
       await controller.loadTransactions();
-      expect(controller.errorMessage, 'Backend server error. Please try again later.');
+      expect(
+        controller.errorMessage,
+        'Backend server error. Please try again later.',
+      );
       expect(controller.isLoading, isFalse);
     });
 
     test('27. network failure', () async {
       ds.errorToThrow = const BillingException(
-        message: 'Network connection unavailable. Please check your internet connection.',
+        message:
+            'Network connection unavailable. Please check your internet connection.',
         isNetworkError: true,
       );
       await controller.loadTransactions();
-      expect(controller.errorMessage,
-          'Network connection unavailable. Please check your internet connection.');
+      expect(
+        controller.errorMessage,
+        'Network connection unavailable. Please check your internet connection.',
+      );
       expect(controller.isLoading, isFalse);
     });
   });
@@ -572,22 +650,41 @@ void main() {
     setUp(() {
       ds = _TestBillingDataSource();
       ds.allTransactions = [
-        _tx(id: 'c1', status: 'completed', invoice: 'SP-20260928-94584D0D', amount: 85),
-        _tx(id: 'p1', status: 'pending', invoice: 'SP-20260928-31C4D9F4', amount: 85),
-        _tx(id: 'f1', status: 'failed', invoice: 'SP-20260928-0000000F', amount: 40),
+        _tx(
+          id: 'c1',
+          status: 'completed',
+          invoice: 'SP-20260928-94584D0D',
+          amount: 85,
+        ),
+        _tx(
+          id: 'p1',
+          status: 'pending',
+          invoice: 'SP-20260928-31C4D9F4',
+          amount: 85,
+        ),
+        _tx(
+          id: 'f1',
+          status: 'failed',
+          invoice: 'SP-20260928-0000000F',
+          amount: 40,
+        ),
       ];
       controller = _controllerFor(ds);
     });
 
-    testWidgets('Tapping Completed (Paid) filters the visible list', (tester) async {
+    testWidgets('Tapping Completed (Paid) filters the visible list', (
+      tester,
+    ) async {
       // Tall viewport so all three cards are built and visible without scrolling.
       tester.view.physicalSize = const Size(412, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
-        home: BillingScreen(controller: controller, onBack: () {}),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('SP-20260928-94584D0D'), findsOneWidget);
       expect(find.text('SP-20260928-31C4D9F4'), findsOneWidget);
@@ -597,15 +694,22 @@ void main() {
 
       expect(ds.statusesRequested.last, 'completed');
       expect(find.text('SP-20260928-94584D0D'), findsOneWidget);
-      expect(find.text('SP-20260928-31C4D9F4'), findsNothing,
-          reason: 'pending card must disappear when Completed is selected');
+      expect(
+        find.text('SP-20260928-31C4D9F4'),
+        findsNothing,
+        reason: 'pending card must disappear when Completed is selected',
+      );
       expect(controller.statusFilter, 'completed');
     });
 
-    testWidgets('Tapping Pending then Failed keeps list in sync with chip', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: BillingScreen(controller: controller, onBack: () {}),
-      ));
+    testWidgets('Tapping Pending then Failed keeps list in sync with chip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('billing-filter-pending')));
@@ -623,13 +727,20 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('billing-filter-all')));
       await tester.pumpAndSettle();
       expect(controller.transactions.length, 3);
-      expect(ds.statusesRequested, containsAllInOrder([null, 'pending', 'failed', null]));
+      expect(
+        ds.statusesRequested,
+        containsAllInOrder([null, 'pending', 'failed', null]),
+      );
     });
 
-    testWidgets('Rapid chip taps settle on the final selection', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: BillingScreen(controller: controller, onBack: () {}),
-      ));
+    testWidgets('Rapid chip taps settle on the final selection', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('billing-filter-completed')));
@@ -719,8 +830,10 @@ void main() {
         status: 'completed',
         invoice: 'SP-20260928-94584D0D',
       );
-      expect(BillingReceiptData.from(item).fileName,
-          'AgriFlow_Receipt_SP-20260928-94584D0D.pdf');
+      expect(
+        BillingReceiptData.from(item).fileName,
+        'AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+      );
     });
 
     test('36. Unsafe filename characters are sanitized', () {
@@ -751,13 +864,22 @@ void main() {
       expect(data.toCopyText(), isNot(contains('Description:')));
 
       final font = await _loadReceiptFont();
-      final bytes = await buildReceiptPdf(data, fontBytes: font, compress: false);
+      final bytes = await buildReceiptPdf(
+        data,
+        fontBytes: font,
+        compress: false,
+      );
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     });
 
     test('38. Missing optional farmer data does not crash', () async {
       final data = BillingReceiptData.from(
-        _tx(id: 'tx-3', status: 'pending', invoice: 'INV-NO-FARMER', farmerId: ''),
+        _tx(
+          id: 'tx-3',
+          status: 'pending',
+          invoice: 'INV-NO-FARMER',
+          farmerId: '',
+        ),
       );
       expect(data.farmerName, 'AgriFlow System');
       expect(data.phone, isNull);
@@ -765,7 +887,11 @@ void main() {
       expect(data.toCopyText(), isNot(contains('Phone:')));
 
       final font = await _loadReceiptFont();
-      final bytes = await buildReceiptPdf(data, fontBytes: font, compress: false);
+      final bytes = await buildReceiptPdf(
+        data,
+        fontBytes: font,
+        compress: false,
+      );
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     });
   });
@@ -823,11 +949,13 @@ void main() {
       final completer = Completer<ReceiptDownloadResult>();
       final fake = _CountingSlowDownloader(completer);
 
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: BillingReceiptSheet(item: item, downloader: fake),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BillingReceiptSheet(item: item, downloader: fake),
+          ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('Download Receipt'));
       await tester.pump();
@@ -837,18 +965,27 @@ void main() {
       await tester.pump();
       expect(fake.calls, 1, reason: 'second tap while busy must be ignored');
 
-      completer.complete(const ReceiptDownloadResult(
-        success: true,
-        message: ReceiptMessages.downloadSuccess,
-        location: '/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
-      ));
+      completer.complete(
+        const ReceiptDownloadResult(
+          success: true,
+          message: ReceiptMessages.downloadSuccess,
+          location:
+              '/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Receipt downloaded successfully.'), findsOneWidget);
-      expect(find.text('Download Receipt'), findsOneWidget, reason: 'button re-enabled');
+      expect(
+        find.text('Download Receipt'),
+        findsOneWidget,
+        reason: 'button re-enabled',
+      );
     });
 
-    testWidgets('42. Download success produces the expected file', (tester) async {
+    testWidgets('42. Download success produces the expected file', (
+      tester,
+    ) async {
       Uint8List? savedBytes;
       String? savedName;
       final font = await _loadReceiptFont();
@@ -861,11 +998,13 @@ void main() {
         },
       );
 
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: BillingReceiptSheet(item: item, downloader: downloader),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BillingReceiptSheet(item: item, downloader: downloader),
+          ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('Download Receipt'));
       await tester.pumpAndSettle();
@@ -875,28 +1014,36 @@ void main() {
       expect(savedName, 'AgriFlow_Receipt_SP-20260928-94584D0D.pdf');
       expect(find.text('Receipt downloaded successfully.'), findsOneWidget);
       expect(
-        find.text('/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf'),
+        find.text(
+          '/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+        ),
         findsOneWidget,
       );
     });
   });
 
   group('Correction Sprint — Copy & consistency tests (43-44)', () {
-    final item = _tx(
-      id: 'tx-copy-1',
-      status: 'completed',
-      invoice: 'SP-20260928-31C4D9F4',
-      amount: 85,
-      description: 'Grain payout',
-      referenceId: 'REF-COPY-1',
-    ).copyWithEnrichment(farmerName: 'Suresh Kumar', farmerPhone: '+91 90000 00001');
+    final item =
+        _tx(
+          id: 'tx-copy-1',
+          status: 'completed',
+          invoice: 'SP-20260928-31C4D9F4',
+          amount: 85,
+          description: 'Grain payout',
+          referenceId: 'REF-COPY-1',
+        ).copyWithEnrichment(
+          farmerName: 'Suresh Kumar',
+          farmerPhone: '+91 90000 00001',
+        );
 
     testWidgets('43. Copy Receipt still works independently', (tester) async {
       final clipboard = _FakeClipboard()..install(tester);
 
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: BillingReceiptSheet(item: item)),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: BillingReceiptSheet(item: item)),
+        ),
+      );
 
       await tester.tap(find.text('Copy Receipt'));
       await tester.pumpAndSettle();
@@ -906,18 +1053,26 @@ void main() {
       expect(clip!.text, contains('SP-20260928-31C4D9F4'));
       expect(clip.text, contains('Amount: ₹85'));
       expect(clip.text, contains('Status: COMPLETED'));
-      expect(clip.text, clipboard.written, reason: 'round trip matches the stored copy');
+      expect(
+        clip.text,
+        clipboard.written,
+        reason: 'round trip matches the stored copy',
+      );
       expect(find.text('Receipt copied to clipboard'), findsOneWidget);
     });
 
-    testWidgets('44. Download Receipt and Copy Receipt contain consistent data', (tester) async {
+    testWidgets('44. Download Receipt and Copy Receipt contain consistent data', (
+      tester,
+    ) async {
       _FakeClipboard().install(tester);
       final capturing = _CapturingDownloader();
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: BillingReceiptSheet(item: item, downloader: capturing),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BillingReceiptSheet(item: item, downloader: capturing),
+          ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('Copy Receipt'));
       await tester.pumpAndSettle();
@@ -951,83 +1106,128 @@ void main() {
     ];
 
     for (final size in sizes) {
-      testWidgets('BillingScreen ${size.width}x${size.height} — chips & cards, 0 overflows',
-          (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+      testWidgets(
+        'BillingScreen ${size.width}x${size.height} — chips & cards, 0 overflows',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-        final ds = _TestBillingDataSource();
-        ds.allTransactions = [
-          _tx(id: 'c1', status: 'completed', invoice: 'SP-C-1'),
-          _tx(id: 'p1', status: 'pending', invoice: 'SP-P-1'),
-          _tx(id: 'f1', status: 'failed', invoice: 'SP-F-1'),
-        ];
-        final controller = _controllerFor(ds);
+          final ds = _TestBillingDataSource();
+          ds.allTransactions = [
+            _tx(id: 'c1', status: 'completed', invoice: 'SP-C-1'),
+            _tx(id: 'p1', status: 'pending', invoice: 'SP-P-1'),
+            _tx(id: 'f1', status: 'failed', invoice: 'SP-F-1'),
+          ];
+          final controller = _controllerFor(ds);
 
-        await tester.pumpWidget(MaterialApp(
-          home: BillingScreen(controller: controller, onBack: () {}),
-        ));
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: BillingScreen(controller: controller, onBack: () {}),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow');
-        expect(find.byKey(const ValueKey('billing-filter-all')), findsOneWidget);
-        expect(find.byKey(const ValueKey('billing-filter-completed')), findsOneWidget);
-        expect(find.byKey(const ValueKey('billing-filter-pending')), findsOneWidget);
-        expect(find.byKey(const ValueKey('billing-filter-failed')), findsOneWidget);
-        expect(controller.transactions.length, 3, reason: 'all three cards loaded');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'no RenderFlex overflow',
+          );
+          expect(
+            find.byKey(const ValueKey('billing-filter-all')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('billing-filter-completed')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('billing-filter-pending')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('billing-filter-failed')),
+            findsOneWidget,
+          );
+          expect(
+            controller.transactions.length,
+            3,
+            reason: 'all three cards loaded',
+          );
 
-        // Chips sit below the fold on small screens — scroll them into view.
-        final completedChip = find.byKey(const ValueKey('billing-filter-completed'));
-        await tester.scrollUntilVisible(completedChip, 200,
-            scrollable: find.byType(Scrollable).first);
-        await tester.pumpAndSettle();
+          // Chips sit below the fold on small screens — scroll them into view.
+          final completedChip = find.byKey(
+            const ValueKey('billing-filter-completed'),
+          );
+          await tester.scrollUntilVisible(
+            completedChip,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
 
-        await tester.tap(completedChip);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(controller.transactions.length, 1);
-        expect(controller.transactions.single.status, 'completed');
-      });
+          await tester.tap(completedChip);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(controller.transactions.length, 1);
+          expect(controller.transactions.single.status, 'completed');
+        },
+      );
 
-      testWidgets('Receipt sheet ${size.width}x${size.height} — Download reachable, 0 overflows',
-          (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+      testWidgets(
+        'Receipt sheet ${size.width}x${size.height} — Download reachable, 0 overflows',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.reset);
 
-        final fake = _CountingSlowDownloader(
-          Completer<ReceiptDownloadResult>()..complete(const ReceiptDownloadResult(
-            success: true,
-            message: ReceiptMessages.downloadSuccess,
-            location: '/download/x.pdf',
-          )),
-        );
-        final item = _tx(
-          id: 'tx-r',
-          status: 'completed',
-          invoice: 'SP-20260928-94584D0D',
-          description: 'Receipt responsive check',
-          referenceId: 'REF-R-1',
-        );
+          final fake = _CountingSlowDownloader(
+            Completer<ReceiptDownloadResult>()..complete(
+              const ReceiptDownloadResult(
+                success: true,
+                message: ReceiptMessages.downloadSuccess,
+                location: '/download/x.pdf',
+              ),
+            ),
+          );
+          final item = _tx(
+            id: 'tx-r',
+            status: 'completed',
+            invoice: 'SP-20260928-94584D0D',
+            description: 'Receipt responsive check',
+            referenceId: 'REF-R-1',
+          );
 
-        await tester.pumpWidget(MaterialApp(
-          home: Scaffold(body: BillingReceiptSheet(item: item, downloader: fake)),
-        ));
-        await tester.pump();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: BillingReceiptSheet(item: item, downloader: fake),
+              ),
+            ),
+          );
+          await tester.pump();
 
-        expect(tester.takeException(), isNull, reason: 'no RenderFlex overflow');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'no RenderFlex overflow',
+          );
 
-        // Buttons must be reachable (sheet scrolls if needed) and tappable.
-        await tester.ensureVisible(find.text('Download Receipt'));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
+          // Buttons must be reachable (sheet scrolls if needed) and tappable.
+          await tester.ensureVisible(find.text('Download Receipt'));
+          await tester.pump();
+          expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('Download Receipt'));
-        await tester.pumpAndSettle();
-        expect(fake.calls, 1, reason: 'Download Receipt must be tappable on small screens');
-        expect(tester.takeException(), isNull);
-      });
+          await tester.tap(find.text('Download Receipt'));
+          await tester.pumpAndSettle();
+          expect(
+            fake.calls,
+            1,
+            reason: 'Download Receipt must be tappable on small screens',
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 }
@@ -1057,11 +1257,13 @@ class _CapturingDownloader implements ReceiptDownloader {
   Future<ReceiptDownloadResult> download({required BillingReceiptData data}) {
     calls++;
     received = data;
-    return Future.value(const ReceiptDownloadResult(
-      success: true,
-      message: ReceiptMessages.downloadSuccess,
-      location: '/download/capturing.pdf',
-    ));
+    return Future.value(
+      const ReceiptDownloadResult(
+        success: true,
+        message: ReceiptMessages.downloadSuccess,
+        location: '/download/capturing.pdf',
+      ),
+    );
   }
 }
 

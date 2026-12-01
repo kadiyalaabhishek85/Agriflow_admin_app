@@ -3,7 +3,8 @@ import '../entities/farm_visit_pagination.dart';
 
 abstract class FarmVisitRepository {
   /// Fetch a paginated list of farm visits with optional search and status filtering
-  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})> getVisits({
+  Future<({List<FarmVisitItem> items, FarmVisitPagination pagination})>
+  getVisits({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

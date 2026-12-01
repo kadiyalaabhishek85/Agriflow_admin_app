@@ -56,7 +56,9 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
   SeedsInventoryException? exceptionToThrow;
 
   @override
-  Future<List<SeedInventoryItem>> getSeeds({required String accessToken}) async {
+  Future<List<SeedInventoryItem>> getSeeds({
+    required String accessToken,
+  }) async {
     if (shouldThrow) {
       throw exceptionToThrow ?? const SeedsInventoryServerException();
     }
@@ -187,7 +189,9 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
   }
 
   @override
-  Future<List<SeedWarehouseBrief>> getWarehouses({required String accessToken}) async {
+  Future<List<SeedWarehouseBrief>> getWarehouses({
+    required String accessToken,
+  }) async {
     if (shouldThrow) {
       throw exceptionToThrow ?? const SeedsInventoryServerException();
     }
@@ -202,7 +206,10 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
     if (shouldThrow) {
       throw exceptionToThrow ?? const SeedsInventoryServerException();
     }
-    final seed = seeds.firstWhere((s) => s.id == seedId, orElse: () => seeds.first);
+    final seed = seeds.firstWhere(
+      (s) => s.id == seedId,
+      orElse: () => seeds.first,
+    );
     return seed.warehouses;
   }
 
@@ -215,7 +222,9 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
     if (shouldThrow) {
       throw exceptionToThrow ?? const SeedsInventoryServerException();
     }
-    final assigned = warehouses.where((w) => warehouseIds.contains(w.id)).toList();
+    final assigned = warehouses
+        .where((w) => warehouseIds.contains(w.id))
+        .toList();
     final index = seeds.indexWhere((s) => s.id == seedId);
     if (index != -1) {
       seeds[index] = seeds[index].copyWith(
@@ -237,8 +246,12 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
     }
     final index = seeds.indexWhere((s) => s.id == seedId);
     if (index != -1) {
-      final updatedIds = seeds[index].warehouseIds.where((id) => id != warehouseId).toList();
-      final updatedWarehouses = seeds[index].warehouses.where((w) => w.id != warehouseId).toList();
+      final updatedIds = seeds[index].warehouseIds
+          .where((id) => id != warehouseId)
+          .toList();
+      final updatedWarehouses = seeds[index].warehouses
+          .where((w) => w.id != warehouseId)
+          .toList();
       seeds[index] = seeds[index].copyWith(
         warehouseIds: updatedIds,
         warehouses: updatedWarehouses,
@@ -254,7 +267,8 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
     String contentType = 'image/jpeg',
   }) async {
     if (shouldThrow) {
-      throw exceptionToThrow ?? const SeedsInventoryServerException(message: 'Upload failed');
+      throw exceptionToThrow ??
+          const SeedsInventoryServerException(message: 'Upload failed');
     }
     return 'https://ajtlgnfezvbpvtildrok.supabase.co/storage/v1/object/public/uploads/seeds/$fileName';
   }
@@ -306,7 +320,10 @@ void main() {
       expect(item.warehouseId, 'wh-1');
       expect(item.warehouseIds, ['wh-1', 'wh-2']);
       expect(item.warehouses.length, 2);
-      expect(item.assignedWarehouseNames, ['Kurnool Storage Facility', 'Nandyal Cold Storage']);
+      expect(item.assignedWarehouseNames, [
+        'Kurnool Storage Facility',
+        'Nandyal Cold Storage',
+      ]);
       expect(item.description, 'High yield variety');
       expect(item.imageUrl, 'https://example.com/seed.jpg');
       expect(item.isActive, isTrue);
@@ -390,7 +407,9 @@ void main() {
         maxOrderQuantityKg: 50.0,
         stockKg: 2500.0,
         warehouseIds: ['wh-1'],
-        warehouses: [SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility')],
+        warehouses: [
+          SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility'),
+        ],
         description: 'Quality tested',
         isActive: true,
       );
@@ -432,7 +451,10 @@ void main() {
       expect(const SeedsInventoryUnauthorizedException().statusCode, 401);
       expect(const SeedsInventoryForbiddenException().statusCode, 403);
       expect(const SeedsInventoryNotFoundException().statusCode, 404);
-      expect(const SeedsInventoryValidationException(message: 'err').statusCode, 422);
+      expect(
+        const SeedsInventoryValidationException(message: 'err').statusCode,
+        422,
+      );
       expect(const SeedsInventoryServerException().statusCode, 500);
       expect(const SeedsInventoryNetworkException().isNetworkError, isTrue);
     });
@@ -461,14 +483,16 @@ void main() {
                 'description': 'Fine grain',
                 'image_url': null,
                 'is_active': true,
-              }
-            ]
+              },
+            ],
           }),
           200,
         );
       });
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+      final dataSource = FastApiSeedsInventoryRemoteDataSource(
+        client: mockClient,
+      );
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       final result = await repo.getSeeds(accessToken: 'valid-token');
@@ -477,56 +501,61 @@ void main() {
       expect(result.first.stockQtl, 50.0);
     });
 
-    test('createSeed sends SeedCreate payload and parses 201 Created', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/seeds');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['name'], 'Cotton H4');
-        expect(body['price_per_kg'], 150.0);
-        expect(body['stock_kg'], 2000.0);
-        expect(body['price_grade_a'], 160.0);
-        expect(body['warehouse_ids'], ['wh-1', 'wh-2']);
+    test(
+      'createSeed sends SeedCreate payload and parses 201 Created',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/seeds');
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['name'], 'Cotton H4');
+          expect(body['price_per_kg'], 150.0);
+          expect(body['stock_kg'], 2000.0);
+          expect(body['price_grade_a'], 160.0);
+          expect(body['warehouse_ids'], ['wh-1', 'wh-2']);
 
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'data': {
-              'id': 'new-seed-1',
-              'name': 'Cotton H4',
-              'variety': 'Hybrid',
-              'price_per_kg': '150.00',
-              'price_grade_a': '160.00',
-              'stock_kg': '2000.00',
-              'warehouse_ids': ['wh-1', 'wh-2'],
-              'description': null,
-              'image_url': null,
-              'is_active': true,
-            }
-          }),
-          201,
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'id': 'new-seed-1',
+                'name': 'Cotton H4',
+                'variety': 'Hybrid',
+                'price_per_kg': '150.00',
+                'price_grade_a': '160.00',
+                'stock_kg': '2000.00',
+                'warehouse_ids': ['wh-1', 'wh-2'],
+                'description': null,
+                'image_url': null,
+                'is_active': true,
+              },
+            }),
+            201,
+          );
+        });
+
+        final dataSource = FastApiSeedsInventoryRemoteDataSource(
+          client: mockClient,
         );
-      });
+        final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-      final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
+        final item = await repo.createSeed(
+          accessToken: 'token',
+          name: 'Cotton H4',
+          pricePerKg: 150.0,
+          stockKg: 2000.0,
+          priceGradeA: 160.0,
+          warehouseIds: ['wh-1', 'wh-2'],
+          variety: 'Hybrid',
+        );
 
-      final item = await repo.createSeed(
-        accessToken: 'token',
-        name: 'Cotton H4',
-        pricePerKg: 150.0,
-        stockKg: 2000.0,
-        priceGradeA: 160.0,
-        warehouseIds: ['wh-1', 'wh-2'],
-        variety: 'Hybrid',
-      );
-
-      expect(item.id, 'new-seed-1');
-      expect(item.name, 'Cotton H4');
-      expect(item.pricePerKg, 150.0);
-      expect(item.priceGradeA, 160.0);
-      expect(item.warehouseIds, ['wh-1', 'wh-2']);
-    });
+        expect(item.id, 'new-seed-1');
+        expect(item.name, 'Cotton H4');
+        expect(item.pricePerKg, 150.0);
+        expect(item.priceGradeA, 160.0);
+        expect(item.warehouseIds, ['wh-1', 'wh-2']);
+      },
+    );
 
     test('updateSeed sends SeedUpdate payload and parses 200 OK', () async {
       final mockClient = MockClient((request) async {
@@ -550,13 +579,15 @@ void main() {
               'description': 'Updated',
               'image_url': null,
               'is_active': false,
-            }
+            },
           }),
           200,
         );
       });
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+      final dataSource = FastApiSeedsInventoryRemoteDataSource(
+        client: mockClient,
+      );
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       final item = await repo.updateSeed(
@@ -579,15 +610,25 @@ void main() {
           jsonEncode({
             'success': true,
             'data': [
-              {'id': 'wh-1', 'name': 'Kurnool Storage Facility', 'location': 'Kurnool'},
-              {'id': 'wh-2', 'name': 'Nandyal Cold Storage', 'location': 'Nandyal'},
-            ]
+              {
+                'id': 'wh-1',
+                'name': 'Kurnool Storage Facility',
+                'location': 'Kurnool',
+              },
+              {
+                'id': 'wh-2',
+                'name': 'Nandyal Cold Storage',
+                'location': 'Nandyal',
+              },
+            ],
           }),
           200,
         );
       });
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+      final dataSource = FastApiSeedsInventoryRemoteDataSource(
+        client: mockClient,
+      );
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       final list = await repo.getWarehouses(accessToken: 'token');
@@ -596,36 +637,41 @@ void main() {
       expect(list[1].name, 'Nandyal Cold Storage');
     });
 
-    test('assignSeedWarehouses posts to /api/v1/seeds/{id}/warehouses', () async {
-      final mockClient = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/seeds/seed-1/warehouses');
-        final body = jsonDecode(request.body);
-        expect(body['warehouse_ids'], ['wh-1', 'wh-2']);
+    test(
+      'assignSeedWarehouses posts to /api/v1/seeds/{id}/warehouses',
+      () async {
+        final mockClient = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/seeds/seed-1/warehouses');
+          final body = jsonDecode(request.body);
+          expect(body['warehouse_ids'], ['wh-1', 'wh-2']);
 
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'data': [
-              {'id': 'wh-1', 'name': 'Kurnool Storage Facility'},
-              {'id': 'wh-2', 'name': 'Nandyal Cold Storage'},
-            ]
-          }),
-          200,
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': [
+                {'id': 'wh-1', 'name': 'Kurnool Storage Facility'},
+                {'id': 'wh-2', 'name': 'Nandyal Cold Storage'},
+              ],
+            }),
+            200,
+          );
+        });
+
+        final dataSource = FastApiSeedsInventoryRemoteDataSource(
+          client: mockClient,
         );
-      });
+        final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-      final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
-
-      final result = await repo.assignSeedWarehouses(
-        accessToken: 'token',
-        seedId: 'seed-1',
-        warehouseIds: ['wh-1', 'wh-2'],
-      );
-      expect(result.length, 2);
-      expect(result.first.name, 'Kurnool Storage Facility');
-    });
+        final result = await repo.assignSeedWarehouses(
+          accessToken: 'token',
+          seedId: 'seed-1',
+          warehouseIds: ['wh-1', 'wh-2'],
+        );
+        expect(result.length, 2);
+        expect(result.first.name, 'Kurnool Storage Facility');
+      },
+    );
 
     test('uploadSeedImage posts multipart file to /api/v1/uploads', () async {
       final mockClient = MockClient((request) async {
@@ -641,13 +687,15 @@ void main() {
               'object_path': 'seeds/sample.jpg',
               'size_bytes': 1024,
               'content_type': 'image/jpeg',
-            }
+            },
           }),
           201,
         );
       });
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+      final dataSource = FastApiSeedsInventoryRemoteDataSource(
+        client: mockClient,
+      );
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       final url = await repo.uploadSeedImage(
@@ -665,7 +713,9 @@ void main() {
         return http.Response('', 204);
       });
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+      final dataSource = FastApiSeedsInventoryRemoteDataSource(
+        client: mockClient,
+      );
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       await expectLater(
@@ -683,11 +733,19 @@ void main() {
           );
         });
         final repo = SeedsInventoryRepositoryImpl(
-          remoteDataSource: FastApiSeedsInventoryRemoteDataSource(client: mockClient),
+          remoteDataSource: FastApiSeedsInventoryRemoteDataSource(
+            client: mockClient,
+          ),
         );
         expect(
           () => repo.getSeeds(accessToken: 'token'),
-          throwsA(isA<SeedsInventoryException>().having((e) => e.runtimeType, 'type', expectedType)),
+          throwsA(
+            isA<SeedsInventoryException>().having(
+              (e) => e.runtimeType,
+              'type',
+              expectedType,
+            ),
+          ),
         );
       }
 
@@ -719,7 +777,9 @@ void main() {
           maxOrderQuantityKg: 50.0,
           stockKg: 1000.0, // Normal stock (10 Qtl)
           warehouseIds: ['wh-1'],
-          warehouses: [SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility')],
+          warehouses: [
+            SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility'),
+          ],
           isActive: true,
         ),
         const SeedInventoryItem(
@@ -729,7 +789,9 @@ void main() {
           pricePerKg: 150.0,
           stockKg: 200.0, // Low stock (< 500 Kg)
           warehouseIds: ['wh-2'],
-          warehouses: [SeedWarehouseBrief(id: 'wh-2', name: 'Nandyal Cold Storage')],
+          warehouses: [
+            SeedWarehouseBrief(id: 'wh-2', name: 'Nandyal Cold Storage'),
+          ],
           isActive: true,
         ),
         const SeedInventoryItem(
@@ -756,36 +818,42 @@ void main() {
       expect(controller.currentFilter, 'all');
     });
 
-    test('loadSeeds populates items, warehouses, and calculates metrics', () async {
-      await controller.loadSeeds();
+    test(
+      'loadSeeds populates items, warehouses, and calculates metrics',
+      () async {
+        await controller.loadSeeds();
 
-      expect(controller.isLoading, isFalse);
-      expect(controller.allSeeds.length, 3);
-      expect(controller.warehouses.length, 4);
-      expect(controller.totalSeedsCount, 3);
-      expect(controller.activeSeedsCount, 2);
-      expect(controller.inactiveSeedsCount, 1);
-      expect(controller.lowStockCount, 1);
-      expect(controller.filteredSeeds.length, 3);
-    });
+        expect(controller.isLoading, isFalse);
+        expect(controller.allSeeds.length, 3);
+        expect(controller.warehouses.length, 4);
+        expect(controller.totalSeedsCount, 3);
+        expect(controller.activeSeedsCount, 2);
+        expect(controller.inactiveSeedsCount, 1);
+        expect(controller.lowStockCount, 1);
+        expect(controller.filteredSeeds.length, 3);
+      },
+    );
 
-    test('search query filters reactively by name, variety, and warehouse', () async {
-      await controller.loadSeeds();
+    test(
+      'search query filters reactively by name, variety, and warehouse',
+      () async {
+        await controller.loadSeeds();
 
-      // Search by name
-      controller.setSearchQuery('cotton');
-      expect(controller.filteredSeeds.length, 1);
-      expect(controller.filteredSeeds.first.name, 'Cotton Bt');
+        // Search by name
+        controller.setSearchQuery('cotton');
+        expect(controller.filteredSeeds.length, 1);
+        expect(controller.filteredSeeds.first.name, 'Cotton Bt');
 
-      // Search by warehouse name
-      controller.setSearchQuery('kurnool');
-      expect(controller.filteredSeeds.length, 1);
-      expect(controller.filteredSeeds.first.name, 'Paddy BPT');
+        // Search by warehouse name
+        controller.setSearchQuery('kurnool');
+        expect(controller.filteredSeeds.length, 1);
+        expect(controller.filteredSeeds.first.name, 'Paddy BPT');
 
-      // Clear search
-      controller.setSearchQuery('');
-      expect(controller.filteredSeeds.length, 3);
-    });
+        // Clear search
+        controller.setSearchQuery('');
+        expect(controller.filteredSeeds.length, 3);
+      },
+    );
 
     test('filter tabs filter by active and low-stock states', () async {
       await controller.loadSeeds();
@@ -805,30 +873,33 @@ void main() {
       expect(controller.filteredSeeds.first.name, 'Maize Pioneer');
     });
 
-    test('addSeed supports grade pricing and multi-warehouse assignment', () async {
-      await controller.loadSeeds();
+    test(
+      'addSeed supports grade pricing and multi-warehouse assignment',
+      () async {
+        await controller.loadSeeds();
 
-      final ok = await controller.addSeed(
-        name: 'Wheat Sharbati',
-        pricePerKg: 40.0,
-        stockKg: 5000.0,
-        variety: 'Wheat',
-        priceGradeA: 48.0,
-        priceGradeB: 44.0,
-        maxOrderQuantityKg: 50.0,
-        warehouseIds: ['wh-1', 'wh-4'],
-      );
+        final ok = await controller.addSeed(
+          name: 'Wheat Sharbati',
+          pricePerKg: 40.0,
+          stockKg: 5000.0,
+          variety: 'Wheat',
+          priceGradeA: 48.0,
+          priceGradeB: 44.0,
+          maxOrderQuantityKg: 50.0,
+          warehouseIds: ['wh-1', 'wh-4'],
+        );
 
-      expect(ok, isTrue);
-      expect(controller.totalSeedsCount, 4);
-      expect(controller.activeSeedsCount, 3);
-      final newlyAdded = controller.allSeeds.first;
-      expect(newlyAdded.name, 'Wheat Sharbati');
-      expect(newlyAdded.priceGradeA, 48.0);
-      expect(newlyAdded.maxOrderQuantityKg, 50.0);
-      expect(newlyAdded.warehouseIds, ['wh-1', 'wh-4']);
-      expect(controller.successMessage, contains('added successfully'));
-    });
+        expect(ok, isTrue);
+        expect(controller.totalSeedsCount, 4);
+        expect(controller.activeSeedsCount, 3);
+        final newlyAdded = controller.allSeeds.first;
+        expect(newlyAdded.name, 'Wheat Sharbati');
+        expect(newlyAdded.priceGradeA, 48.0);
+        expect(newlyAdded.maxOrderQuantityKg, 50.0);
+        expect(newlyAdded.warehouseIds, ['wh-1', 'wh-4']);
+        expect(controller.successMessage, contains('added successfully'));
+      },
+    );
 
     test('updateSeed mutates seed in-place', () async {
       await controller.loadSeeds();
@@ -849,63 +920,75 @@ void main() {
       expect(updated.warehouseIds, ['wh-1', 'wh-2', 'wh-3']);
     });
 
-    test('deleteSeed performs soft-delete, updates active count, and filters correctly', () async {
-      await controller.loadSeeds();
+    test(
+      'deleteSeed performs soft-delete, updates active count, and filters correctly',
+      () async {
+        await controller.loadSeeds();
 
-      expect(controller.totalSeedsCount, 3);
-      expect(controller.activeSeedsCount, 2);
-      expect(controller.inactiveSeedsCount, 1);
+        expect(controller.totalSeedsCount, 3);
+        expect(controller.activeSeedsCount, 2);
+        expect(controller.inactiveSeedsCount, 1);
 
-      final ok = await controller.deleteSeed('s-2');
+        final ok = await controller.deleteSeed('s-2');
 
-      expect(ok, isTrue);
-      expect(controller.totalSeedsCount, 3);
-      expect(controller.activeSeedsCount, 1);
-      expect(controller.inactiveSeedsCount, 2);
-      expect(controller.allSeeds.firstWhere((s) => s.id == 's-2').isActive, isFalse);
+        expect(ok, isTrue);
+        expect(controller.totalSeedsCount, 3);
+        expect(controller.activeSeedsCount, 1);
+        expect(controller.inactiveSeedsCount, 2);
+        expect(
+          controller.allSeeds.firstWhere((s) => s.id == 's-2').isActive,
+          isFalse,
+        );
 
-      // Verify 'all' tab still shows total seeds (active + inactive)
-      controller.setFilter('all');
-      expect(controller.filteredSeeds.length, 3);
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
+        // Verify 'all' tab still shows total seeds (active + inactive)
+        controller.setFilter('all');
+        expect(controller.filteredSeeds.length, 3);
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
 
-      // Verify 'active' tab excludes soft-deleted seed
-      controller.setFilter('active');
-      expect(controller.filteredSeeds.length, 1);
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
+        // Verify 'active' tab excludes soft-deleted seed
+        controller.setFilter('active');
+        expect(controller.filteredSeeds.length, 1);
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
 
-      // Verify 'low_stock' tab excludes soft-deleted seed
-      controller.setFilter('low_stock');
-      expect(controller.filteredSeeds.length, 0);
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
+        // Verify 'low_stock' tab excludes soft-deleted seed
+        controller.setFilter('low_stock');
+        expect(controller.filteredSeeds.length, 0);
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
 
-      // Verify inactive tab includes soft-deleted seed
-      controller.setFilter('inactive');
-      expect(controller.filteredSeeds.length, 2);
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
+        // Verify inactive tab includes soft-deleted seed
+        controller.setFilter('inactive');
+        expect(controller.filteredSeeds.length, 2);
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
 
-      // Verify refresh preserves the soft-deleted state
-      await controller.loadSeeds(refresh: true);
-      expect(controller.totalSeedsCount, 3);
-      expect(controller.activeSeedsCount, 1);
-      expect(controller.inactiveSeedsCount, 2);
-      expect(controller.allSeeds.firstWhere((s) => s.id == 's-2').isActive, isFalse);
+        // Verify refresh preserves the soft-deleted state
+        await controller.loadSeeds(refresh: true);
+        expect(controller.totalSeedsCount, 3);
+        expect(controller.activeSeedsCount, 1);
+        expect(controller.inactiveSeedsCount, 2);
+        expect(
+          controller.allSeeds.firstWhere((s) => s.id == 's-2').isActive,
+          isFalse,
+        );
 
-      controller.setFilter('all');
-      expect(controller.filteredSeeds.length, 3);
+        controller.setFilter('all');
+        expect(controller.filteredSeeds.length, 3);
 
-      controller.setFilter('active');
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
+        controller.setFilter('active');
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
 
-      controller.setFilter('low_stock');
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
+        controller.setFilter('low_stock');
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isFalse);
 
-      controller.setFilter('inactive');
-      expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
-    });
+        controller.setFilter('inactive');
+        expect(controller.filteredSeeds.any((s) => s.id == 's-2'), isTrue);
+      },
+    );
 
     test('uploadImage calls repository and sets public url', () async {
-      final url = await controller.uploadImage(fileBytes: [1, 2, 3], fileName: 'seed.jpg');
+      final url = await controller.uploadImage(
+        fileBytes: [1, 2, 3],
+        fileName: 'seed.jpg',
+      );
       expect(url, contains('supabase.co'));
       expect(controller.errorMessage, isNull);
     });
@@ -916,9 +999,16 @@ void main() {
         message: 'Permission denied',
       );
 
-      final okAdd = await controller.addSeed(name: 'Seed', pricePerKg: 10, stockKg: 100);
+      final okAdd = await controller.addSeed(
+        name: 'Seed',
+        pricePerKg: 10,
+        stockKg: 100,
+      );
       expect(okAdd, isFalse);
-      expect(controller.errorMessage, contains('Manager role does not have permission'));
+      expect(
+        controller.errorMessage,
+        contains('Manager role does not have permission'),
+      );
     });
   });
 
@@ -968,183 +1058,314 @@ void main() {
       );
     });
 
-    testWidgets('SeedInventoryCard displays grade pricing, warehouses, and low stock badge', (tester) async {
+    testWidgets(
+      'SeedInventoryCard displays grade pricing, warehouses, and low stock badge',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SeedInventoryCard(seed: mockRepo.seeds[0], isAdmin: true),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Paddy BPT-5204'), findsOneWidget);
+        expect(find.text('Paddy • Rice'), findsOneWidget);
+        expect(find.text('Active'), findsOneWidget);
+        expect(find.text('₹65.50/kg'), findsOneWidget);
+        expect(find.text('4 Qtl (400 kg)'), findsOneWidget);
+        expect(find.text('LOW STOCK'), findsOneWidget); // < 500 kg badge
+        expect(find.text('Max: 50 kg'), findsOneWidget);
+        expect(find.text('Grade Prices: '), findsOneWidget);
+        expect(find.text('Kurnool Storage Facility'), findsOneWidget);
+        expect(find.text('Nandyal Cold Storage'), findsOneWidget);
+        expect(find.text('Edit'), findsOneWidget); // Admin buttons
+        expect(find.text('Delete'), findsOneWidget);
+      },
+    );
+
+    testWidgets('SeedInventoryCard expands remaining warehouse locations', (
+      tester,
+    ) async {
+      final seed = mockRepo.seeds[0].copyWith(
+        warehouses: const [
+          SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility'),
+          SeedWarehouseBrief(id: 'wh-2', name: 'Nandyal Cold Storage'),
+          SeedWarehouseBrief(id: 'wh-3', name: 'Dhone Regional Depot'),
+          SeedWarehouseBrief(id: 'wh-4', name: 'Yemmiganur Warehouse'),
+        ],
+      );
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: SeedInventoryCard(
-              seed: mockRepo.seeds[0],
+          home: Scaffold(body: SeedInventoryCard(seed: seed, isAdmin: false)),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('seed-card-more-warehouses')),
+        findsOneWidget,
+      );
+      expect(find.text('Dhone Regional Depot'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('seed-card-more-warehouses')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dhone Regional Depot'), findsOneWidget);
+      expect(find.text('Yemmiganur Warehouse'), findsOneWidget);
+    });
+
+    testWidgets(
+      'SeedInventoryCard hides action buttons for Manager (READ-ONLY)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SeedInventoryCard(
+                seed: mockRepo.seeds[1],
+                isAdmin: false, // Manager role
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Cotton Super-9'), findsOneWidget);
+        expect(find.text('Inactive'), findsOneWidget);
+        expect(find.text('15 Qtl (1500 kg)'), findsOneWidget);
+        expect(find.text('Edit'), findsNothing);
+        expect(find.text('Delete'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'SeedsInventoryScreen renders Admin controls when isAdmin = true',
+      (tester) async {
+        await controller.loadSeeds();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SeedsInventoryScreen(
+              controller: controller,
               isAdmin: true,
+              onBack: () {},
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('Paddy BPT-5204'), findsOneWidget);
-      expect(find.text('Paddy • Rice'), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
-      expect(find.text('₹65.50/kg'), findsOneWidget);
-      expect(find.text('4 Qtl (400 kg)'), findsOneWidget);
-      expect(find.text('LOW STOCK'), findsOneWidget); // < 500 kg badge
-      expect(find.text('Max: 50 kg'), findsOneWidget);
-      expect(find.text('Grade Prices: '), findsOneWidget);
-      expect(find.text('Kurnool Storage Facility'), findsOneWidget);
-      expect(find.text('Nandyal Cold Storage'), findsOneWidget);
-      expect(find.text('Edit'), findsOneWidget); // Admin buttons
-      expect(find.text('Delete'), findsOneWidget);
-    });
+        expect(find.text('Seeds Inventory'), findsOneWidget);
+        expect(
+          find.text('Add Seed'),
+          findsOneWidget,
+        ); // Add Seed button visible for Admin
+      },
+    );
 
-    testWidgets('SeedInventoryCard hides action buttons for Manager (READ-ONLY)', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SeedInventoryCard(
-              seed: mockRepo.seeds[1],
-              isAdmin: false, // Manager role
+    testWidgets(
+      'SeedsInventoryScreen hides Add Seed button when isAdmin = false (Manager)',
+      (tester) async {
+        await controller.loadSeeds();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SeedsInventoryScreen(
+              controller: controller,
+              isAdmin: false,
+              onBack: () {},
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('Cotton Super-9'), findsOneWidget);
-      expect(find.text('Inactive'), findsOneWidget);
-      expect(find.text('15 Qtl (1500 kg)'), findsOneWidget);
-      expect(find.text('Edit'), findsNothing);
-      expect(find.text('Delete'), findsNothing);
-    });
+        expect(find.text('Seeds Inventory'), findsOneWidget);
+        expect(
+          find.text('Add Seed'),
+          findsNothing,
+        ); // Add Seed button hidden for Manager
+        expect(
+          find.text('Edit'),
+          findsNothing,
+        ); // Edit button hidden for Manager
+        expect(
+          find.text('Delete'),
+          findsNothing,
+        ); // Delete button hidden for Manager
+      },
+    );
 
-    testWidgets('SeedsInventoryScreen renders Admin controls when isAdmin = true', (tester) async {
-      await controller.loadSeeds();
+    testWidgets(
+      'SeedsInventoryScreen soft-delete flow updates chip counts and persists after refresh',
+      (tester) async {
+        await controller.loadSeeds();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SeedsInventoryScreen(
-            controller: controller,
-            isAdmin: true,
-            onBack: () {},
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SeedsInventoryScreen(
+              controller: controller,
+              isAdmin: true,
+              onBack: () {},
+            ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.text('Seeds Inventory'), findsOneWidget);
-      expect(find.text('Add Seed'), findsOneWidget); // Add Seed button visible for Admin
-    });
+        // Check filter chips (All shows total count: 2)
+        expect(find.text('All (2)'), findsOneWidget);
+        expect(find.text('Active (1)'), findsOneWidget);
+        expect(find.text('Low Stock (1)'), findsOneWidget);
+        expect(find.text('Inactive (1)'), findsOneWidget);
 
-    testWidgets('SeedsInventoryScreen hides Add Seed button when isAdmin = false (Manager)', (tester) async {
-      await controller.loadSeeds();
+        // Default 'All' view shows both active and inactive seeds
+        expect(find.text('Paddy BPT-5204'), findsOneWidget);
+        expect(find.text('Cotton Super-9'), findsOneWidget);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SeedsInventoryScreen(
-            controller: controller,
-            isAdmin: false,
-            onBack: () {},
+        // Tap Inactive chip
+        await tester.tap(find.text('Inactive (1)'));
+        await tester.pump();
+
+        expect(find.text('Cotton Super-9'), findsOneWidget);
+        expect(find.text('Paddy BPT-5204'), findsNothing);
+
+        // Tap Active chip
+        await tester.tap(find.text('Active (1)'));
+        await tester.pump();
+
+        expect(find.text('Paddy BPT-5204'), findsOneWidget);
+        expect(find.text('Cotton Super-9'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'AddEditSeedSheet validates input and renders multi-warehouse checkboxes',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AddEditSeedSheet(
+                seed: mockRepo.seeds[0], // Edit mode
+                availableWarehouses: mockRepo.warehouses,
+                onAdd:
+                    ({
+                      required name,
+                      required pricePerKg,
+                      required stockKg,
+                      cropType,
+                      variety,
+                      priceGradeA,
+                      priceGradeB,
+                      priceGradeC,
+                      maxOrderQuantityKg,
+                      warehouseIds,
+                      description,
+                      imageUrl,
+                    }) async => true,
+                onEdit:
+                    ({
+                      required seedId,
+                      name,
+                      cropType,
+                      variety,
+                      pricePerKg,
+                      priceGradeA,
+                      priceGradeB,
+                      priceGradeC,
+                      maxOrderQuantityKg,
+                      stockKg,
+                      warehouseIds,
+                      description,
+                      imageUrl,
+                      isActive,
+                    }) async => true,
+              ),
+            ),
           ),
-        ),
+        );
+        await tester.pump();
+
+        expect(find.text('Edit Seed Product'), findsOneWidget);
+        expect(find.text('Save Changes'), findsOneWidget);
+        expect(find.text('Grade Pricing (₹/kg) — Optional'), findsOneWidget);
+        expect(
+          find.text('Fulfillment Warehouses (Multi-Select)'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('seed-crop-type-dropdown')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('seed-variety-dropdown')),
+          findsOneWidget,
+        );
+        expect(find.text('Kurnool Storage Facility'), findsOneWidget);
+        expect(find.text('Nandyal Cold Storage'), findsOneWidget);
+        expect(find.text('Dhone Regional Depot'), findsOneWidget);
+        expect(find.text('Yemmiganur Warehouse'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Kurnool seed retains its configured maximum order quantity', (
+      tester,
+    ) async {
+      final seed = mockRepo.seeds[0].copyWith(
+        maxOrderQuantityKg: 500000,
+        warehouseIds: ['wh-1'],
       );
-      await tester.pump();
-
-      expect(find.text('Seeds Inventory'), findsOneWidget);
-      expect(find.text('Add Seed'), findsNothing); // Add Seed button hidden for Manager
-      expect(find.text('Edit'), findsNothing); // Edit button hidden for Manager
-      expect(find.text('Delete'), findsNothing); // Delete button hidden for Manager
-    });
-
-    testWidgets('SeedsInventoryScreen soft-delete flow updates chip counts and persists after refresh', (tester) async {
-      await controller.loadSeeds();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SeedsInventoryScreen(
-            controller: controller,
-            isAdmin: true,
-            onBack: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // Check filter chips (All shows total count: 2)
-      expect(find.text('All (2)'), findsOneWidget);
-      expect(find.text('Active (1)'), findsOneWidget);
-      expect(find.text('Low Stock (1)'), findsOneWidget);
-      expect(find.text('Inactive (1)'), findsOneWidget);
-
-      // Default 'All' view shows both active and inactive seeds
-      expect(find.text('Paddy BPT-5204'), findsOneWidget);
-      expect(find.text('Cotton Super-9'), findsOneWidget);
-
-      // Tap Inactive chip
-      await tester.tap(find.text('Inactive (1)'));
-      await tester.pump();
-
-      expect(find.text('Cotton Super-9'), findsOneWidget);
-      expect(find.text('Paddy BPT-5204'), findsNothing);
-
-      // Tap Active chip
-      await tester.tap(find.text('Active (1)'));
-      await tester.pump();
-
-      expect(find.text('Paddy BPT-5204'), findsOneWidget);
-      expect(find.text('Cotton Super-9'), findsNothing);
-    });
-
-    testWidgets('AddEditSeedSheet validates input and renders multi-warehouse checkboxes', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AddEditSeedSheet(
-              seed: mockRepo.seeds[0], // Edit mode
+              seed: seed,
               availableWarehouses: mockRepo.warehouses,
-              onAdd: ({
-                required name,
-                required pricePerKg,
-                required stockKg,
-                cropType,
-                variety,
-                priceGradeA,
-                priceGradeB,
-                priceGradeC,
-                maxOrderQuantityKg,
-                warehouseIds,
-                description,
-                imageUrl,
-              }) async =>
-                  true,
-              onEdit: ({
-                required seedId,
-                name,
-                cropType,
-                variety,
-                pricePerKg,
-                priceGradeA,
-                priceGradeB,
-                priceGradeC,
-                maxOrderQuantityKg,
-                stockKg,
-                warehouseIds,
-                description,
-                imageUrl,
-                isActive,
-              }) async =>
-                  true,
+              inventorySeeds: mockRepo.seeds,
+              onAdd:
+                  ({
+                    required name,
+                    required pricePerKg,
+                    required stockKg,
+                    cropType,
+                    variety,
+                    priceGradeA,
+                    priceGradeB,
+                    priceGradeC,
+                    maxOrderQuantityKg,
+                    warehouseIds,
+                    description,
+                    imageUrl,
+                  }) async => true,
+              onEdit:
+                  ({
+                    required seedId,
+                    name,
+                    cropType,
+                    variety,
+                    pricePerKg,
+                    priceGradeA,
+                    priceGradeB,
+                    priceGradeC,
+                    maxOrderQuantityKg,
+                    stockKg,
+                    warehouseIds,
+                    description,
+                    imageUrl,
+                    isActive,
+                  }) async => true,
             ),
           ),
         ),
       );
       await tester.pump();
 
-      expect(find.text('Edit Seed Product'), findsOneWidget);
-      expect(find.text('Save Changes'), findsOneWidget);
-      expect(find.text('Grade Pricing (₹/kg) — Optional'), findsOneWidget);
-      expect(find.text('Fulfillment Warehouses (Multi-Select)'), findsOneWidget);
-      expect(find.text('Kurnool Storage Facility'), findsOneWidget);
-      expect(find.text('Nandyal Cold Storage'), findsOneWidget);
-      expect(find.text('Dhone Regional Depot'), findsOneWidget);
-      expect(find.text('Yemmiganur Warehouse'), findsOneWidget);
+      final maxOrderField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey('seed-max-order-quantity')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(maxOrderField.controller!.text, '500000');
+      expect(find.text('Maximum Order Quantity (Kg)'), findsOneWidget);
+      expect(find.text('Leave blank for unlimited'), findsOneWidget);
     });
   });
 
@@ -1170,8 +1391,11 @@ void main() {
           maxOrderQuantityKg: 50.0,
           stockKg: (i % 2 == 0) ? 350.0 : 2500.0,
           warehouseIds: ['wh-1'],
-          warehouses: const [SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility')],
-          description: 'Description for seed product number $i in responsive catalog.',
+          warehouses: const [
+            SeedWarehouseBrief(id: 'wh-1', name: 'Kurnool Storage Facility'),
+          ],
+          description:
+              'Description for seed product number $i in responsive catalog.',
           isActive: i % 3 != 0,
         ),
       );
@@ -1183,29 +1407,32 @@ void main() {
     });
 
     void testOnResolution(Size size, String label) {
-      testWidgets('Renders without overflow on $label (${size.width.toInt()}x${size.height.toInt()})', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+      testWidgets(
+        'Renders without overflow on $label (${size.width.toInt()}x${size.height.toInt()})',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
 
-        await controller.loadSeeds();
+          await controller.loadSeeds();
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: SeedsInventoryScreen(
-              controller: controller,
-              isAdmin: true,
-              onBack: () {},
+          await tester.pumpWidget(
+            MaterialApp(
+              home: SeedsInventoryScreen(
+                controller: controller,
+                isAdmin: true,
+                onBack: () {},
+              ),
             ),
-          ),
-        );
-        await tester.pump();
+          );
+          await tester.pump();
 
-        // Verify key widgets are present
-        expect(find.text('Seeds Inventory'), findsOneWidget);
-        expect(find.byType(ListView), findsOneWidget);
-        expect(tester.takeException(), isNull); // ZERO RenderFlex overflow
-      });
+          // Verify key widgets are present
+          expect(find.text('Seeds Inventory'), findsOneWidget);
+          expect(find.byType(ListView), findsOneWidget);
+          expect(tester.takeException(), isNull); // ZERO RenderFlex overflow
+        },
+      );
     }
 
     testOnResolution(const Size(320, 568), 'Compact iPhone SE / Small Android');
@@ -1218,246 +1445,313 @@ void main() {
   // 6. MILESTONE — SEED IMAGE UPLOAD FIX
   // =========================================================================
   group('Milestone 5 — Seed Image Upload Fix', () {
-    test('resolveSeedImageMimeType maps extensions and prefers declared MIME type', () {
-      expect(resolveSeedImageMimeType('seed.jpg'), 'image/jpeg');
-      expect(resolveSeedImageMimeType('seed.jpeg'), 'image/jpeg');
-      expect(resolveSeedImageMimeType('seed.PNG'), 'image/png');
-      expect(resolveSeedImageMimeType('seed.webp'), 'image/webp');
-      expect(resolveSeedImageMimeType('seed.gif'), 'image/gif');
-      expect(resolveSeedImageMimeType('no-extension'), 'image/jpeg');
-      // Declared type wins when usable.
-      expect(resolveSeedImageMimeType('seed.png', 'image/webp'), 'image/webp');
-      // Octet-stream placeholder falls back to extension.
-      expect(
-        resolveSeedImageMimeType('seed.png', 'application/octet-stream'),
-        'image/png',
-      );
-    });
-
-    test('uploadSeedImage sends file field, bucket=seeds, and applied content type', () async {
-      http.Request? captured;
-      final mockClient = MockClient((request) async {
-        captured = request;
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'data': {
-              'public_url': 'https://cdn.example.com/seeds/photo.png',
-              'object_path': 'seeds/photo.png',
-              'size_bytes': 3,
-              'content_type': 'image/png',
-            },
-          }),
-          201,
+    test(
+      'resolveSeedImageMimeType maps extensions and prefers declared MIME type',
+      () {
+        expect(resolveSeedImageMimeType('seed.jpg'), 'image/jpeg');
+        expect(resolveSeedImageMimeType('seed.jpeg'), 'image/jpeg');
+        expect(resolveSeedImageMimeType('seed.PNG'), 'image/png');
+        expect(resolveSeedImageMimeType('seed.webp'), 'image/webp');
+        expect(resolveSeedImageMimeType('seed.gif'), 'image/gif');
+        expect(resolveSeedImageMimeType('no-extension'), 'image/jpeg');
+        // Declared type wins when usable.
+        expect(
+          resolveSeedImageMimeType('seed.png', 'image/webp'),
+          'image/webp',
         );
-      });
+        // Octet-stream placeholder falls back to extension.
+        expect(
+          resolveSeedImageMimeType('seed.png', 'application/octet-stream'),
+          'image/png',
+        );
+      },
+    );
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-      final url = await dataSource.uploadSeedImage(
-        accessToken: 'token',
-        fileBytes: [10, 20, 30],
-        fileName: 'photo.png',
-        contentType: 'image/png',
-      );
-
-      expect(url, 'https://cdn.example.com/seeds/photo.png');
-      expect(captured, isNotNull);
-      expect(captured!.method, 'POST');
-      expect(captured!.url.path, '/api/v1/uploads');
-      expect(captured!.headers['Authorization'], 'Bearer token');
-      final contentTypeHeader =
-          captured!.headers['content-type'] ?? captured!.headers['Content-Type'];
-      expect(contentTypeHeader, isNotNull);
-      expect(contentTypeHeader!, startsWith('multipart/form-data; boundary='));
-
-      final body = latin1.decode(captured!.bodyBytes);
-      expect(body, contains('name="bucket"\r\n\r\nseeds'));
-      expect(body, contains('name="file"; filename="photo.png"'));
-      // The picked image content type is applied — not the default image/jpeg.
-      expect(body.toLowerCase(), contains('content-type: image/png'));
-      expect(body, isNot(contains('image/jpeg')));
-    });
-
-    test('uploadSeedImage parses data.public_url and root-level public_url fallback', () async {
-      final nestedClient = MockClient((_) async => http.Response(
+    test(
+      'uploadSeedImage sends file field, bucket=seeds, and applied content type',
+      () async {
+        http.Request? captured;
+        final mockClient = MockClient((request) async {
+          captured = request;
+          return http.Response(
             jsonEncode({
               'success': true,
-              'data': {'public_url': 'https://cdn.example.com/seeds/nested.jpg'},
+              'data': {
+                'public_url': 'https://cdn.example.com/seeds/photo.png',
+                'object_path': 'seeds/photo.png',
+                'size_bytes': 3,
+                'content_type': 'image/png',
+              },
             }),
             201,
-          ));
-      final nestedDs = FastApiSeedsInventoryRemoteDataSource(client: nestedClient);
-      expect(
-        await nestedDs.uploadSeedImage(
-          accessToken: 'token',
-          fileBytes: [1],
-          fileName: 'a.jpg',
-        ),
-        'https://cdn.example.com/seeds/nested.jpg',
-      );
+          );
+        });
 
-      final rootClient = MockClient((_) async => http.Response(
-            jsonEncode({'public_url': 'https://cdn.example.com/seeds/root.jpg'}),
-            200,
-          ));
-      final rootDs = FastApiSeedsInventoryRemoteDataSource(client: rootClient);
-      expect(
-        await rootDs.uploadSeedImage(
+        final dataSource = FastApiSeedsInventoryRemoteDataSource(
+          client: mockClient,
+        );
+        final url = await dataSource.uploadSeedImage(
           accessToken: 'token',
-          fileBytes: [1],
-          fileName: 'b.jpg',
-        ),
-        'https://cdn.example.com/seeds/root.jpg',
-      );
-    });
+          fileBytes: [10, 20, 30],
+          fileName: 'photo.png',
+          contentType: 'image/png',
+        );
 
-    test('uploadSeedImage throws fixed missing-URL message when public_url absent', () async {
-      final bodies = [
-        jsonEncode({
-          'success': true,
-          'data': {'object_path': 'seeds/x.png'},
-        }),
-        jsonEncode({'public_url': ''}),
-        jsonEncode({
-          'data': {'public_url': '   '},
-        }),
-      ];
-      for (final body in bodies) {
-        final mockClient = MockClient((_) async => http.Response(body, 201));
-        final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-        await expectLater(
-          dataSource.uploadSeedImage(
+        expect(url, 'https://cdn.example.com/seeds/photo.png');
+        expect(captured, isNotNull);
+        expect(captured!.method, 'POST');
+        expect(captured!.url.path, '/api/v1/uploads');
+        expect(captured!.headers['Authorization'], 'Bearer token');
+        final contentTypeHeader =
+            captured!.headers['content-type'] ??
+            captured!.headers['Content-Type'];
+        expect(contentTypeHeader, isNotNull);
+        expect(
+          contentTypeHeader!,
+          startsWith('multipart/form-data; boundary='),
+        );
+
+        final body = latin1.decode(captured!.bodyBytes);
+        expect(body, contains('name="bucket"\r\n\r\nseeds'));
+        expect(body, contains('name="file"; filename="photo.png"'));
+        // The picked image content type is applied — not the default image/jpeg.
+        expect(body.toLowerCase(), contains('content-type: image/png'));
+        expect(body, isNot(contains('image/jpeg')));
+      },
+    );
+
+    test(
+      'uploadSeedImage parses data.public_url and root-level public_url fallback',
+      () async {
+        final nestedClient = MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'public_url': 'https://cdn.example.com/seeds/nested.jpg',
+              },
+            }),
+            201,
+          ),
+        );
+        final nestedDs = FastApiSeedsInventoryRemoteDataSource(
+          client: nestedClient,
+        );
+        expect(
+          await nestedDs.uploadSeedImage(
             accessToken: 'token',
             fileBytes: [1],
-            fileName: 'x.png',
+            fileName: 'a.jpg',
           ),
-          throwsA(isA<SeedsInventoryException>().having(
-            (e) => e.message,
-            'message',
-            'Image upload completed, but the server did not return a public image URL.',
-          )),
+          'https://cdn.example.com/seeds/nested.jpg',
         );
-      }
-    });
 
-    test('upload maps HTTP 401/422/500 to fixed sanitized messages without backend detail', () async {
-      Future<String> messageFor(int status, String detail) async {
-        final mockClient = MockClient(
-          (_) async => http.Response(jsonEncode({'detail': detail}), status),
+        final rootClient = MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'public_url': 'https://cdn.example.com/seeds/root.jpg',
+            }),
+            200,
+          ),
         );
-        final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
+        final rootDs = FastApiSeedsInventoryRemoteDataSource(
+          client: rootClient,
+        );
+        expect(
+          await rootDs.uploadSeedImage(
+            accessToken: 'token',
+            fileBytes: [1],
+            fileName: 'b.jpg',
+          ),
+          'https://cdn.example.com/seeds/root.jpg',
+        );
+      },
+    );
+
+    test(
+      'uploadSeedImage throws fixed missing-URL message when public_url absent',
+      () async {
+        final bodies = [
+          jsonEncode({
+            'success': true,
+            'data': {'object_path': 'seeds/x.png'},
+          }),
+          jsonEncode({'public_url': ''}),
+          jsonEncode({
+            'data': {'public_url': '   '},
+          }),
+        ];
+        for (final body in bodies) {
+          final mockClient = MockClient((_) async => http.Response(body, 201));
+          final dataSource = FastApiSeedsInventoryRemoteDataSource(
+            client: mockClient,
+          );
+          await expectLater(
+            dataSource.uploadSeedImage(
+              accessToken: 'token',
+              fileBytes: [1],
+              fileName: 'x.png',
+            ),
+            throwsA(
+              isA<SeedsInventoryException>().having(
+                (e) => e.message,
+                'message',
+                'Image upload completed, but the server did not return a public image URL.',
+              ),
+            ),
+          );
+        }
+      },
+    );
+
+    test(
+      'upload maps HTTP 401/422/500 to fixed sanitized messages without backend detail',
+      () async {
+        Future<String> messageFor(int status, String detail) async {
+          final mockClient = MockClient(
+            (_) async => http.Response(jsonEncode({'detail': detail}), status),
+          );
+          final dataSource = FastApiSeedsInventoryRemoteDataSource(
+            client: mockClient,
+          );
+          try {
+            await dataSource.uploadSeedImage(
+              accessToken: 'token',
+              fileBytes: [1],
+              fileName: 'x.jpg',
+            );
+            fail('Expected SeedsInventoryException for HTTP $status');
+          } on SeedsInventoryException catch (e) {
+            return e.message;
+          }
+        }
+
+        final m401 = await messageFor(401, 'Internal auth key XYZ-SECRET-42');
+        expect(m401, 'Image upload is not authorized.');
+        expect(m401, isNot(contains('XYZ-SECRET-42')));
+
+        final m422 = await messageFor(
+          422,
+          'Field validation dump: {"db":"users"}',
+        );
+        expect(m422, 'Image upload was rejected by the server.');
+        expect(m422, isNot(contains('"db"')));
+
+        final m500 = await messageFor(
+          500,
+          'Traceback at /srv/app/main.py line 42',
+        );
+        expect(m500, 'Image upload service is temporarily unavailable.');
+        expect(m500, isNot(contains('Traceback')));
+        expect(m500, isNot(contains('main.py')));
+      },
+    );
+
+    test(
+      'upload surfaces SocketException as the fixed connection message',
+      () async {
+        final mockClient = MockClient(
+          (_) async => throw const SocketException(
+            'failed host lookup: agriflow-backend-t8o4.onrender.com',
+          ),
+        );
+        final dataSource = FastApiSeedsInventoryRemoteDataSource(
+          client: mockClient,
+        );
         try {
           await dataSource.uploadSeedImage(
             accessToken: 'token',
             fileBytes: [1],
             fileName: 'x.jpg',
           );
-          fail('Expected SeedsInventoryException for HTTP $status');
+          fail('Expected SeedsInventoryException for network failure');
         } on SeedsInventoryException catch (e) {
-          return e.message;
+          expect(e.message, 'Unable to upload image. Check your connection.');
+          expect(e.isNetworkError, isTrue);
+          expect(e.message, isNot(contains('render.com')));
         }
-      }
+      },
+    );
 
-      final m401 = await messageFor(401, 'Internal auth key XYZ-SECRET-42');
-      expect(m401, 'Image upload is not authorized.');
-      expect(m401, isNot(contains('XYZ-SECRET-42')));
-
-      final m422 = await messageFor(422, 'Field validation dump: {"db":"users"}');
-      expect(m422, 'Image upload was rejected by the server.');
-      expect(m422, isNot(contains('"db"')));
-
-      final m500 = await messageFor(500, 'Traceback at /srv/app/main.py line 42');
-      expect(m500, 'Image upload service is temporarily unavailable.');
-      expect(m500, isNot(contains('Traceback')));
-      expect(m500, isNot(contains('main.py')));
-    });
-
-    test('upload surfaces SocketException as the fixed connection message', () async {
-      final mockClient = MockClient(
-        (_) async => throw const SocketException(
-          'failed host lookup: agriflow-backend-t8o4.onrender.com',
-        ),
-      );
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-      try {
-        await dataSource.uploadSeedImage(
-          accessToken: 'token',
-          fileBytes: [1],
-          fileName: 'x.jpg',
-        );
-        fail('Expected SeedsInventoryException for network failure');
-      } on SeedsInventoryException catch (e) {
-        expect(e.message, 'Unable to upload image. Check your connection.');
-        expect(e.isNetworkError, isTrue);
-        expect(e.message, isNot(contains('render.com')));
-      }
-    });
-
-    test('createSeed and updateSeed send image_url while preserving other fields', () async {
-      Map<String, dynamic>? createBody;
-      Map<String, dynamic>? updateBody;
-      final mockClient = MockClient((request) async {
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        if (request.method == 'POST') {
-          createBody = body;
+    test(
+      'createSeed and updateSeed send image_url while preserving other fields',
+      () async {
+        Map<String, dynamic>? createBody;
+        Map<String, dynamic>? updateBody;
+        final mockClient = MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          if (request.method == 'POST') {
+            createBody = body;
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'id': 's-9',
+                  'name': body['name'],
+                  'price_per_kg': body['price_per_kg'],
+                  'stock_kg': body['stock_kg'],
+                  'is_active': true,
+                  'image_url': body['image_url'],
+                },
+              }),
+              201,
+            );
+          }
+          updateBody = body;
           return http.Response(
             jsonEncode({
               'success': true,
               'data': {
                 'id': 's-9',
-                'name': body['name'],
-                'price_per_kg': body['price_per_kg'],
-                'stock_kg': body['stock_kg'],
-                'is_active': true,
+                'name': 'Sunflower',
+                'price_per_kg': 42,
+                'stock_kg': 500,
+                'is_active': body['is_active'] ?? true,
                 'image_url': body['image_url'],
               },
             }),
-            201,
+            200,
           );
-        }
-        updateBody = body;
-        return http.Response(
-          jsonEncode({
-            'success': true,
-            'data': {
-              'id': 's-9',
-              'name': 'Sunflower',
-              'price_per_kg': 42,
-              'stock_kg': 500,
-              'is_active': body['is_active'] ?? true,
-              'image_url': body['image_url'],
-            },
-          }),
-          200,
+        });
+
+        final dataSource = FastApiSeedsInventoryRemoteDataSource(
+          client: mockClient,
         );
-      });
+        final created = await dataSource.createSeed(
+          accessToken: 'token',
+          name: 'Sunflower',
+          pricePerKg: 42,
+          stockKg: 500,
+          imageUrl: 'https://cdn.example.com/seeds/sunflower.jpg',
+        );
+        expect(createBody, isNotNull);
+        expect(
+          createBody!['image_url'],
+          'https://cdn.example.com/seeds/sunflower.jpg',
+        );
+        expect(createBody!['name'], 'Sunflower');
+        expect(createBody!['price_per_kg'], 42);
+        expect(createBody!['stock_kg'], 500);
+        expect(created.imageUrl, 'https://cdn.example.com/seeds/sunflower.jpg');
 
-      final dataSource = FastApiSeedsInventoryRemoteDataSource(client: mockClient);
-      final created = await dataSource.createSeed(
-        accessToken: 'token',
-        name: 'Sunflower',
-        pricePerKg: 42,
-        stockKg: 500,
-        imageUrl: 'https://cdn.example.com/seeds/sunflower.jpg',
-      );
-      expect(createBody, isNotNull);
-      expect(createBody!['image_url'], 'https://cdn.example.com/seeds/sunflower.jpg');
-      expect(createBody!['name'], 'Sunflower');
-      expect(createBody!['price_per_kg'], 42);
-      expect(createBody!['stock_kg'], 500);
-      expect(created.imageUrl, 'https://cdn.example.com/seeds/sunflower.jpg');
-
-      final updated = await dataSource.updateSeed(
-        accessToken: 'token',
-        seedId: 's-9',
-        imageUrl: 'https://cdn.example.com/seeds/sunflower-v2.jpg',
-        isActive: true,
-      );
-      expect(updateBody, isNotNull);
-      expect(updateBody!['image_url'], 'https://cdn.example.com/seeds/sunflower-v2.jpg');
-      expect(updateBody!['is_active'], true);
-      expect(updated.imageUrl, 'https://cdn.example.com/seeds/sunflower-v2.jpg');
-    });
+        final updated = await dataSource.updateSeed(
+          accessToken: 'token',
+          seedId: 's-9',
+          imageUrl: 'https://cdn.example.com/seeds/sunflower-v2.jpg',
+          isActive: true,
+        );
+        expect(updateBody, isNotNull);
+        expect(
+          updateBody!['image_url'],
+          'https://cdn.example.com/seeds/sunflower-v2.jpg',
+        );
+        expect(updateBody!['is_active'], true);
+        expect(
+          updated.imageUrl,
+          'https://cdn.example.com/seeds/sunflower-v2.jpg',
+        );
+      },
+    );
 
     test('image URL survives reload when backend returns it', () async {
       final mockRepo = MockSeedsInventoryRepository();
@@ -1508,54 +1802,60 @@ void main() {
       );
     });
 
-    test('controller.uploadImage rethrows sanitized error and exposes errorMessage', () async {
-      final mockRepo = MockSeedsInventoryRepository();
-      mockRepo.shouldThrow = true;
-      mockRepo.exceptionToThrow = const SeedsInventoryUnauthorizedException(
-        message: 'Session expired. Please log in again.',
-      );
-      final controller = SeedsInventoryController(
-        repository: mockRepo,
-        accessToken: 'token',
-      );
+    test(
+      'controller.uploadImage rethrows sanitized error and exposes errorMessage',
+      () async {
+        final mockRepo = MockSeedsInventoryRepository();
+        mockRepo.shouldThrow = true;
+        mockRepo.exceptionToThrow = const SeedsInventoryUnauthorizedException(
+          message: 'Session expired. Please log in again.',
+        );
+        final controller = SeedsInventoryController(
+          repository: mockRepo,
+          accessToken: 'token',
+        );
 
-      await expectLater(
-        controller.uploadImage(fileBytes: [1], fileName: 'x.jpg'),
-        throwsA(
-          isA<SeedsInventoryException>().having(
-            (e) => e.message,
-            'message',
-            'Session expired. Please log in again.',
+        await expectLater(
+          controller.uploadImage(fileBytes: [1], fileName: 'x.jpg'),
+          throwsA(
+            isA<SeedsInventoryException>().having(
+              (e) => e.message,
+              'message',
+              'Session expired. Please log in again.',
+            ),
           ),
-        ),
-      );
-      expect(controller.errorMessage, 'Session expired. Please log in again.');
-      expect(controller.isUploadingImage, isFalse);
-    });
+        );
+        expect(
+          controller.errorMessage,
+          'Session expired. Please log in again.',
+        );
+        expect(controller.isUploadingImage, isFalse);
+      },
+    );
 
-    test('controller maps non-exception upload failure to fixed generic message', () async {
-      final mockRepo = _ThrowingNonDomainRepo();
-      final controller = SeedsInventoryController(
-        repository: mockRepo,
-        accessToken: 'token',
-      );
+    test(
+      'controller maps non-exception upload failure to fixed generic message',
+      () async {
+        final mockRepo = _ThrowingNonDomainRepo();
+        final controller = SeedsInventoryController(
+          repository: mockRepo,
+          accessToken: 'token',
+        );
 
-      await expectLater(
-        controller.uploadImage(fileBytes: [1], fileName: 'x.jpg'),
-        throwsA(
-          isA<SeedsInventoryException>().having(
-            (e) => e.message,
-            'message',
-            ErrorSanitizer.genericErrorMessage,
+        await expectLater(
+          controller.uploadImage(fileBytes: [1], fileName: 'x.jpg'),
+          throwsA(
+            isA<SeedsInventoryException>().having(
+              (e) => e.message,
+              'message',
+              ErrorSanitizer.genericErrorMessage,
+            ),
           ),
-        ),
-      );
-      expect(controller.errorMessage, ErrorSanitizer.genericErrorMessage);
-      expect(
-        controller.errorMessage,
-        isNot(contains('boom')),
-      );
-    });
+        );
+        expect(controller.errorMessage, ErrorSanitizer.genericErrorMessage);
+        expect(controller.errorMessage, isNot(contains('boom')));
+      },
+    );
 
     test('production upload flow contains no hardcoded sample PNG bytes', () {
       final sheetSource = File(
@@ -1580,45 +1880,46 @@ void main() {
           required List<int> fileBytes,
           required String fileName,
           required String contentType,
-        })? onUploadImage,
+        })?
+        onUploadImage,
       }) {
         return MaterialApp(
           home: Scaffold(
             body: AddEditSeedSheet(
               availableWarehouses: const [],
               imagePicker: picker,
-              onAdd: ({
-                required name,
-                required pricePerKg,
-                required stockKg,
-                cropType,
-                variety,
-                priceGradeA,
-                priceGradeB,
-                priceGradeC,
-                maxOrderQuantityKg,
-                warehouseIds,
-                description,
-                imageUrl,
-              }) async =>
-                  true,
-              onEdit: ({
-                required seedId,
-                name,
-                cropType,
-                variety,
-                pricePerKg,
-                priceGradeA,
-                priceGradeB,
-                priceGradeC,
-                maxOrderQuantityKg,
-                stockKg,
-                warehouseIds,
-                description,
-                imageUrl,
-                isActive,
-              }) async =>
-                  true,
+              onAdd:
+                  ({
+                    required name,
+                    required pricePerKg,
+                    required stockKg,
+                    cropType,
+                    variety,
+                    priceGradeA,
+                    priceGradeB,
+                    priceGradeC,
+                    maxOrderQuantityKg,
+                    warehouseIds,
+                    description,
+                    imageUrl,
+                  }) async => true,
+              onEdit:
+                  ({
+                    required seedId,
+                    name,
+                    cropType,
+                    variety,
+                    pricePerKg,
+                    priceGradeA,
+                    priceGradeB,
+                    priceGradeC,
+                    maxOrderQuantityKg,
+                    stockKg,
+                    warehouseIds,
+                    description,
+                    imageUrl,
+                    isActive,
+                  }) async => true,
               onUploadImage: onUploadImage,
             ),
           ),
@@ -1638,24 +1939,27 @@ void main() {
           String? sentName;
           String? sentType;
 
-          await tester.pumpWidget(buildUploadSheet(
-            picker: SeedImagePicker(
-              pick: () async {
-                pickerCalls++;
-                return picked;
-              },
+          await tester.pumpWidget(
+            buildUploadSheet(
+              picker: SeedImagePicker(
+                pick: () async {
+                  pickerCalls++;
+                  return picked;
+                },
+              ),
+              onUploadImage:
+                  ({
+                    required fileBytes,
+                    required fileName,
+                    required contentType,
+                  }) async {
+                    sentBytes = fileBytes;
+                    sentName = fileName;
+                    sentType = contentType;
+                    return 'https://cdn.example.com/seeds/bajra.webp';
+                  },
             ),
-            onUploadImage: ({
-              required fileBytes,
-              required fileName,
-              required contentType,
-            }) async {
-              sentBytes = fileBytes;
-              sentName = fileName;
-              sentType = contentType;
-              return 'https://cdn.example.com/seeds/bajra.webp';
-            },
-          ));
+          );
           await tester.pump();
 
           expect(find.text('Upload Image'), findsOneWidget);
@@ -1676,61 +1980,72 @@ void main() {
         },
       );
 
-      testWidgets('Cancelling the gallery picker returns to idle without errors', (tester) async {
-        var pickerCalls = 0;
-        var uploadCalls = 0;
+      testWidgets(
+        'Cancelling the gallery picker returns to idle without errors',
+        (tester) async {
+          var pickerCalls = 0;
+          var uploadCalls = 0;
 
-        await tester.pumpWidget(buildUploadSheet(
-          picker: SeedImagePicker(
-            pick: () async {
-              pickerCalls++;
-              return null;
-            },
-          ),
-          onUploadImage: ({
-            required fileBytes,
-            required fileName,
-            required contentType,
-          }) async {
-            uploadCalls++;
-            return 'https://cdn.example.com/seeds/never.jpg';
-          },
-        ));
-        await tester.pump();
-
-        await tester.ensureVisible(find.text('Upload Image'));
-        await tester.tap(find.text('Upload Image'));
-        await tester.pumpAndSettle();
-
-        expect(pickerCalls, 1);
-        expect(uploadCalls, 0);
-        expect(find.text('Uploading...'), findsNothing);
-        expect(find.text(ErrorSanitizer.genericErrorMessage), findsNothing);
-        final button = tester.widget<ElevatedButton>(
-          find.widgetWithText(ElevatedButton, 'Upload Image'),
-        );
-        expect(button.onPressed, isNotNull);
-      });
-
-      testWidgets('Typed upload exception is shown inline as a fixed message', (tester) async {
-        await tester.pumpWidget(buildUploadSheet(
-          picker: SeedImagePicker(
-            pick: () async => const SeedPickedImage(
-              bytes: [1],
-              fileName: 'x.jpg',
-              mimeType: 'image/jpeg',
+          await tester.pumpWidget(
+            buildUploadSheet(
+              picker: SeedImagePicker(
+                pick: () async {
+                  pickerCalls++;
+                  return null;
+                },
+              ),
+              onUploadImage:
+                  ({
+                    required fileBytes,
+                    required fileName,
+                    required contentType,
+                  }) async {
+                    uploadCalls++;
+                    return 'https://cdn.example.com/seeds/never.jpg';
+                  },
             ),
+          );
+          await tester.pump();
+
+          await tester.ensureVisible(find.text('Upload Image'));
+          await tester.tap(find.text('Upload Image'));
+          await tester.pumpAndSettle();
+
+          expect(pickerCalls, 1);
+          expect(uploadCalls, 0);
+          expect(find.text('Uploading...'), findsNothing);
+          expect(find.text(ErrorSanitizer.genericErrorMessage), findsNothing);
+          final button = tester.widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Upload Image'),
+          );
+          expect(button.onPressed, isNotNull);
+        },
+      );
+
+      testWidgets('Typed upload exception is shown inline as a fixed message', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          buildUploadSheet(
+            picker: SeedImagePicker(
+              pick: () async => const SeedPickedImage(
+                bytes: [1],
+                fileName: 'x.jpg',
+                mimeType: 'image/jpeg',
+              ),
+            ),
+            onUploadImage:
+                ({
+                  required fileBytes,
+                  required fileName,
+                  required contentType,
+                }) async {
+                  throw const SeedsInventoryUnauthorizedException(
+                    message: 'Image upload is not authorized.',
+                  );
+                },
           ),
-          onUploadImage: ({
-            required fileBytes,
-            required fileName,
-            required contentType,
-          }) async {
-            throw const SeedsInventoryUnauthorizedException(
-              message: 'Image upload is not authorized.',
-            );
-          },
-        ));
+        );
         await tester.pump();
 
         await tester.ensureVisible(find.text('Upload Image'));
@@ -1746,23 +2061,28 @@ void main() {
         expect(button.onPressed, isNotNull);
       });
 
-      testWidgets('Non-exception failure never displays raw exception text', (tester) async {
-        await tester.pumpWidget(buildUploadSheet(
-          picker: SeedImagePicker(
-            pick: () async => const SeedPickedImage(
-              bytes: [1],
-              fileName: 'x.jpg',
-              mimeType: 'image/jpeg',
+      testWidgets('Non-exception failure never displays raw exception text', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          buildUploadSheet(
+            picker: SeedImagePicker(
+              pick: () async => const SeedPickedImage(
+                bytes: [1],
+                fileName: 'x.jpg',
+                mimeType: 'image/jpeg',
+              ),
             ),
+            onUploadImage:
+                ({
+                  required fileBytes,
+                  required fileName,
+                  required contentType,
+                }) async {
+                  throw StateError('boom-secret-internal-detail');
+                },
           ),
-          onUploadImage: ({
-            required fileBytes,
-            required fileName,
-            required contentType,
-          }) async {
-            throw StateError('boom-secret-internal-detail');
-          },
-        ));
+        );
         await tester.pump();
 
         await tester.ensureVisible(find.text('Upload Image'));
@@ -1777,151 +2097,160 @@ void main() {
     });
 
     group('Inactive->Active edit, inline errors, and narrow layout', () {
-      testWidgets('AddEditSeedSheet renders without overflow on 320px width and shows errorProvider message on failed submit',
-          (tester) async {
-        tester.view.physicalSize = const Size(320, 568);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+      testWidgets(
+        'AddEditSeedSheet renders without overflow on 320px width and shows errorProvider message on failed submit',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 568);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
 
-        bool? submittedActive;
-        String? controllerError;
+          bool? submittedActive;
+          String? controllerError;
 
-        final inactiveSeed = SeedInventoryItem.fromJson(const {
-          'id': 'seed-inactive-1',
-          'name': 'Bajra Hybrid',
-          'crop_type': 'Other',
-          'variety': 'seeds',
-          'price_per_kg': 290.0,
-          'stock_kg': 7400.0,
-          'is_active': false,
-        });
+          final inactiveSeed = SeedInventoryItem.fromJson(const {
+            'id': 'seed-inactive-1',
+            'name': 'Bajra Hybrid',
+            'crop_type': 'Other',
+            'variety': 'seeds',
+            'price_per_kg': 290.0,
+            'stock_kg': 7400.0,
+            'is_active': false,
+          });
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: AddEditSeedSheet(
-                seed: inactiveSeed,
-                errorProvider: () => controllerError,
-                onAdd: ({
-                  required name,
-                  required pricePerKg,
-                  required stockKg,
-                  cropType,
-                  variety,
-                  priceGradeA,
-                  priceGradeB,
-                  priceGradeC,
-                  maxOrderQuantityKg,
-                  warehouseIds,
-                  description,
-                  imageUrl,
-                }) async =>
-                    false,
-                onEdit: ({
-                  required seedId,
-                  name,
-                  cropType,
-                  variety,
-                  pricePerKg,
-                  priceGradeA,
-                  priceGradeB,
-                  priceGradeC,
-                  maxOrderQuantityKg,
-                  stockKg,
-                  warehouseIds,
-                  description,
-                  imageUrl,
-                  isActive,
-                }) async {
-                  submittedActive = isActive;
-                  controllerError = 'Session expired. Please log in again.';
-                  return false;
-                },
-                onUploadImage: ({
-                  required fileBytes,
-                  required fileName,
-                  required contentType,
-                }) async =>
-                    null,
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: AddEditSeedSheet(
+                  seed: inactiveSeed,
+                  errorProvider: () => controllerError,
+                  onAdd:
+                      ({
+                        required name,
+                        required pricePerKg,
+                        required stockKg,
+                        cropType,
+                        variety,
+                        priceGradeA,
+                        priceGradeB,
+                        priceGradeC,
+                        maxOrderQuantityKg,
+                        warehouseIds,
+                        description,
+                        imageUrl,
+                      }) async => false,
+                  onEdit:
+                      ({
+                        required seedId,
+                        name,
+                        cropType,
+                        variety,
+                        pricePerKg,
+                        priceGradeA,
+                        priceGradeB,
+                        priceGradeC,
+                        maxOrderQuantityKg,
+                        stockKg,
+                        warehouseIds,
+                        description,
+                        imageUrl,
+                        isActive,
+                      }) async {
+                        submittedActive = isActive;
+                        controllerError =
+                            'Session expired. Please log in again.';
+                        return false;
+                      },
+                  onUploadImage:
+                      ({
+                        required fileBytes,
+                        required fileName,
+                        required contentType,
+                      }) async => null,
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
 
-        final switchFinder = find.byType(Switch);
-        await tester.ensureVisible(switchFinder);
-        await tester.tap(switchFinder);
-        await tester.pump();
+          final switchFinder = find.byType(Switch);
+          await tester.ensureVisible(switchFinder);
+          await tester.tap(switchFinder);
+          await tester.pump();
 
-        final saveFinder = find.text('Save Changes');
-        await tester.ensureVisible(saveFinder);
-        await tester.tap(saveFinder);
-        await tester.pumpAndSettle();
+          final saveFinder = find.text('Save Changes');
+          await tester.ensureVisible(saveFinder);
+          await tester.tap(saveFinder);
+          await tester.pumpAndSettle();
 
-        expect(submittedActive, isTrue);
-        expect(find.text('Session expired. Please log in again.'), findsWidgets);
-        expect(tester.takeException(), isNull);
-      });
+          expect(submittedActive, isTrue);
+          expect(
+            find.text('Session expired. Please log in again.'),
+            findsWidgets,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
 
-      testWidgets('SeedsInventoryScreen keeps All, Active, Low Stock, Inactive chips on one line at 360px width',
-          (tester) async {
-        tester.view.physicalSize = const Size(360, 640);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+      testWidgets(
+        'SeedsInventoryScreen keeps All, Active, Low Stock, Inactive chips on one line at 360px width',
+        (tester) async {
+          tester.view.physicalSize = const Size(360, 640);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
 
-        final items = [
-          for (int i = 0; i < 8; i++)
-            SeedInventoryItem.fromJson({
-              'id': 'active-$i',
-              'name': 'Active Seed $i',
-              'price_per_kg': 70.0,
-              'stock_kg': 1000.0,
-              'is_active': true,
-            }),
-          for (int i = 0; i < 27; i++)
-            SeedInventoryItem.fromJson({
-              'id': 'inactive-$i',
-              'name': 'Inactive Seed $i',
-              'price_per_kg': 70.0,
-              'stock_kg': 1000.0,
-              'is_active': false,
-            }),
-        ];
-        final repo = MockSeedsInventoryRepository()..seeds = items;
-        final ctrl = SeedsInventoryController(
-          repository: repo,
-          accessToken: 'token',
-        );
+          final items = [
+            for (int i = 0; i < 8; i++)
+              SeedInventoryItem.fromJson({
+                'id': 'active-$i',
+                'name': 'Active Seed $i',
+                'price_per_kg': 70.0,
+                'stock_kg': 1000.0,
+                'is_active': true,
+              }),
+            for (int i = 0; i < 27; i++)
+              SeedInventoryItem.fromJson({
+                'id': 'inactive-$i',
+                'name': 'Inactive Seed $i',
+                'price_per_kg': 70.0,
+                'stock_kg': 1000.0,
+                'is_active': false,
+              }),
+          ];
+          final repo = MockSeedsInventoryRepository()..seeds = items;
+          final ctrl = SeedsInventoryController(
+            repository: repo,
+            accessToken: 'token',
+          );
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: SeedsInventoryScreen(
-              controller: ctrl,
-              isAdmin: true,
-              onBack: () {},
+          await tester.pumpWidget(
+            MaterialApp(
+              home: SeedsInventoryScreen(
+                controller: ctrl,
+                isAdmin: true,
+                onBack: () {},
+              ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-        final allChip = tester.getCenter(find.text('All (35)'));
-        final activeChip = tester.getCenter(find.text('Active (8)'));
-        final lowStockChip = tester.getCenter(find.text('Low Stock (0)'));
-        final inactiveChip = tester.getCenter(find.text('Inactive (27)'));
+          final allChip = tester.getCenter(find.text('All (35)'));
+          final activeChip = tester.getCenter(find.text('Active (8)'));
+          final lowStockChip = tester.getCenter(find.text('Low Stock (0)'));
+          final inactiveChip = tester.getCenter(find.text('Inactive (27)'));
 
-        expect((allChip.dy - activeChip.dy).abs(), lessThan(2.0));
-        expect((activeChip.dy - lowStockChip.dy).abs(), lessThan(2.0));
-        expect((lowStockChip.dy - inactiveChip.dy).abs(), lessThan(2.0));
-        expect(tester.takeException(), isNull);
-      });
+          expect((allChip.dy - activeChip.dy).abs(), lessThan(2.0));
+          expect((activeChip.dy - lowStockChip.dy).abs(), lessThan(2.0));
+          expect((lowStockChip.dy - inactiveChip.dy).abs(), lessThan(2.0));
+          expect(tester.takeException(), isNull);
+        },
+      );
     });
   });
 }

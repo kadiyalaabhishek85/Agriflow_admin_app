@@ -29,7 +29,8 @@ class SeedPurchaseDetailSheet extends StatefulWidget {
   });
 
   @override
-  State<SeedPurchaseDetailSheet> createState() => _SeedPurchaseDetailSheetState();
+  State<SeedPurchaseDetailSheet> createState() =>
+      _SeedPurchaseDetailSheetState();
 }
 
 class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
@@ -85,16 +86,23 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    item.invoiceNumber ?? (item.id.length > 8 ? item.id.substring(0, 8) : item.id),
-                    style: AppTypography.titleMedium(color: AppColors.text).copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'RobotoMono',
-                    ),
+                    item.invoiceNumber ??
+                        (item.id.length > 8
+                            ? item.id.substring(0, 8)
+                            : item.id),
+                    style: AppTypography.titleMedium(color: AppColors.text)
+                        .copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'RobotoMono',
+                        ),
                   ),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textMuted,
+                ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -122,10 +130,12 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                   ),
                   child: Center(
                     child: Text(
-                      item.displayName.isNotEmpty ? item.displayName[0].toUpperCase() : 'F',
-                      style: AppTypography.titleMedium(color: AppColors.canopyDeep).copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      item.displayName.isNotEmpty
+                          ? item.displayName[0].toUpperCase()
+                          : 'F',
+                      style: AppTypography.titleMedium(
+                        color: AppColors.canopyDeep,
+                      ).copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -136,18 +146,22 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                     children: [
                       Text(
                         item.displayName,
-                        style: AppTypography.bodyMedium(color: AppColors.text).copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppTypography.bodyMedium(
+                          color: AppColors.text,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       if (item.displayPhone.isNotEmpty)
                         Text(
                           item.displayPhone,
-                          style: AppTypography.caption(color: AppColors.textMuted),
+                          style: AppTypography.caption(
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       Text(
                         'ID: ${item.farmerId.length > 8 ? item.farmerId.substring(0, 8) : item.farmerId}',
-                        style: AppTypography.caption(color: AppColors.textFaint),
+                        style: AppTypography.caption(
+                          color: AppColors.textFaint,
+                        ),
                       ),
                     ],
                   ),
@@ -167,7 +181,11 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
             '${item.quantityKg.toStringAsFixed(1)} kg (${(item.quantityKg / 100).toStringAsFixed(2)} Qtl)',
           ),
           DetailRow('Price per kg', '₹${item.pricePerKg.toStringAsFixed(2)}'),
-          DetailRow('Total Amount', '₹${item.totalAmount.toStringAsFixed(2)}', emphasis: true),
+          DetailRow(
+            'Total Amount',
+            '₹${item.totalAmount.toStringAsFixed(2)}',
+            emphasis: true,
+          ),
           if (item.createdAt != null)
             DetailRow(
               'Order Date',
@@ -196,7 +214,10 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Reject Request', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'Reject Request',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -212,7 +233,10 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text('Approve & Mark Paid', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'Approve & Mark Paid',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],

@@ -12,11 +12,15 @@ import 'package:agriflow_admin/features/auth/data/datasources/auth_local_data_so
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_session.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_user.dart';
+import 'package:agriflow_admin/features/manager/dashboard/domain/entities/manager_dashboard_data.dart';
+import 'package:agriflow_admin/features/manager/dashboard/domain/repositories/manager_dashboard_repository.dart';
+import 'package:agriflow_admin/features/manager/dashboard/presentation/controllers/manager_dashboard_controller.dart';
 import 'package:agriflow_admin/features/manager/presentation/manager_shell.dart';
 import 'package:agriflow_admin/features/notifications/data/datasources/notification_remote_data_source.dart';
 import 'package:agriflow_admin/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:agriflow_admin/features/notifications/data/sse/notification_event_stream.dart';
 import 'package:agriflow_admin/features/notifications/presentation/controllers/notification_controller.dart';
+import 'package:agriflow_admin/features/notifications/presentation/screens/notification_screen.dart';
 
 /// Root-cause fix tests for the Admin/Manager notification investigation:
 /// - Group "token freshness" proves the D/H fix (static token captured at
@@ -48,7 +52,10 @@ class _FakeLocalDataSource implements AuthLocalDataSource {
   Future<bool> isRemembered() async => remember;
 
   @override
-  Future<void> saveSession(AuthSession session, {bool rememberMe = true}) async {
+  Future<void> saveSession(
+    AuthSession session, {
+    bool rememberMe = true,
+  }) async {
     access = session.accessToken;
     refresh = session.refreshToken;
     remember = rememberMe;
@@ -77,7 +84,8 @@ class _FakeLocalDataSource implements AuthLocalDataSource {
   }
 }
 
-const _oneNotificationJson = '{"data":['
+const _oneNotificationJson =
+    '{"data":['
     '{"id":"n-1","title":"Seed purchase submitted","message":"New request",'
     '"type":"info","is_read":false,"created_at":"2026-09-28T10:00:00Z"}]}';
 
@@ -93,8 +101,11 @@ http.Client _notificationsMockClient({
       onRefreshCalled?.call();
       final status = refreshResponderStatus?.call() ?? 200;
       if (status != 200) {
-        return http.Response('{"detail":"invalid refresh token"}', status,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          '{"detail":"invalid refresh token"}',
+          status,
+          headers: {'content-type': 'application/json'},
+        );
       }
       return http.Response(
         jsonEncode({
@@ -122,11 +133,17 @@ http.Client _notificationsMockClient({
       recordedAuthHeaders.add(auth);
       // The stored token is EXPIRED — only the freshly rotated one works.
       if (auth == 'Bearer new-access') {
-        return http.Response(_oneNotificationJson, 200,
-            headers: {'content-type': 'application/json'});
+        return http.Response(
+          _oneNotificationJson,
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       }
-      return http.Response('{"detail":"Invalid or expired token"}', 401,
-          headers: {'content-type': 'application/json'});
+      return http.Response(
+        '{"detail":"Invalid or expired token"}',
+        401,
+        headers: {'content-type': 'application/json'},
+      );
     }
 
     if (path.endsWith('/events/ticket')) {
@@ -141,8 +158,11 @@ http.Client _notificationsMockClient({
           headers: {'content-type': 'application/json'},
         );
       }
-      return http.Response('{"detail":"Invalid or expired token"}', 401,
-          headers: {'content-type': 'application/json'});
+      return http.Response(
+        '{"detail":"Invalid or expired token"}',
+        401,
+        headers: {'content-type': 'application/json'},
+      );
     }
 
     return http.Response('{}', 404);
@@ -174,8 +194,7 @@ void main() {
 
     test('emits nothing until the frame boundary arrives (split chunks)', () {
       final parser = SseFrameParser();
-      expect(parser.feed('event: notification.created\ndata: {"id":'),
-          isEmpty);
+      expect(parser.feed('event: notification.created\ndata: {"id":'), isEmpty);
       expect(parser.feed('"n2"}\n'), isEmpty);
       final events = parser.feed('\n');
       expect(events, hasLength(1));
@@ -213,8 +232,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('token freshness (root cause D/H fix)', () {
-    test(
-        'notification GET reads token from storage at request time, '
+    test('notification GET reads token from storage at request time, '
         'refreshes on 401 and retries once', () async {
       final local = _FakeLocalDataSource(
         access: 'stored-access',
@@ -232,8 +250,9 @@ void main() {
       );
 
       // Pass a deliberately STALE startup-captured token — it must be ignored.
-      final items =
-          await ds.fetchNotifications(accessToken: 'stale-startup-token');
+      final items = await ds.fetchNotifications(
+        accessToken: 'stale-startup-token',
+      );
 
       expect(items, hasLength(1));
       expect(items.first.id, 'n-1');
@@ -251,9 +270,7 @@ void main() {
         refresh: 'stored-refresh',
       );
       final recorded = <String>[];
-      final httpMock = _notificationsMockClient(
-        recordedAuthHeaders: recorded,
-      );
+      final httpMock = _notificationsMockClient(recordedAuthHeaders: recorded);
       final ds = FastApiNotificationRemoteDataSource(
         apiClient: ApiClient(localDataSource: local, httpClient: httpMock),
       );
@@ -263,8 +280,7 @@ void main() {
       expect(recorded, ['Bearer stored-access']);
     });
 
-    test(
-        'expired refresh token clears storage, fires onSessionExpired '
+    test('expired refresh token clears storage, fires onSessionExpired '
         'and surfaces AuthException', () async {
       final local = _FakeLocalDataSource(
         access: 'expired-access',
@@ -299,8 +315,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('event stream (root cause M fix)', () {
-    test(
-        'obtains a ticket, opens GET /events/stream and emits only '
+    test('obtains a ticket, opens GET /events/stream and emits only '
         'real events (keepalives ignored); stop() ends it cleanly', () async {
       var streamGets = 0;
       String? ticketAuthHeader;
@@ -363,11 +378,15 @@ void main() {
       expect(streamTicketParam, 'tk-9');
       expect(streamHadAuthHeader, isFalse);
 
-      final created =
-          received.where((e) => e.type == 'notification.created').toList();
+      final created = received
+          .where((e) => e.type == 'notification.created')
+          .toList();
       expect(created, hasLength(1));
       expect(created.first.data?['id'], 'n-live');
-      expect(received.where((e) => e.type == 'dashboard.changed'), hasLength(1));
+      expect(
+        received.where((e) => e.type == 'dashboard.changed'),
+        hasLength(1),
+      );
 
       stream.stop();
       expect(stream.isActive, isFalse);
@@ -408,12 +427,12 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('controller realtime (pushed frames reach badge state)', () {
-    test(
-        'notification.created inserts the item, dedupes repeats, '
+    test('notification.created inserts the item, dedupes repeats, '
         'then reconciles with a canonical refresh', () async {
       var getCount = 0;
       final httpMock = http_testing.MockClient((request) async {
-        if (request.method == 'GET' && request.url.path.endsWith('/notifications')) {
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/notifications')) {
           getCount++;
           // Canonical list before the push lacks the pushed row; the
           // post-push reconcile includes it (backend persisted it).
@@ -453,15 +472,20 @@ void main() {
           );
         }
         if (request.method == 'PATCH') {
-          return http.Response('{"message":"ok"}', 200,
-              headers: {'content-type': 'application/json'});
+          return http.Response(
+            '{"message":"ok"}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }
         return http.Response('{}', 404);
       });
 
       final controller = NotificationController(
         repository: NotificationRepository(
-          remoteDataSource: FastApiNotificationRemoteDataSource(client: httpMock),
+          remoteDataSource: FastApiNotificationRemoteDataSource(
+            client: httpMock,
+          ),
         ),
         accessToken: 'static-token',
       );
@@ -474,10 +498,17 @@ void main() {
       controller.addListener(() => notified++);
 
       // Pushed SSE frame — payload has NO is_read/created_at (verified live).
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {'id': 'n-live', 'title': 'Seed purchase submitted', 'message': 'm', 'type': 'info'},
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {
+            'id': 'n-live',
+            'title': 'Seed purchase submitted',
+            'message': 'm',
+            'type': 'info',
+          },
+        ),
+      );
       expect(controller.notifications, hasLength(2));
       expect(controller.notifications.first.id, 'n-live');
       expect(controller.notifications.first.isRead, isFalse);
@@ -485,10 +516,17 @@ void main() {
       expect(notified, 1);
 
       // Duplicate push must not duplicate the row.
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {'id': 'n-live', 'title': 'Seed purchase submitted', 'message': 'm', 'type': 'info'},
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {
+            'id': 'n-live',
+            'title': 'Seed purchase submitted',
+            'message': 'm',
+            'type': 'info',
+          },
+        ),
+      );
       expect(controller.notifications, hasLength(2));
 
       // Canonical refresh reconciles (no phantom rows after it lands).
@@ -499,10 +537,12 @@ void main() {
       expect(controller.unreadCount, 2);
 
       // Frames without an id are ignored.
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'notification.created',
-        data: {'title': 'no id'},
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'notification.created',
+          data: {'title': 'no id'},
+        ),
+      );
       expect(controller.notifications, hasLength(2));
 
       await controller.markAllRead();
@@ -517,15 +557,20 @@ void main() {
       final httpMock = http_testing.MockClient((request) async {
         if (request.url.path.endsWith('/notifications')) {
           getCount++;
-          return http.Response('{"data":[]}', 200,
-              headers: {'content-type': 'application/json'});
+          return http.Response(
+            '{"data":[]}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }
         return http.Response('{}', 404);
       });
 
       final controller = NotificationController(
         repository: NotificationRepository(
-          remoteDataSource: FastApiNotificationRemoteDataSource(client: httpMock),
+          remoteDataSource: FastApiNotificationRemoteDataSource(
+            client: httpMock,
+          ),
         ),
         accessToken: 'static-token',
         onDashboardChanged: () => dashboardChangedCount++,
@@ -533,10 +578,12 @@ void main() {
       await controller.refresh();
       expect(getCount, 1);
 
-      controller.debugOnStreamEvent(const NotificationStreamEvent(
-        type: 'dashboard.changed',
-        data: {'reason': 'seed_purchase.create'},
-      ));
+      controller.debugOnStreamEvent(
+        const NotificationStreamEvent(
+          type: 'dashboard.changed',
+          data: {'reason': 'seed_purchase.create'},
+        ),
+      );
       await pumpEventQueue();
       expect(getCount, 2);
       expect(dashboardChangedCount, 1);
@@ -549,15 +596,20 @@ void main() {
       final httpMock = http_testing.MockClient((request) async {
         if (request.url.path.endsWith('/notifications')) {
           getCount++;
-          return http.Response('{"data":[]}', 200,
-              headers: {'content-type': 'application/json'});
+          return http.Response(
+            '{"data":[]}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }
         return http.Response('{}', 404);
       });
 
       final controller = NotificationController(
         repository: NotificationRepository(
-          remoteDataSource: FastApiNotificationRemoteDataSource(client: httpMock),
+          remoteDataSource: FastApiNotificationRemoteDataSource(
+            client: httpMock,
+          ),
         ),
         accessToken: 'static-token',
       );
@@ -578,51 +630,103 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('shell lifecycle wiring (root cause F fix)', () {
-    testWidgets('AdminShell starts realtime and refreshes on resume',
-        (tester) async {
+    testWidgets('AdminShell starts realtime and refreshes on resume', (
+      tester,
+    ) async {
       final spy = _SpyNotificationController();
-      await tester.pumpWidget(MaterialApp(
-        home: AdminShell(
-          session: _createSession(UserRole.admin),
-          onLogout: () {},
-          notificationController: spy,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminShell(
+            session: _createSession(UserRole.admin),
+            onLogout: () {},
+            notificationController: spy,
+          ),
         ),
-      ));
+      );
 
       expect(spy.pollingStarted, isTrue);
       expect(spy.realtimeStarted, isTrue);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding
-          .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       expect(spy.resumeCalls, 1);
 
       await tester.pumpWidget(const SizedBox());
       spy.dispose();
     });
 
-    testWidgets('ManagerShell starts realtime and refreshes on resume',
-        (tester) async {
+    testWidgets('ManagerShell starts realtime and refreshes on resume', (
+      tester,
+    ) async {
       final spy = _SpyNotificationController();
-      await tester.pumpWidget(MaterialApp(
-        home: ManagerShell(
-          session: _createSession(UserRole.manager),
-          onLogout: () {},
-          notificationController: spy,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ManagerShell(
+            session: _createSession(UserRole.manager),
+            onLogout: () {},
+            notificationController: spy,
+          ),
         ),
-      ));
+      );
 
       expect(spy.pollingStarted, isTrue);
       expect(spy.realtimeStarted, isTrue);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding
-          .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       expect(spy.resumeCalls, 1);
 
       await tester.pumpWidget(const SizedBox());
       spy.dispose();
     });
+
+    testWidgets(
+      'Manager dashboard refreshes on live data events and notification tap opens center',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final notificationSpy = _SpyNotificationController();
+        final dashboardRepository = _SpyManagerDashboardRepository();
+        final dashboardController = ManagerDashboardController(
+          repository: dashboardRepository,
+          accessToken: 'manager-token',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(
+              session: _createSession(UserRole.manager),
+              onLogout: () {},
+              dashboardController: dashboardController,
+              notificationController: notificationSpy,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(dashboardRepository.callCount, 1);
+        notificationSpy.debugOnStreamEvent(
+          const NotificationStreamEvent(
+            type: 'dashboard.changed',
+            data: {'reason': 'grain_sale.create'},
+          ),
+        );
+        expect(dashboardRepository.callCount, 2);
+
+        await tester.tap(find.byTooltip('Notifications'));
+        await tester.pumpAndSettle();
+        expect(find.byType(NotificationScreen), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        notificationSpy.dispose();
+        dashboardController.dispose();
+      },
+    );
   });
 }
 
@@ -636,17 +740,20 @@ class _SpyNotificationController extends NotificationController {
   int resumeCalls = 0;
 
   _SpyNotificationController()
-      : super(
-          repository: NotificationRepository(
-            remoteDataSource: FastApiNotificationRemoteDataSource(
-              client: http_testing.MockClient((_) async => http.Response(
-                  '{"data":[]}',
-                  200,
-                  headers: {'content-type': 'application/json'})),
+    : super(
+        repository: NotificationRepository(
+          remoteDataSource: FastApiNotificationRemoteDataSource(
+            client: http_testing.MockClient(
+              (_) async => http.Response(
+                '{"data":[]}',
+                200,
+                headers: {'content-type': 'application/json'},
+              ),
             ),
           ),
-          accessToken: 'spy-token',
-        );
+        ),
+        accessToken: 'spy-token',
+      );
 
   @override
   void startPolling({Duration interval = const Duration(seconds: 30)}) {
@@ -661,6 +768,18 @@ class _SpyNotificationController extends NotificationController {
   @override
   void handleAppResumed() {
     resumeCalls++;
+  }
+}
+
+class _SpyManagerDashboardRepository implements ManagerDashboardRepository {
+  int callCount = 0;
+
+  @override
+  Future<ManagerDashboardData> getManagerDashboard({
+    required String accessToken,
+  }) async {
+    callCount++;
+    return ManagerDashboardData.empty();
   }
 }
 

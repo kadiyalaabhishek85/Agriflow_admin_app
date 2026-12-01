@@ -94,7 +94,8 @@ class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
         Navigator.of(context).pop(message);
       } else {
         setState(() {
-          _submitError = widget.errorMessage?.call() ??
+          _submitError =
+              widget.errorMessage?.call() ??
               'Failed to reset password. Please try again.';
         });
       }
@@ -195,8 +196,11 @@ class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
                     controller: _passwordController,
                     errorText: _passwordError,
                     isPassword: true,
-                    prefixIcon: const Icon(Icons.lock_outline_rounded,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -207,8 +211,11 @@ class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
                     controller: _confirmController,
                     errorText: _confirmError,
                     isPassword: true,
-                    prefixIcon: const Icon(Icons.lock_reset_outlined,
-                        size: 18, color: AppColors.textFaint),
+                    prefixIcon: const Icon(
+                      Icons.lock_reset_outlined,
+                      size: 18,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                   const SizedBox(height: 20),
 
@@ -226,7 +233,8 @@ class _ResetPasswordSheetState extends State<ResetPasswordSheet> {
                           )
                         : const Icon(Icons.key_outlined, size: 18),
                     label: Text(
-                        _isSubmitting ? 'Resetting...' : 'Reset Password'),
+                      _isSubmitting ? 'Resetting...' : 'Reset Password',
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.canopy,
                       foregroundColor: Colors.white,

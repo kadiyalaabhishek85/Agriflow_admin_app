@@ -12,7 +12,7 @@ class ManagerRepositoryImpl implements ManagerRepository {
 
   @override
   Future<({List<ManagerItem> items, ManagerPagination pagination})>
-      getManagers({
+  getManagers({
     required String accessToken,
     int page = 1,
     int pageSize = 20,

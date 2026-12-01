@@ -351,7 +351,9 @@ class FarmerDetailSheet extends StatelessWidget {
         color: const Color(0xFFF9FAF7),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: onTap != null ? AppColors.canopy.withValues(alpha: 0.3) : AppColors.line,
+          color: onTap != null
+              ? AppColors.canopy.withValues(alpha: 0.3)
+              : AppColors.line,
         ),
       ),
       child: Column(
@@ -362,14 +364,22 @@ class FarmerDetailSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 12, color: onTap != null ? AppColors.canopyDeep : AppColors.textFaint),
+                  Icon(
+                    icon,
+                    size: 12,
+                    color: onTap != null
+                        ? AppColors.canopyDeep
+                        : AppColors.textFaint,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     label,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: onTap != null ? AppColors.canopyDeep : AppColors.textFaint,
+                      color: onTap != null
+                          ? AppColors.canopyDeep
+                          : AppColors.textFaint,
                       letterSpacing: 0.5,
                     ),
                   ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart' as http_testing;
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_session.dart';
@@ -11,6 +13,7 @@ import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/da
 import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/dashboard_summary_strip.dart';
 import 'package:agriflow_admin/features/manager/dashboard/domain/entities/manager_dashboard_data.dart';
 import 'package:agriflow_admin/features/manager/dashboard/domain/repositories/manager_dashboard_repository.dart';
+import 'package:agriflow_admin/features/manager/dashboard/data/datasources/manager_dashboard_remote_data_source.dart';
 import 'package:agriflow_admin/features/manager/dashboard/presentation/controllers/manager_dashboard_controller.dart';
 import 'package:agriflow_admin/features/manager/dashboard/presentation/screens/manager_dashboard_view.dart';
 
@@ -88,6 +91,25 @@ void main() {
     refreshToken: 'test_refresh_token',
   );
 
+  test(
+    'Manager dashboard does not request the admin-only dashboard endpoint',
+    () async {
+      final requestPaths = <String>[];
+      final client = http_testing.MockClient((request) async {
+        requestPaths.add(request.url.path);
+        return http.Response('{"data":[]}', 200);
+      });
+      final dataSource = FastApiManagerDashboardRemoteDataSource(
+        baseUrl: 'https://test.agriflow.com',
+        client: client,
+      );
+
+      await dataSource.fetchDashboardData(accessToken: 'manager-token');
+
+      expect(requestPaths, isNot(contains('/api/v1/admin/dashboard')));
+    },
+  );
+
   group('ManagerDashboardData Entity Tests', () {
     test('Constructs correctly with defaults and formats time ago', () {
       final item = ManagerNotificationItem(
@@ -149,7 +171,10 @@ void main() {
       await controller.loadDashboard();
 
       expect(controller.state.isError, isTrue);
-      expect(controller.state.errorMessage, "You don't have permission to perform this action.");
+      expect(
+        controller.state.errorMessage,
+        "You don't have permission to perform this action.",
+      );
     });
 
     test('refreshDashboard() maintains data during refresh', () async {
@@ -163,6 +188,29 @@ void main() {
 
       expect(controller.state.isSuccess, isTrue);
       expect(mockRepo.getDashboardDataCallCount, 2);
+    });
+
+    test('auto refresh updates dashboard data and can be stopped', () async {
+      mockRepo.dataToReturn = _createSampleManagerData();
+      await controller.loadDashboard();
+      mockRepo.dataToReturn = ManagerDashboardData(
+        pendingSeedOrders: 31,
+        todaySeedOrders: 5,
+        bookingsTotal: 15,
+        farmVisitsCount: 6,
+        farmVisitsScheduled: 2,
+        grainSalesTotal: 9,
+        revenueMtd: 14500,
+      );
+
+      controller.startAutoRefresh(interval: const Duration(milliseconds: 10));
+      await Future<void>.delayed(const Duration(milliseconds: 35));
+      controller.stopAutoRefresh();
+
+      expect(controller.state.data!.pendingSeedOrders, 31);
+      final callsAfterStop = mockRepo.getDashboardDataCallCount;
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      expect(mockRepo.getDashboardDataCallCount, callsAfterStop);
     });
   });
 
@@ -180,13 +228,9 @@ void main() {
 
     Widget createTestWidget({Size? screenSize}) {
       return MaterialApp(
-        theme: ThemeData(
-          scaffoldBackgroundColor: AppColors.background,
-        ),
+        theme: ThemeData(scaffoldBackgroundColor: AppColors.background),
         home: MediaQuery(
-          data: MediaQueryData(
-            size: screenSize ?? const Size(412, 860),
-          ),
+          data: MediaQueryData(size: screenSize ?? const Size(412, 860)),
           child: Scaffold(
             body: ManagerDashboardView(
               session: testSession,
@@ -206,7 +250,9 @@ void main() {
       expect(find.byType(DashboardLoadingView), findsOneWidget);
     });
 
-    testWidgets('Renders error view on network failure and handles retry', (tester) async {
+    testWidgets('Renders error view on network failure and handles retry', (
+      tester,
+    ) async {
       mockRepo.errorToThrow = Exception('Network error');
       await controller.loadDashboard();
 
@@ -226,103 +272,116 @@ void main() {
       expect(find.byType(DashboardSummaryStrip), findsOneWidget);
     });
 
-    testWidgets('Renders complete Manager dashboard layout with operational focus', (tester) async {
-      mockRepo.dataToReturn = _createSampleManagerData();
-      await controller.loadDashboard();
+    testWidgets(
+      'Renders complete Manager dashboard layout with operational focus',
+      (tester) async {
+        mockRepo.dataToReturn = _createSampleManagerData();
+        await controller.loadDashboard();
 
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // 1. Header greeting & role badge
-      expect(find.textContaining('Field Manager Ravi'), findsOneWidget);
-      expect(find.text('FIELD MANAGER'), findsOneWidget);
-
-      // 2. Operational Summary strip — revenue is month-to-date (contract
-      //    exposes revenue_mtd only), never labelled "Today's".
-      expect(find.byType(DashboardSummaryStrip), findsOneWidget);
-      expect(find.text('Revenue (month-to-date)'), findsOneWidget);
-      expect(find.text("Today's Revenue"), findsNothing);
-
-      // 3. Operational KPI Stat Cards — honest labels, no fabricated deltas
-      expect(find.byType(DashboardMetricCard), findsWidgets);
-      expect(find.text('Pending seed orders'), findsOneWidget);
-      expect(find.text('Bookings'), findsOneWidget);
-      expect(find.text('Farm visits'), findsOneWidget);
-      expect(find.text('Grain sales'), findsOneWidget);
-      expect(find.text('Bookings today'), findsNothing);
-      expect(find.text('Farm visits today'), findsNothing);
-      expect(find.text('Grain sales today'), findsNothing);
-      // P1-02: VisitStatus enum has no "in_progress" — scheduled count only.
-      expect(find.text('1 scheduled'), findsOneWidget);
-      expect(find.textContaining('in progress'), findsNothing);
-      expect(find.textContaining('slots left'), findsNothing);
-      expect(find.textContaining('vs yesterday'), findsNothing);
-      expect(find.textContaining('new today'), findsNothing);
-
-      // 4. Mandi Rates Strip
-      expect(find.byType(DashboardMandiStrip), findsOneWidget);
-      expect(find.text('Live Mandi Rates'), findsOneWidget);
-
-      // 5. Operational Quick Actions
-      expect(find.text('Quick Actions'), findsOneWidget);
-      expect(find.text('Seed Requests'), findsOneWidget);
-      expect(find.text('Farm Visits'), findsOneWidget);
-      expect(find.text('Grain Sales'), findsOneWidget);
-
-      // 6. Operational Tools
-      expect(find.text('More Tools'), findsOneWidget);
-      expect(find.text('Inventory'), findsOneWidget);
-      expect(find.text('Warehouse'), findsOneWidget);
-      expect(find.text('Billing'), findsOneWidget);
-
-      // 7. Recent Notifications List
-      expect(find.text('Recent Notifications'), findsOneWidget);
-      expect(find.text('New Booking Assigned'), findsOneWidget);
-      expect(find.text('Low Stock Alert'), findsOneWidget);
-    });
-
-    testWidgets('Strict Role Isolation: Admin financials, charts, and audit logs are NOT shown to Manager', (tester) async {
-      mockRepo.dataToReturn = _createSampleManagerData();
-      await controller.loadDashboard();
-
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      // Ensure Financial / Admin chart is strictly absent
-      expect(find.byType(DashboardChartCard), findsNothing);
-      expect(find.text('Procurement Trend'), findsNothing);
-
-      // Ensure Admin audit logs header is absent
-      expect(find.text('Recent System Activity'), findsNothing);
-      expect(find.text('Recent Activity'), findsNothing);
-
-      // Ensure Admin badge is absent and Manager badge is present
-      expect(find.text('SUPER ADMIN'), findsNothing);
-      expect(find.text('FIELD MANAGER'), findsOneWidget);
-    });
-
-    testWidgets('Zero RenderFlex overflows across diverse Android screen sizes', (tester) async {
-      mockRepo.dataToReturn = _createSampleManagerData();
-      await controller.loadDashboard();
-
-      final screenSizes = [
-        const Size(320, 568), // Small compact screen
-        const Size(360, 640), // Standard Android
-        const Size(412, 860), // Modern Android standard
-        const Size(412, 960), // Tall Android device
-      ];
-
-      for (final size in screenSizes) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-
-        await tester.pumpWidget(createTestWidget(screenSize: size));
+        await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull, reason: 'Overflow occurred on size $size');
-        expect(find.byType(ManagerDashboardView), findsOneWidget);
-      }
-    });
+        // 1. Header greeting & role badge
+        expect(find.textContaining('Field Manager Ravi'), findsOneWidget);
+        expect(find.text('FIELD MANAGER'), findsOneWidget);
+
+        // 2. Operational Summary strip — revenue is month-to-date (contract
+        //    exposes revenue_mtd only), never labelled "Today's".
+        expect(find.byType(DashboardSummaryStrip), findsOneWidget);
+        expect(find.text('Revenue (month-to-date)'), findsOneWidget);
+        expect(find.text("Today's Revenue"), findsNothing);
+
+        // 3. Operational KPI Stat Cards — honest labels, no fabricated deltas
+        expect(find.byType(DashboardMetricCard), findsWidgets);
+        expect(find.text('Pending seed orders'), findsOneWidget);
+        expect(find.text('Bookings'), findsOneWidget);
+        expect(find.text('Farm visits'), findsOneWidget);
+        expect(find.text('Grain sales'), findsOneWidget);
+        expect(find.text('Bookings today'), findsNothing);
+        expect(find.text('Farm visits today'), findsNothing);
+        expect(find.text('Grain sales today'), findsNothing);
+        // P1-02: VisitStatus enum has no "in_progress" — scheduled count only.
+        expect(find.text('1 scheduled'), findsOneWidget);
+        expect(find.textContaining('in progress'), findsNothing);
+        expect(find.textContaining('slots left'), findsNothing);
+        expect(find.textContaining('vs yesterday'), findsNothing);
+        expect(find.textContaining('new today'), findsNothing);
+
+        // 4. Mandi Rates Strip
+        expect(find.byType(DashboardMandiStrip), findsOneWidget);
+        expect(find.text('Live Mandi Rates'), findsOneWidget);
+
+        // 5. Operational Quick Actions
+        expect(find.text('Quick Actions'), findsOneWidget);
+        expect(find.text('Seed Requests'), findsOneWidget);
+        expect(find.text('Farm Visits'), findsOneWidget);
+        expect(find.text('Grain Sales'), findsOneWidget);
+
+        // 6. Operational Tools
+        expect(find.text('More Tools'), findsOneWidget);
+        expect(find.text('Inventory'), findsOneWidget);
+        expect(find.text('Warehouse'), findsOneWidget);
+        expect(find.text('Billing'), findsOneWidget);
+
+        // 7. Recent Notifications List
+        expect(find.text('Recent Notifications'), findsOneWidget);
+        expect(find.text('New Booking Assigned'), findsOneWidget);
+        expect(find.text('Low Stock Alert'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Strict Role Isolation: Admin financials, charts, and audit logs are NOT shown to Manager',
+      (tester) async {
+        mockRepo.dataToReturn = _createSampleManagerData();
+        await controller.loadDashboard();
+
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+
+        // Ensure Financial / Admin chart is strictly absent
+        expect(find.byType(DashboardChartCard), findsNothing);
+        expect(find.text('Procurement Trend'), findsNothing);
+
+        // Ensure Admin audit logs header is absent
+        expect(find.text('Recent System Activity'), findsNothing);
+        expect(find.text('Recent Activity'), findsNothing);
+
+        // Ensure Admin badge is absent and Manager badge is present
+        expect(find.text('SUPER ADMIN'), findsNothing);
+        expect(find.text('FIELD MANAGER'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Zero RenderFlex overflows across diverse Android screen sizes',
+      (tester) async {
+        mockRepo.dataToReturn = _createSampleManagerData();
+        await controller.loadDashboard();
+
+        final screenSizes = [
+          const Size(320, 568), // Small compact screen
+          const Size(360, 640), // Standard Android
+          const Size(412, 860), // Modern Android standard
+          const Size(412, 960), // Tall Android device
+        ];
+
+        for (final size in screenSizes) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+
+          await tester.pumpWidget(createTestWidget(screenSize: size));
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow occurred on size $size',
+          );
+          expect(find.byType(ManagerDashboardView), findsOneWidget);
+        }
+      },
+    );
   });
 }

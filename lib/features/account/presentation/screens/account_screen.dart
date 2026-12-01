@@ -153,11 +153,15 @@ class _AccountScreenState extends State<AccountScreen> {
                   children: [
                     Text(
                       'Account & Security',
-                      style: AppTypography.titleLarge(color: AppColors.adminNavyDeep),
+                      style: AppTypography.titleLarge(
+                        color: AppColors.adminNavyDeep,
+                      ),
                     ),
                     Text(
                       'Manage your credentials and session settings',
-                      style: AppTypography.bodySmall(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -181,11 +185,16 @@ class _AccountScreenState extends State<AccountScreen> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [AppColors.adminNavyDeep, AppColors.adminNavy],
+                          colors: [
+                            AppColors.adminNavyDeep,
+                            AppColors.adminNavy,
+                          ],
                         ),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.adminNavyLight.withValues(alpha: 0.3),
+                          color: AppColors.adminNavyLight.withValues(
+                            alpha: 0.3,
+                          ),
                           width: 2,
                         ),
                       ),
@@ -205,20 +214,30 @@ class _AccountScreenState extends State<AccountScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            user.name.isNotEmpty ? user.name : 'Authorized User',
-                            style: AppTypography.titleMedium(color: AppColors.text),
+                            user.name.isNotEmpty
+                                ? user.name
+                                : 'Authorized User',
+                            style: AppTypography.titleMedium(
+                              color: AppColors.text,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            user.phone.isNotEmpty ? user.phone : 'No phone linked',
-                            style: AppTypography.bodySmall(color: AppColors.textMuted),
+                            user.phone.isNotEmpty
+                                ? user.phone
+                                : 'No phone linked',
+                            style: AppTypography.bodySmall(
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    StatusPill.fromStatus(user.status.isNotEmpty ? user.status : 'active'),
+                    StatusPill.fromStatus(
+                      user.status.isNotEmpty ? user.status : 'active',
+                    ),
                   ],
                 ),
                 const SizedBox(height: 18),
@@ -235,7 +254,9 @@ class _AccountScreenState extends State<AccountScreen> {
                 _buildInfoRow(
                   icon: Icons.email_outlined,
                   label: 'Email Address',
-                  value: user.email?.isNotEmpty == true ? user.email! : 'Not configured',
+                  value: user.email?.isNotEmpty == true
+                      ? user.email!
+                      : 'Not configured',
                 ),
                 const SizedBox(height: 10),
                 _buildInfoRow(
@@ -271,9 +292,9 @@ class _AccountScreenState extends State<AccountScreen> {
                 _buildMenuRow(
                   icon: Icons.help_outline_rounded,
                   title: 'Help & support',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const HelpScreen()),
-                  ),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const HelpScreen())),
                 ),
               ],
             ),
@@ -312,7 +333,9 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     subtitle: Text(
                       'Update your account access password',
-                      style: AppTypography.bodySmall(color: AppColors.textMuted),
+                      style: AppTypography.bodySmall(
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     trailing: const Icon(
                       Icons.chevron_right_rounded,
@@ -395,10 +418,7 @@ class _AccountScreenState extends State<AccountScreen> {
       children: [
         Icon(icon, size: 18, color: AppColors.textFaint),
         const SizedBox(width: 10),
-        Text(
-          label,
-          style: AppTypography.bodySmall(color: AppColors.textMuted),
-        ),
+        Text(label, style: AppTypography.bodySmall(color: AppColors.textMuted)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -492,7 +512,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       _errorMessage = null;
     });
 
-    final uri = Uri.parse('${ApiClient.defaultBaseUrl}/api/v1/auth/change-password');
+    final uri = Uri.parse(
+      '${ApiClient.defaultBaseUrl}/api/v1/auth/change-password',
+    );
     final body = jsonEncode({
       'current_password': _currentPasswordController.text,
       'new_password': _newPasswordController.text,
@@ -565,7 +587,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusLg),
+        ),
       ),
       child: Form(
         key: _formKey,
@@ -594,7 +618,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.badBg,
                     borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                    border: Border.all(color: AppColors.bad.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.bad.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     _errorMessage!,
@@ -616,14 +642,18 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                   ),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      _obscureCurrent
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                       size: 20,
                     ),
-                    onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                    onPressed: () =>
+                        setState(() => _obscureCurrent = !_obscureCurrent),
                   ),
                 ),
                 validator: (val) {
-                  if (val == null || val.isEmpty) return 'Current password is required.';
+                  if (val == null || val.isEmpty)
+                    return 'Current password is required.';
                   return null;
                 },
               ),
@@ -641,15 +671,19 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                   ),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      _obscureNew
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                       size: 20,
                     ),
                     onPressed: () => setState(() => _obscureNew = !_obscureNew),
                   ),
                 ),
                 validator: (val) {
-                  if (val == null || val.isEmpty) return 'New password is required.';
-                  if (val.length < 8) return 'Password must be at least 8 characters.';
+                  if (val == null || val.isEmpty)
+                    return 'New password is required.';
+                  if (val.length < 8)
+                    return 'Password must be at least 8 characters.';
                   return null;
                 },
               ),
@@ -667,14 +701,18 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                   ),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      _obscureConfirm
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
                       size: 20,
                     ),
-                    onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
                   ),
                 ),
                 validator: (val) {
-                  if (val == null || val.isEmpty) return 'Please confirm your new password.';
+                  if (val == null || val.isEmpty)
+                    return 'Please confirm your new password.';
                   return null;
                 },
               ),
@@ -761,9 +799,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       _errorMessage = null;
     });
 
-    final uri = Uri.parse(
-      '${ApiClient.defaultBaseUrl}/api/v1/users/me',
-    );
+    final uri = Uri.parse('${ApiClient.defaultBaseUrl}/api/v1/users/me');
     final email = _emailController.text.trim();
     final body = jsonEncode({
       'name': _nameController.text.trim(),
@@ -800,8 +836,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           final body = jsonDecode(response.body);
           if (body is Map<String, dynamic>) {
             final data = body['data'];
-            decoded =
-                data is Map<String, dynamic> ? data : body;
+            decoded = data is Map<String, dynamic> ? data : body;
           }
         } catch (_) {}
 
@@ -857,8 +892,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusLg),
+        ),
       ),
       child: Form(
         key: _formKey,
@@ -910,7 +946,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 validator: (val) {
                   final v = val?.trim() ?? '';
                   if (v.isEmpty) return 'Name is required.';
-                  if (v.length < 2) return 'Name must be at least 2 characters.';
+                  if (v.length < 2)
+                    return 'Name must be at least 2 characters.';
                   return null;
                 },
               ),
@@ -947,8 +984,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               ),
               const SizedBox(height: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceAlt,
                   borderRadius: BorderRadius.circular(AppColors.radiusMd),

@@ -37,7 +37,8 @@ class ManagerItem {
       status: json['status'] as String? ?? 'active',
       assignedRegion: json['assigned_region'] as String?,
       department: json['department'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime(2026, 1, 1),
     );
   }

@@ -34,9 +34,7 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
       ),
       decoration: const BoxDecoration(
         color: AppColors.background,
-        border: Border(
-          bottom: BorderSide(color: AppColors.line, width: 1.5),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.line, width: 1.5)),
         boxShadow: [
           BoxShadow(
             color: Color.fromRGBO(21, 48, 42, 0.07),

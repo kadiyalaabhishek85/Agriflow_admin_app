@@ -97,9 +97,7 @@ class DashboardLoadingView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const Center(
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
+          const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
         ],
       ),
     );
@@ -142,7 +140,9 @@ class DashboardErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              isNetworkError ? 'Network Connection Error' : 'Unable to Load Dashboard',
+              isNetworkError
+                  ? 'Network Connection Error'
+                  : 'Unable to Load Dashboard',
               style: AppTypography.titleMedium().copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -162,7 +162,10 @@ class DashboardErrorView extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.adminNavy,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppColors.radiusMd),
                 ),

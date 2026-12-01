@@ -11,10 +11,7 @@ import '../controllers/auth_controller.dart';
 class SplashScreen extends StatefulWidget {
   final AuthController authController;
 
-  const SplashScreen({
-    super.key,
-    required this.authController,
-  });
+  const SplashScreen({super.key, required this.authController});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -54,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
               end: Alignment.bottomCenter,
               colors: [
                 AppColors.adminNavyDeep, // #16293F
-                AppColors.adminNavy,     // #1E3A5C
+                AppColors.adminNavy, // #1E3A5C
               ],
             ),
           ),
@@ -65,7 +62,10 @@ class _SplashScreenState extends State<SplashScreen> {
               child: Center(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 24),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 34,
+                    vertical: 24,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -117,7 +117,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
                       // Admin Badge matching HTML .splash-badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(100),
@@ -177,7 +180,9 @@ class _SplashScreenState extends State<SplashScreen> {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.04 * 11,
-                                    color: const Color(0xFFEEF3F9).withValues(alpha: 0.85),
+                                    color: const Color(
+                                      0xFFEEF3F9,
+                                    ).withValues(alpha: 0.85),
                                   ),
                                 ),
                               ],
@@ -189,7 +194,9 @@ class _SplashScreenState extends State<SplashScreen> {
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.04 * 11,
-                              color: const Color(0xFFEEF3F9).withValues(alpha: 0.7),
+                              color: const Color(
+                                0xFFEEF3F9,
+                              ).withValues(alpha: 0.7),
                             ),
                           );
                         },

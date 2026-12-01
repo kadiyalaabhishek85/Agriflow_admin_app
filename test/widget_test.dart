@@ -5,7 +5,9 @@ import 'package:agriflow_admin/core/widgets/status_pill.dart';
 import 'package:agriflow_admin/core/widgets/squircle_icon_button.dart';
 
 void main() {
-  testWidgets('AgriFlowApp foundation smoke test and role switching', (WidgetTester tester) async {
+  testWidgets('AgriFlowApp foundation smoke test and role switching', (
+    WidgetTester tester,
+  ) async {
     // Set a phone-like viewport size for testing
     tester.view.physicalSize = const Size(412, 860);
     tester.view.devicePixelRatio = 1.0;
@@ -13,7 +15,6 @@ void main() {
 
     await tester.pumpWidget(const AgriFlowApp(showcaseMode: true));
     await tester.pump();
-
 
     // 1. Verify Manager initial state (Manager Console title, 5 bottom tabs)
     expect(find.text('MILESTONE 1 VERIFIED'), findsOneWidget);
@@ -38,7 +39,9 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('StatusPill component resolves correct styles', (WidgetTester tester) async {
+  testWidgets('StatusPill component resolves correct styles', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -58,31 +61,39 @@ void main() {
     expect(find.text('Rejected'), findsOneWidget);
   });
 
-  testWidgets('StatusPill maps VisitStatus pending_review and BookingStatus inspected (M11 rec 10)',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              StatusPill.fromStatus('pending_review'),
-              StatusPill.fromStatus('inspected'),
-            ],
+  testWidgets(
+    'StatusPill maps VisitStatus pending_review and BookingStatus inspected (M11 rec 10)',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                StatusPill.fromStatus('pending_review'),
+                StatusPill.fromStatus('inspected'),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    final pendingReview = tester.widget<StatusPill>(find.byType(StatusPill).at(0));
-    expect(pendingReview.label, 'Pending review');
-    expect(pendingReview.type, PillType.warn);
+      final pendingReview = tester.widget<StatusPill>(
+        find.byType(StatusPill).at(0),
+      );
+      expect(pendingReview.label, 'Pending review');
+      expect(pendingReview.type, PillType.warn);
 
-    final inspected = tester.widget<StatusPill>(find.byType(StatusPill).at(1));
-    expect(inspected.label, 'Inspected');
-    expect(inspected.type, PillType.info);
-  });
+      final inspected = tester.widget<StatusPill>(
+        find.byType(StatusPill).at(1),
+      );
+      expect(inspected.label, 'Inspected');
+      expect(inspected.type, PillType.info);
+    },
+  );
 
-  testWidgets('SquircleIconButton triggers onTap callback', (WidgetTester tester) async {
+  testWidgets('SquircleIconButton triggers onTap callback', (
+    WidgetTester tester,
+  ) async {
     bool tapped = false;
     await tester.pumpWidget(
       MaterialApp(

@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/forms/business_form_validation.dart';
 import 'package:agriflow_admin/core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for recording crop inspection on a delivered booking
 /// via POST /api/v1/bookings/{booking_id}/inspect.
 class InspectBookingSheet extends StatefulWidget {
   final bool isSubmitting;
+  final double expectedQuantityKg;
   final Future<bool> Function({
     required double goodQuantityKg,
     required double badQuantityKg,
     String? rejectionReason,
     String? notes,
-  }) onSubmit;
+  })
+  onSubmit;
   final String? Function()? errorMessage;
 
   const InspectBookingSheet({
     super.key,
     required this.isSubmitting,
+    required this.expectedQuantityKg,
     required this.onSubmit,
     this.errorMessage,
   });
@@ -25,12 +30,14 @@ class InspectBookingSheet extends StatefulWidget {
   static Future<bool?> show({
     required BuildContext context,
     required bool isSubmitting,
+    required double expectedQuantityKg,
     required Future<bool> Function({
       required double goodQuantityKg,
       required double badQuantityKg,
       String? rejectionReason,
       String? notes,
-    }) onSubmit,
+    })
+    onSubmit,
     String? Function()? errorMessage,
   }) {
     return showModalBottomSheet<bool>(
@@ -39,6 +46,7 @@ class InspectBookingSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => InspectBookingSheet(
         isSubmitting: isSubmitting,
+        expectedQuantityKg: expectedQuantityKg,
         onSubmit: onSubmit,
         errorMessage: errorMessage,
       ),
@@ -50,31 +58,94 @@ class InspectBookingSheet extends StatefulWidget {
 }
 
 class _InspectBookingSheetState extends State<InspectBookingSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _goodController = TextEditingController();
-  final _badController = TextEditingController();
-  final _reasonController = TextEditingController();
-  final _notesController = TextEditingController();
+  late final FormGroup _form;
+  final _goodFocusNode = FocusNode();
+  final _badFocusNode = FocusNode();
+  final _reasonFocusNode = FocusNode();
+  final _notesFocusNode = FocusNode();
   bool _submitting = false;
   String? _localError;
 
   @override
+  void initState() {
+    super.initState();
+    _form = FormGroup({
+      'good_quantity_kg': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+        ],
+      ),
+      'bad_quantity_kg': FormControl<String>(
+        validators: [
+          BusinessFormValidation.decimal(
+            decimalPlaces: 2,
+            isRequired: true,
+            minimum: 0,
+          ),
+          BusinessFormValidation.sumEqualsValue(
+            firstControl: 'good_quantity_kg',
+            secondControl: 'bad_quantity_kg',
+            total: widget.expectedQuantityKg,
+          ),
+        ],
+      ),
+      'rejection_reason': FormControl<String>(),
+      'notes': FormControl<String>(),
+    });
+    _form.control('bad_quantity_kg').updateValueAndValidity();
+    _form.control('good_quantity_kg').valueChanges.listen((_) {
+      _form.control('bad_quantity_kg').updateValueAndValidity();
+    });
+  }
+
+  @override
   void dispose() {
-    _goodController.dispose();
-    _badController.dispose();
-    _reasonController.dispose();
-    _notesController.dispose();
+    _form.dispose();
+    _goodFocusNode.dispose();
+    _badFocusNode.dispose();
+    _reasonFocusNode.dispose();
+    _notesFocusNode.dispose();
     super.dispose();
   }
 
+  void _focusFirstInvalid() {
+    final field = BusinessFormValidation.firstInvalidControl(_form, const [
+      'good_quantity_kg',
+      'bad_quantity_kg',
+      'rejection_reason',
+      'notes',
+    ]);
+    switch (field) {
+      case 'good_quantity_kg':
+        _goodFocusNode.requestFocus();
+      case 'bad_quantity_kg':
+        _badFocusNode.requestFocus();
+      case 'rejection_reason':
+        _reasonFocusNode.requestFocus();
+      case 'notes':
+        _notesFocusNode.requestFocus();
+    }
+  }
+
   Future<void> _handleSubmit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final good = double.tryParse(_goodController.text.trim()) ?? -1;
-    final bad = double.tryParse(_badController.text.trim()) ?? -1;
-    if (good < 0 || bad < 0) {
-      setState(() => _localError = 'Quantities must be zero or greater.');
+    _form.control('bad_quantity_kg').updateValueAndValidity();
+    if (!_form.valid) {
+      _focusFirstInvalid();
       return;
     }
+    final good = double.parse(
+      _form.control('good_quantity_kg').value.toString().trim(),
+    );
+    final bad = double.parse(
+      _form.control('bad_quantity_kg').value.toString().trim(),
+    );
+    final rejectionReason = (_form.control('rejection_reason').value as String?)
+        ?.trim();
+    final notes = (_form.control('notes').value as String?)?.trim();
 
     setState(() {
       _submitting = true;
@@ -83,10 +154,10 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
     final success = await widget.onSubmit(
       goodQuantityKg: good,
       badQuantityKg: bad,
-      rejectionReason: _reasonController.text.trim().isEmpty
+      rejectionReason: rejectionReason == null || rejectionReason.isEmpty
           ? null
-          : _reasonController.text.trim(),
-      notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+          : rejectionReason,
+      notes: notes == null || notes.isEmpty ? null : notes,
     );
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -95,9 +166,20 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
       Navigator.of(context).pop(true);
       return;
     }
-    setState(() {
-      _localError = widget.errorMessage?.call() ?? 'Could not record inspection.';
-    });
+    final message =
+        widget.errorMessage?.call() ?? 'Could not record inspection.';
+    final formError = BusinessFormValidation.applyServerMessage(
+      _form,
+      message,
+      fieldOrder: const [
+        'good_quantity_kg',
+        'bad_quantity_kg',
+        'rejection_reason',
+        'notes',
+      ],
+    );
+    setState(() => _localError = formError);
+    _focusFirstInvalid();
   }
 
   InputDecoration _decoration(String hint) {
@@ -120,9 +202,9 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
   Widget _label(String text) {
     return Text(
       text,
-      style: AppTypography.bodySmall(color: AppColors.text).copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+      style: AppTypography.bodySmall(
+        color: AppColors.text,
+      ).copyWith(fontWeight: FontWeight.w700),
     );
   }
 
@@ -140,8 +222,8 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
         top: 16,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: Form(
-        key: _formKey,
+      child: ReactiveForm(
+        formGroup: _form,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -157,7 +239,9 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                     children: [
                       Text(
                         'CROP INSPECTION',
-                        style: AppTypography.eyebrow(color: AppColors.canopyDeep),
+                        style: AppTypography.eyebrow(
+                          color: AppColors.canopyDeep,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -168,7 +252,10 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                   ),
                   IconButton(
                     onPressed: busy ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -181,16 +268,24 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                       children: [
                         _label('Good Quantity (kg) *'),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _goodController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          formControlName: 'good_quantity_kg',
+                          focusNode: _goodFocusNode,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: _decoration('e.g. 950.0'),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n < 0) return 'Invalid';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: BusinessFormValidation.clearServerError,
                         ),
                       ],
                     ),
@@ -202,16 +297,26 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                       children: [
                         _label('Bad Quantity (kg) *'),
                         const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _badController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ReactiveTextField<String>(
+                          formControlName: 'bad_quantity_kg',
+                          focusNode: _badFocusNode,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           decoration: _decoration('e.g. 50.0'),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) return 'Required';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n < 0) return 'Invalid';
-                            return null;
+                          validationMessages: {
+                            BusinessFormValidation.requiredTrimmed: (_) =>
+                                'Required',
+                            ValidationMessage.number: (_) =>
+                                'Enter a non-negative number with up to 2 decimals.',
+                            BusinessFormValidation.minValue: (_) =>
+                                'Must be zero or greater.',
+                            BusinessFormValidation.sumMismatch: (_) =>
+                                'Good and bad quantities must equal the booked quantity (${widget.expectedQuantityKg} kg).',
+                            BusinessFormValidation.server: (error) =>
+                                error.toString(),
                           },
+                          onChanged: BusinessFormValidation.clearServerError,
                         ),
                       ],
                     ),
@@ -221,17 +326,21 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
               const SizedBox(height: 14),
               _label('Rejection Reason'),
               const SizedBox(height: 6),
-              TextFormField(
-                controller: _reasonController,
+              ReactiveTextField<String>(
+                formControlName: 'rejection_reason',
+                focusNode: _reasonFocusNode,
                 decoration: _decoration('Optional — if quality is rejected'),
+                onChanged: BusinessFormValidation.clearServerError,
               ),
               const SizedBox(height: 14),
               _label('Notes'),
               const SizedBox(height: 6),
-              TextFormField(
-                controller: _notesController,
+              ReactiveTextField<String>(
+                formControlName: 'notes',
+                focusNode: _notesFocusNode,
                 maxLines: 3,
                 decoration: _decoration('Optional observations'),
+                onChanged: BusinessFormValidation.clearServerError,
               ),
               if (_localError != null) ...[
                 const SizedBox(height: 12),
@@ -241,7 +350,9 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.alert.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.alert.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.alert.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Text(
                     _localError!,
@@ -256,7 +367,9 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopyDeep,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.canopyDeep.withValues(alpha: 0.6),
+                  disabledBackgroundColor: AppColors.canopyDeep.withValues(
+                    alpha: 0.6,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -279,7 +392,9 @@ class _InspectBookingSheetState extends State<InspectBookingSheet> {
                           const SizedBox(width: 8),
                           Text(
                             'Submit Inspection',
-                            style: AppTypography.titleSmall(color: Colors.white),
+                            style: AppTypography.titleSmall(
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ),

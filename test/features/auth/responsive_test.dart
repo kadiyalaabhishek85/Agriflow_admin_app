@@ -32,7 +32,8 @@ class MockAuthRepo implements AuthRepository {
   }) async {}
 
   @override
-  Future<AuthUser> getCurrentUser({required String accessToken}) async => throw UnimplementedError();
+  Future<AuthUser> getCurrentUser({required String accessToken}) async =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -45,52 +46,54 @@ void main() {
     ];
 
     for (final dim in phoneDimensions) {
-      testWidgets('Startup screen renders cleanly without overflow on ${dim['name']}', (tester) async {
-        final size = dim['size'] as Size;
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+      testWidgets(
+        'Startup screen renders cleanly without overflow on ${dim['name']}',
+        (tester) async {
+          final size = dim['size'] as Size;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
 
-        final controller = AuthController(repository: MockAuthRepo());
+          final controller = AuthController(repository: MockAuthRepo());
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: SplashScreen(authController: controller),
-          ),
-        );
-        await tester.pump();
+          await tester.pumpWidget(
+            MaterialApp(home: SplashScreen(authController: controller)),
+          );
+          await tester.pump();
 
-        // Verify elements are visible
-        expect(find.text('Sri Siva Sai Seeds'), findsOneWidget);
-        expect(find.text('ADMIN CONSOLE'), findsOneWidget);
-        expect(find.text('Tap anywhere to continue'), findsOneWidget);
+          // Verify elements are visible
+          expect(find.text('Sri Siva Sai Seeds'), findsOneWidget);
+          expect(find.text('ADMIN CONSOLE'), findsOneWidget);
+          expect(find.text('Tap anywhere to continue'), findsOneWidget);
 
-        // Verify no RenderFlex overflow
-        expect(tester.takeException(), isNull);
-      });
+          // Verify no RenderFlex overflow
+          expect(tester.takeException(), isNull);
+        },
+      );
 
-      testWidgets('Login screen renders cleanly without overflow on ${dim['name']}', (tester) async {
-        final size = dim['size'] as Size;
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+      testWidgets(
+        'Login screen renders cleanly without overflow on ${dim['name']}',
+        (tester) async {
+          final size = dim['size'] as Size;
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
 
-        final controller = AuthController(repository: MockAuthRepo());
+          final controller = AuthController(repository: MockAuthRepo());
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: LoginScreen(authController: controller),
-          ),
-        );
-        await tester.pump();
+          await tester.pumpWidget(
+            MaterialApp(home: LoginScreen(authController: controller)),
+          );
+          await tester.pump();
 
-        // Verify elements are visible
-        expect(find.text('Sri Siva Sai Seeds Admin Console'), findsOneWidget);
-        expect(find.text('Log in'), findsOneWidget);
+          // Verify elements are visible
+          expect(find.text('Sri Siva Sai Seeds Admin Console'), findsOneWidget);
+          expect(find.text('Log in'), findsOneWidget);
 
-        // Verify no RenderFlex overflow
-        expect(tester.takeException(), isNull);
-      });
+          // Verify no RenderFlex overflow
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 }

@@ -20,7 +20,10 @@ class BillingMetrics {
   });
 
   /// Computes metrics safely from a list of transactions.
-  factory BillingMetrics.fromTransactions(List<BillingTransactionItem> items, {int? totalCount}) {
+  factory BillingMetrics.fromTransactions(
+    List<BillingTransactionItem> items, {
+    int? totalCount,
+  }) {
     double collected = 0.0;
     double payouts = 0.0;
     double pending = 0.0;
@@ -51,17 +54,29 @@ class BillingMetrics {
   String get displayTotalInvoices => totalInvoices.toString();
 
   String get displayTotalCollected {
-    final formatter = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final formatter = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
     return formatter.format(totalCollected);
   }
 
   String get displayTotalPayouts {
-    final formatter = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final formatter = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
     return formatter.format(totalPayouts);
   }
 
   String get displayPendingAmount {
-    final formatter = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+    final formatter = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
     return formatter.format(pendingAmount);
   }
 

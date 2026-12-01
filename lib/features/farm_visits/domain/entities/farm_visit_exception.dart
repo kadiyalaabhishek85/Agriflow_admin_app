@@ -18,7 +18,8 @@ abstract class FarmVisitException implements AppApiException {
 
 class FarmVisitNetworkException extends FarmVisitException {
   const FarmVisitNetworkException([
-    String message = 'Network connection failed. Please check your internet connection.',
+    String message =
+        'Network connection failed. Please check your internet connection.',
   ]) : super(message, 0);
 }
 
@@ -48,10 +49,7 @@ class FarmVisitConflictException extends FarmVisitException {
 }
 
 class FarmVisitValidationException extends FarmVisitException {
-  const FarmVisitValidationException(
-    super.message, [
-    super.statusCode = 422,
-  ]);
+  const FarmVisitValidationException(super.message, [super.statusCode = 422]);
 }
 
 class FarmVisitServerException extends FarmVisitException {

@@ -5,21 +5,13 @@ import '../../domain/entities/farm_visit_pagination.dart';
 import '../../domain/repositories/farm_visit_repository.dart';
 import '../../../../core/network/error_sanitizer.dart';
 
-enum FarmVisitViewStatus {
-  initial,
-  loading,
-  success,
-  error,
-}
+enum FarmVisitViewStatus { initial, loading, success, error }
 
 class FarmVisitController extends ChangeNotifier {
   final FarmVisitRepository repository;
   final String accessToken;
 
-  FarmVisitController({
-    required this.repository,
-    required this.accessToken,
-  });
+  FarmVisitController({required this.repository, required this.accessToken});
 
   FarmVisitViewStatus _status = FarmVisitViewStatus.initial;
   FarmVisitViewStatus get status => _status;
@@ -142,7 +134,10 @@ class FarmVisitController extends ChangeNotifier {
     } catch (e) {
       if (epoch != _loadEpoch) return;
       _status = FarmVisitViewStatus.error;
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Loading farm visits');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading farm visits',
+      );
     } finally {
       if (epoch == _loadEpoch) {
         notifyListeners();
@@ -172,7 +167,10 @@ class FarmVisitController extends ChangeNotifier {
     } on FarmVisitException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Refreshing farm visits');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Refreshing farm visits',
+      );
     } finally {
       _isRefreshing = false;
       notifyListeners();
@@ -253,7 +251,10 @@ class FarmVisitController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Scheduling visit');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Scheduling visit',
+      );
       return false;
     } finally {
       _actionInFlightId = null;
@@ -293,7 +294,10 @@ class FarmVisitController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Completing visit');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Completing visit',
+      );
       return false;
     } finally {
       _actionInFlightId = null;
@@ -327,7 +331,10 @@ class FarmVisitController extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Creating visit');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Creating visit',
+      );
       return false;
     } finally {
       _isSubmitting = false;
@@ -348,7 +355,10 @@ class FarmVisitController extends ChangeNotifier {
       _errorMessage = e.message;
       return null;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Sending visit reminders');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Sending visit reminders',
+      );
       return null;
     }
   }
@@ -382,7 +392,10 @@ class FarmVisitController extends ChangeNotifier {
       notifyListeners();
       rethrow;
     } catch (e) {
-      _errorMessage = ErrorSanitizer.sanitize(e, defaultAction: 'Uploading visit photo');
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Uploading visit photo',
+      );
       notifyListeners();
       rethrow;
     }

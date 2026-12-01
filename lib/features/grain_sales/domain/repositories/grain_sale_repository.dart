@@ -4,7 +4,8 @@ import '../entities/grain_sale_pagination.dart';
 /// Abstract contract for Grain Sales data access.
 abstract class GrainSaleRepository {
   /// Fetches paginated grain sales with optional search, status filtering, and sorting.
-  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})> getGrainSales({
+  Future<({List<GrainSaleItem> items, GrainSalePagination pagination})>
+  getGrainSales({
     required String accessToken,
     int page = 1,
     int pageSize = 20,
@@ -51,7 +52,6 @@ abstract class GrainSaleRepository {
   });
 
   /// Fetches farmer lookup catalog for dropdown and enrichment.
-  Future<Map<String, ({String name, String phone, String? village})>> getFarmerLookup({
-    required String accessToken,
-  });
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken});
 }
