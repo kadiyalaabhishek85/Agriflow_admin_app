@@ -238,10 +238,14 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
                   ),
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.line),
                     ),
                     child: ReactiveDropdownField<String>(
@@ -254,7 +258,8 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
                       ),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
                       validationMessages: {
                         ValidationMessage.required: (_) =>

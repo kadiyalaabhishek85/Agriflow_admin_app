@@ -218,7 +218,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
               children: [
                 Text(
                   'Manage requests',
-                  style: AppTypography.eyebrow(color: AppColors.textMuted),
+                  style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 Text(
                   'Seed Purchase Requests',
@@ -269,7 +269,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                 )
               : null,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: AppColors.surfaceAlt,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,
@@ -332,9 +332,11 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
                   selected: isSelected,
                   onSelected: (_) => widget.controller.setFilter(f.$1),
                   backgroundColor: AppColors.surface,
-                  selectedColor: AppColors.canopy,
+                  selectedColor: AppColors.adminNavyDeep,
                   side: BorderSide(
-                    color: isSelected ? AppColors.canopy : AppColors.line,
+                    color: isSelected
+                        ? AppColors.adminNavyDeep
+                        : AppColors.line,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(100),

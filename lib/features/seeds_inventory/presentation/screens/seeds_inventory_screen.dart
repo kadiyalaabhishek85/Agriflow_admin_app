@@ -456,7 +456,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isWarning ? AppColors.bad : AppColors.adminNavy)
+              ? (isWarning ? AppColors.bad : AppColors.adminNavyDeep)
               : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(

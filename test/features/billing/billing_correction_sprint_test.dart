@@ -894,6 +894,26 @@ void main() {
       );
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     });
+
+    test('Default downloader builds a receipt with bundled branding', () async {
+      Uint8List? generatedPdf;
+      final downloader = AndroidReceiptDownloader(
+        saveFile: (bytes, _) async {
+          generatedPdf = bytes;
+          return 'test-location';
+        },
+      );
+
+      final result = await downloader.download(
+        data: BillingReceiptData.from(
+          _tx(id: 'tx-branded', status: 'completed', invoice: 'INV-BRANDED'),
+        ),
+      );
+
+      expect(result.success, isTrue);
+      expect(generatedPdf, isNotNull);
+      expect(String.fromCharCodes(generatedPdf!.take(4)), '%PDF');
+    });
   });
 
   group('Correction Sprint — Download failure handling (39-42)', () {

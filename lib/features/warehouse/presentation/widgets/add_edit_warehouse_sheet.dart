@@ -63,7 +63,15 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
           ),
         ],
       ),
-      'location': FormControl<String>(value: w?.location ?? ''),
+      'location': FormControl<String>(
+        value: w?.location ?? '',
+        validators: [
+          BusinessFormValidation.trimmedText(
+            isRequired: true,
+            minLength: 2,
+          ),
+        ],
+      ),
       'address': FormControl<String>(
         value: w?.address ?? '',
         validators: [
@@ -80,7 +88,12 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
           ),
         ],
       ),
-      'contact_number': FormControl<String>(value: w?.contactNumber ?? ''),
+      'contact_number': FormControl<String>(
+        value: w?.contactNumber ?? '',
+        validators: [
+          BusinessFormValidation.trimmedText(isRequired: true),
+        ],
+      ),
     });
     _isActive = w?.isActive ?? true;
   }
@@ -97,9 +110,9 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
   void _focusFirstInvalid() {
     final field = BusinessFormValidation.firstInvalidControl(_form, const [
       'name',
+      'location',
       'address',
       'capacity_qtl',
-      'location',
       'contact_number',
     ]);
     if (field != null) _focusNodes[field]?.requestFocus();
@@ -253,13 +266,17 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
                   const SizedBox(height: 14),
 
                   // Location (City/Town/District)
-                  _label('Location / District'),
+                  _label('Location / District *'),
                   const SizedBox(height: 6),
                   ReactiveTextField<String>(
                     formControlName: 'location',
                     focusNode: _focusNodes['location'],
                     decoration: _decoration('e.g. Adoni, Kurnool'),
                     validationMessages: {
+                      BusinessFormValidation.requiredTrimmed: (_) =>
+                          'Location is required.',
+                      BusinessFormValidation.minLengthTrimmed: (_) =>
+                          'Location must be at least 2 characters.',
                       BusinessFormValidation.server: (error) =>
                           error.toString(),
                     },
@@ -316,7 +333,7 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
                   const SizedBox(height: 14),
 
                   // Contact Number
-                  _label('Contact Number'),
+                  _label('Contact Number *'),
                   const SizedBox(height: 6),
                   ReactiveTextField<String>(
                     formControlName: 'contact_number',
@@ -324,6 +341,8 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
                     keyboardType: TextInputType.phone,
                     decoration: _decoration('e.g. +91 98765 43210'),
                     validationMessages: {
+                      BusinessFormValidation.requiredTrimmed: (_) =>
+                          'Contact number is required.',
                       BusinessFormValidation.server: (error) =>
                           error.toString(),
                     },
@@ -422,7 +441,7 @@ class _AddEditWarehouseSheetState extends State<AddEditWarehouseSheet> {
                         flex: 2,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.canopy,
+                            backgroundColor: AppColors.adminNavy,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(

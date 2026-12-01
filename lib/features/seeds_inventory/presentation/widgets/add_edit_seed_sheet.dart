@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/network/error_sanitizer.dart';
@@ -103,7 +104,6 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   late final TextEditingController _maxOrderController;
   late final TextEditingController _stockQtlController;
   late final TextEditingController _descController;
-  late final TextEditingController _imageUrlController;
 
   String? _nameError;
   String? _cropTypeError;
@@ -121,9 +121,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   late List<String> _selectedWarehouseIds;
   String? _cropTypeSelection;
   String? _varietySelection;
+  String? _imageUrl;
   bool _isSubmitting = false;
   bool _isUploading = false;
-  bool _showImageInput = false;
   late final SeedImagePicker _imagePicker;
 
   bool get isEditing => widget.seed != null;
@@ -210,7 +210,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: enabled ? AppColors.surface : AppColors.surfaceAlt,
+            color: AppColors.surfaceAlt,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: errorText == null ? AppColors.line : AppColors.bad,
@@ -284,7 +284,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       text: seed != null ? seed.displayStockQtl : '',
     );
     _descController = TextEditingController(text: seed?.description ?? '');
-    _imageUrlController = TextEditingController(text: seed?.imageUrl ?? '');
+    _imageUrl = seed?.imageUrl?.trim();
+    if (_imageUrl?.isEmpty == true) _imageUrl = null;
     _isActive = seed?.isActive ?? true;
 
     // Initialize selected warehouse IDs from seed or fallback to warehouseId
@@ -324,7 +325,6 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     _maxOrderController.dispose();
     _stockQtlController.dispose();
     _descController.dispose();
-    _imageUrlController.dispose();
     super.dispose();
   }
 
@@ -444,10 +444,6 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     final desc = _descController.text.trim().isNotEmpty
         ? _descController.text.trim()
         : null;
-    final imageUrl = _imageUrlController.text.trim().isNotEmpty
-        ? _imageUrlController.text.trim()
-        : null;
-
     setState(() {
       _isSubmitting = true;
       _submitError = null;
@@ -468,7 +464,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         stockKg: stockKg,
         warehouseIds: _selectedWarehouseIds,
         description: desc,
-        imageUrl: imageUrl,
+        imageUrl: _imageUrl,
         isActive: _isActive,
       );
     } else {
@@ -484,7 +480,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         stockKg: stockKg,
         warehouseIds: _selectedWarehouseIds,
         description: desc,
-        imageUrl: imageUrl,
+        imageUrl: _imageUrl,
       );
     }
 
@@ -503,7 +499,40 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     }
   }
 
-  Future<void> _handleImageUpload() async {
+  Future<void> _chooseImageSource() async {
+    if (widget.onUploadImage == null || _isUploading || _isSubmitting) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from Gallery'),
+                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Take Photo'),
+                onTap: () => Navigator.of(context).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || source == null) return;
+    await _handleImageUpload(source);
+  }
+
+  Future<void> _handleImageUpload(ImageSource source) async {
     if (widget.onUploadImage == null) return;
     setState(() {
       _isUploading = true;
@@ -511,8 +540,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     });
 
     try {
-      final picked = await _imagePicker.pickImage();
-      // User cancelled the gallery — return to idle without an error.
+      final picked = await _imagePicker.pickImageFrom(source);
       if (picked == null) return;
 
       final url = await widget.onUploadImage!(
@@ -524,8 +552,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       if (mounted) {
         if (url != null && url.isNotEmpty) {
           setState(() {
-            _imageUrlController.text = url;
-            _showImageInput = false;
+            _imageUrl = url;
           });
         } else {
           setState(
@@ -538,8 +565,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       if (mounted) setState(() => _uploadError = e.message);
     } catch (_) {
       // Never display raw exception text — fixed safe message only.
-      if (mounted)
+      if (mounted) {
         setState(() => _uploadError = ErrorSanitizer.genericErrorMessage);
+      }
     } finally {
       if (mounted) setState(() => _isUploading = false);
     }
@@ -629,6 +657,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
               // 2. Seed Name
               AppTextField(
+                fillColor: AppColors.surfaceAlt,
                 label: 'Seed Name *',
                 controller: _nameController,
                 hint: 'e.g. BPT-5204 (Samba Mahsuri)',
@@ -685,6 +714,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               if (_cropTypeSelection == 'Other') ...[
                 const SizedBox(height: 10),
                 AppTextField(
+                  fillColor: AppColors.surfaceAlt,
                   label: 'Custom Crop Type *',
                   controller: _cropTypeController,
                   hint: 'Enter crop type',
@@ -695,6 +725,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               if (_varietySelection == 'Other') ...[
                 const SizedBox(height: 10),
                 AppTextField(
+                  fillColor: AppColors.surfaceAlt,
                   label: 'Custom Variety *',
                   controller: _varietyController,
                   hint: 'Enter seed variety',
@@ -710,6 +741,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                 children: [
                   Expanded(
                     child: AppTextField(
+                      fillColor: AppColors.surfaceAlt,
                       label: 'Base Price / kg (₹) *',
                       controller: _priceController,
                       hint: '65.50',
@@ -723,6 +755,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppTextField(
+                      fillColor: AppColors.surfaceAlt,
                       label: 'Stock (Quintals) *',
                       controller: _stockQtlController,
                       hint: '100.00',
@@ -749,6 +782,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
               // 6. Max Order Quantity
               AppTextField(
+                fillColor: AppColors.surfaceAlt,
                 key: const ValueKey('seed-max-order-quantity'),
                 label: 'Maximum Order Quantity (Kg)',
                 controller: _maxOrderController,
@@ -773,6 +807,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
               // 8. Description
               AppTextField(
+                fillColor: AppColors.surfaceAlt,
                 label: 'Description',
                 controller: _descController,
                 hint: 'High yield pest resistant variety details...',
@@ -873,7 +908,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   }
 
   Widget _buildImageSection() {
-    final hasImage = _imageUrlController.text.trim().isNotEmpty;
+    final imageUrl = _imageUrl?.trim();
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -886,43 +922,68 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Text(
                   'Seed Product Image',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.caption(
                     color: AppColors.text,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              if (hasImage)
-                TextButton.icon(
-                  onPressed: _isSubmitting
+              if (widget.onUploadImage != null) ...[
+                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  onPressed: _isUploading || _isSubmitting
                       ? null
-                      : () => setState(() {
-                          _imageUrlController.clear();
-                          _showImageInput = true;
-                        }),
-                  icon: const Icon(Icons.close, size: 14, color: AppColors.bad),
+                      : _chooseImageSource,
+                  icon: _isUploading
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          hasImage
+                              ? Icons.edit_outlined
+                              : Icons.cloud_upload_outlined,
+                          size: 16,
+                        ),
                   label: Text(
-                    'Remove',
-                    style: AppTypography.caption(color: AppColors.bad),
+                    _isUploading
+                        ? 'Uploading...'
+                        : hasImage
+                        ? 'Replace Image'
+                        : 'Upload Image',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.canopy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 8),
-
           if (hasImage) ...[
+            const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(
                 height: 100,
                 width: double.infinity,
                 child: Image.network(
-                  _imageUrlController.text.trim(),
+                  imageUrl,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
                     color: AppColors.line,
@@ -938,118 +999,15 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              _imageUrlController.text.trim(),
-              style: AppTypography.caption(color: AppColors.textMuted),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ] else ...[
-            if (!_showImageInput) ...[
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final enterUrlButton = OutlinedButton.icon(
-                    onPressed: () => setState(() => _showImageInput = true),
-                    icon: const Icon(Icons.link, size: 16),
-                    label: const Text(
-                      'Enter Image URL',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.text,
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                  );
-                  final uploadButton = widget.onUploadImage == null
-                      ? null
-                      : ElevatedButton.icon(
-                          onPressed: _isUploading ? null : _handleImageUpload,
-                          icon: _isUploading
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.cloud_upload_outlined,
-                                  size: 16,
-                                ),
-                          label: Text(
-                            _isUploading ? 'Uploading...' : 'Upload Image',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.canopy,
-                            foregroundColor: Colors.white,
-                          ),
-                        );
-
-                  if (constraints.maxWidth < 260) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        enterUrlButton,
-                        if (uploadButton != null) ...[
-                          const SizedBox(height: 8),
-                          uploadButton,
-                        ],
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      Expanded(child: enterUrlButton),
-                      if (uploadButton != null) ...[
-                        const SizedBox(width: 8),
-                        Expanded(child: uploadButton),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: AppTextField(
-                      label: 'Image URL',
-                      controller: _imageUrlController,
-                      hint: 'https://.../seed.jpg',
-                      enabled: !_isSubmitting,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: ElevatedButton(
-                      onPressed: () => setState(() {}),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.canopy,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
-                      child: const Text(
-                        'Preview',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ],
-
+          if (!hasImage && widget.onUploadImage == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'No image selected.',
+                style: AppTypography.caption(color: AppColors.textMuted),
+              ),
+            ),
           if (_uploadError != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -1102,6 +1060,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
             children: [
               Expanded(
                 child: AppTextField(
+                  fillColor: AppColors.surfaceAlt,
                   label: 'Grade A',
                   controller: _priceGradeAController,
                   hint: '75.00',
@@ -1115,6 +1074,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: AppTextField(
+                  fillColor: AppColors.surfaceAlt,
                   label: 'Grade B',
                   controller: _priceGradeBController,
                   hint: '70.00',
@@ -1128,6 +1088,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: AppTextField(
+                  fillColor: AppColors.surfaceAlt,
                   label: 'Grade C',
                   controller: _priceGradeCController,
                   hint: '65.00',

@@ -1618,6 +1618,11 @@ void main() {
         expect(find.text('Grain Sales'), findsOneWidget);
         expect(find.text('PROCUREMENT DESK'), findsOneWidget);
         expect(find.text('Log Crop'), findsOneWidget);
+        final title = tester.getRect(find.text('Grain Sales'));
+        final action = tester.getRect(
+          find.widgetWithText(ElevatedButton, 'Log Crop'),
+        );
+        expect((title.center.dy - action.center.dy).abs(), lessThan(24));
       },
     );
 
@@ -1692,14 +1697,60 @@ void main() {
         expect(find.byKey(const Key('grain_chip_pending')), findsOneWidget);
         expect(find.byKey(const Key('grain_chip_received')), findsOneWidget);
         expect(find.byKey(const Key('grain_chip_approved')), findsOneWidget);
+        expect(find.byKey(const Key('grain_chip_rejected')), findsNothing);
+        expect(find.byKey(const Key('grain_chip_paid')), findsNothing);
+        expect(find.text('Show more'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('grain_show_more_filters')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('grain_chip_rejected')), findsOneWidget);
         expect(find.byKey(const Key('grain_chip_paid')), findsOneWidget);
+        expect(find.text('Show less'), findsOneWidget);
         expect(find.text('Pending / Received'), findsNothing);
         expect(find.text('All (1)'), findsOneWidget);
         expect(find.text('Approved (1)'), findsOneWidget);
         expect(find.text('Rejected (0)'), findsOneWidget);
       },
     );
+
+    testWidgets('Grain sales list ends with a summary of loaded records', (
+      tester,
+    ) async {
+      await controller.loadSales();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GrainSaleScreen(controller: controller, onBack: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final summary = find.byKey(const Key('grain_sale_summary'));
+      expect(summary, findsOneWidget);
+      expect(
+        find.descendant(
+          of: summary,
+          matching: find.text('1 record currently loaded'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: summary, matching: find.text('2500.00 kg')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: summary, matching: find.text('2400.00 kg')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: summary, matching: find.text('100.00 kg')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: summary, matching: find.text('₹108000.00')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'LogReceivedCropSheet shows inline error when Good + Wastage does not equal Raw',

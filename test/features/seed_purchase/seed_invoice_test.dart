@@ -58,11 +58,14 @@ void main() {
         final data = SeedInvoiceData.fromItem(_item());
 
         expect(data.invoiceNumber, 'INV-0042');
+        expect(data.purchaseId, 'purchase-1');
         expect(data.fileName, 'invoice_INV-0042.pdf');
         expect(data.farmerName, 'Asha Rao');
         expect(data.farmerPhone, '9876543210');
+        expect(data.farmerId, 'farmer-1');
         expect(data.seedName, 'Sahyadri Red');
         expect(data.seedVariety, 'Rubi');
+        expect(data.seedId, 'seed-1');
         expect(data.quantity, '250.0 kg (2.50 Qtl)');
         expect(data.pricePerKg, '₹48.50');
         expect(data.totalAmount, '₹12125.00');
@@ -87,10 +90,18 @@ void main() {
         font.offsetInBytes,
         font.lengthInBytes,
       );
+      final logo = await rootBundle.load(
+        'assets/images/sri_siva_sai_seeds_logo.png',
+      );
+      final logoBytes = logo.buffer.asUint8List(
+        logo.offsetInBytes,
+        logo.lengthInBytes,
+      );
 
       final bytes = await buildSeedInvoicePdf(
         SeedInvoiceData.fromItem(_item()),
         fontBytes: fontBytes,
+        logoBytes: logoBytes,
         compress: false,
       );
 
@@ -101,6 +112,22 @@ void main() {
 
   group('M11 E — AndroidInvoiceDownloader seams', () {
     SeedInvoiceData data() => SeedInvoiceData.fromItem(_item());
+
+    test('default download builds branded PDF from bundled assets', () async {
+      List<int>? savedBytes;
+      final downloader = AndroidInvoiceDownloader(
+        saveFile: (bytes, fileName) async {
+          savedBytes = bytes;
+          return '/downloads/$fileName';
+        },
+      );
+
+      final result = await downloader.download(data: data());
+
+      expect(result.success, isTrue);
+      expect(savedBytes, isNotNull);
+      expect(String.fromCharCodes(savedBytes!.take(4)), '%PDF');
+    });
 
     test('success path returns fixed message and saved location', () async {
       late SeedInvoiceData seen;

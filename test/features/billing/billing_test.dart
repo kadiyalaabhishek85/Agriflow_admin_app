@@ -46,6 +46,7 @@ class _MockBillingRemoteDataSource implements BillingRemoteDataSource {
   int createTransactionCallCount = 0;
   int payTransactionCallCount = 0;
   int getFarmersCallCount = 0;
+  String? lastSearchRequested;
   String? lastPaidId;
   String? lastPaidDescription;
   String? lastCreatedDirection;
@@ -70,6 +71,7 @@ class _MockBillingRemoteDataSource implements BillingRemoteDataSource {
     getTransactionsCallCount++;
     statusesRequested.add(status);
     directionsRequested.add(direction);
+    lastSearchRequested = search;
     if (errorToThrow != null) throw errorToThrow!;
 
     var filtered = List<BillingTransactionItem>.from(transactionsToReturn);
@@ -756,6 +758,10 @@ void main() {
     testWidgets(
       'LogTransactionSheet validates inputs and submits with inline error support',
       (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
         String? capturedFarmerId;
         double? capturedAmount;
         String? capturedDirection;
@@ -806,7 +812,7 @@ void main() {
 
         // Tapping submit without farmer shows validation error
         await tester.tap(find.text('Submit Record'));
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(find.text('Please select a farmer account.'), findsOneWidget);
 
         // Select farmer, enter invalid amount
@@ -816,15 +822,17 @@ void main() {
         await tester.tap(find.text('QA Farmer (9144795385)').last);
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Submit Record'));
         await tester.tap(find.text('Submit Record'));
         await tester.pump();
-        expect(
-          find.text('Please enter a valid amount greater than ₹0.'),
-          findsOneWidget,
-        );
+        expect(find.text('Amount is required.'), findsOneWidget);
 
         // Enter valid amount & description -> calls onSubmit and shows returned error inline
-        await tester.enterText(find.byType(TextField).at(0), '5000');
+        await tester.ensureVisible(find.byKey(const Key('transaction_amount')));
+        await tester.enterText(
+          find.byKey(const Key('transaction_amount')),
+          '5000',
+        );
         await tester.enterText(
           find.byType(TextField).at(1),
           'seed sale for 5000',
@@ -858,6 +866,34 @@ void main() {
         expect(find.byType(BillingCard), findsAtLeastNWidgets(1));
       },
     );
+
+    testWidgets('Billing search applies only after submit and clears', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BillingScreen(controller: controller, onBack: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.transactions, hasLength(2));
+      final initialSearch = mockDs.lastSearchRequested;
+
+      await tester.enterText(find.byType(TextField).first, 'INV-2026-001');
+      await tester.pumpAndSettle();
+      expect(controller.transactions, hasLength(2));
+      expect(mockDs.lastSearchRequested, initialSearch);
+
+      await tester.tap(find.byKey(const Key('billing_search_submit_btn')));
+      await tester.pumpAndSettle();
+      expect(controller.transactions, hasLength(1));
+      expect(mockDs.lastSearchRequested, 'INV-2026-001');
+
+      await tester.tap(find.byKey(const Key('billing_search_clear_btn')));
+      await tester.pumpAndSettle();
+      expect(controller.transactions, hasLength(2));
+      expect(mockDs.lastSearchRequested, isNull);
+    });
 
     testWidgets(
       'Tapping Add Bill submits new record and shows it in BillingScreen',

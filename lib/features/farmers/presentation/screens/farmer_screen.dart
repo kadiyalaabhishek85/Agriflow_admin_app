@@ -627,7 +627,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
         : filter[0].toUpperCase() + filter.substring(1);
 
     return Material(
-      color: isSelected ? AppColors.forest : AppColors.surface,
+      color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: Key('farmer_filter_$filter'),
@@ -638,7 +638,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isSelected ? AppColors.forest : AppColors.line,
+              color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
             ),
           ),
           child: Text(

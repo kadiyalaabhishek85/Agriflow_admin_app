@@ -161,25 +161,18 @@ class _EventLogScreenState extends State<EventLogScreen> {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-      child: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (int i = 0; i < roles.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _RoleChip(
-                  chipKey: Key('event_log_role_${roles[i].$1}'),
-                  label: roles[i].$2,
-                  isSelected: ctrl.roleFilter == roles[i].$1,
-                  onTap: () => ctrl.setRoleFilter(roles[i].$1),
-                ),
-              ],
-            ],
-          ),
-        ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final role in roles)
+            _RoleChip(
+              chipKey: Key('event_log_role_${role.$1}'),
+              label: role.$2,
+              isSelected: ctrl.roleFilter == role.$1,
+              onTap: () => ctrl.setRoleFilter(role.$1),
+            ),
+        ],
       ),
     );
   }
@@ -415,24 +408,29 @@ class _EventLogTile extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  log.action,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                log.createdLabel,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMuted,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      log.action,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      log.createdLabel,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -540,7 +538,7 @@ class _RoleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? AppColors.forest : AppColors.surface,
+      color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: chipKey,
@@ -551,7 +549,7 @@ class _RoleChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: isSelected ? AppColors.forest : AppColors.line,
+              color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
             ),
           ),
           child: Text(

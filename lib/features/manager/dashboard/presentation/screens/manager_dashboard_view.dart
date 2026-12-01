@@ -113,7 +113,7 @@ class ManagerDashboardView extends StatelessWidget {
             Expanded(
               child: Text(
                 'Sri Siva Sai Seeds · Kurnool Zone',
-                style: AppTypography.eyebrow(color: AppColors.textMuted),
+                style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -172,7 +172,7 @@ class ManagerDashboardView extends StatelessWidget {
           label: 'Bookings',
           value: '${data.bookingsTotal}',
           icon: Icons.calendar_today_outlined,
-          iconColor: AppColors.canopy,
+          iconColor: AppColors.canopyDeep,
           iconBgColor: const Color(0xFFF0F8EC),
           onTap: () => onTabSelected(1),
         ),
@@ -266,7 +266,7 @@ class ManagerDashboardView extends StatelessWidget {
       (
         'Billing',
         Icons.receipt_long_outlined,
-        AppColors.canopy,
+        AppColors.canopyDeep,
         const Color(0xFFF0F8EC),
         NavDestination.billing.id,
       ),

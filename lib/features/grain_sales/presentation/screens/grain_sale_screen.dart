@@ -31,10 +31,15 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
+  bool _showMoreFilters = false;
 
   @override
   void initState() {
     super.initState();
+    _showMoreFilters = const {
+      'rejected',
+      'paid',
+    }.contains(widget.controller.currentFilter);
     _scrollController.addListener(_onScroll);
     widget.controller.loadFarmers();
     if (widget.controller.sales.isEmpty && !widget.controller.isLoading) {
@@ -197,14 +202,19 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
 
     return GestureDetector(
       key: Key('grain_chip_$filterKey'),
-      onTap: () => widget.controller.setFilter(filterKey),
+      onTap: () {
+        if (filterKey == 'rejected' || filterKey == 'paid') {
+          setState(() => _showMoreFilters = true);
+        }
+        widget.controller.setFilter(filterKey);
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.canopyDeep : AppColors.surface,
+          color: isActive ? AppColors.adminNavyDeep : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isActive ? AppColors.canopyDeep : AppColors.line,
+            color: isActive ? AppColors.adminNavyDeep : AppColors.line,
           ),
           boxShadow: isActive ? AppColors.shadowSm : null,
         ),
@@ -222,6 +232,117 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
     );
   }
 
+  Widget _buildMoreFiltersButton() {
+    final expanded = _showMoreFilters;
+    return GestureDetector(
+      key: const Key('grain_show_more_filters'),
+      onTap: () => setState(() => _showMoreFilters = !expanded),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              expanded ? 'Show less' : 'Show more',
+              style: AppTypography.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 3),
+            Icon(
+              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              size: 16,
+              color: AppColors.textMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadedSummary(List<GrainSaleItem> sales) {
+    double sum(String Function(GrainSaleItem) valueOf) => sales.fold<double>(
+      0.0,
+      (total, sale) => total + (double.tryParse(valueOf(sale)) ?? 0),
+    );
+
+    final rawKg = sum((sale) => sale.rawMaterialKg);
+    final goodKg = sum((sale) => sale.goodMaterialKg);
+    final wastageKg = sum((sale) => sale.wastageKg);
+    final amount = sum((sale) => sale.totalAmount);
+
+    Widget metric(String label, String value) {
+      return Container(
+        constraints: const BoxConstraints(minWidth: 112),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: AppTypography.caption(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: AppTypography.bodySmall(
+                color: AppColors.text,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('grain_sale_summary'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Loaded summary',
+            style: AppTypography.bodySmall(
+              color: AppColors.text,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '${sales.length} ${sales.length == 1 ? 'record' : 'records'} currently loaded',
+            style: AppTypography.caption(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              metric('Raw crop', '${rawKg.toStringAsFixed(2)} kg'),
+              metric('Good grain', '${goodKg.toStringAsFixed(2)} kg'),
+              metric('Wastage', '${wastageKg.toStringAsFixed(2)} kg'),
+              metric('Recorded value', '₹${amount.toStringAsFixed(2)}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -235,8 +356,6 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header stays stacked on narrow screens so the title and
-                // procurement action remain easy to scan.
                 Container(
                   color: AppColors.surface,
                   padding: const EdgeInsets.symmetric(
@@ -260,10 +379,11 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                               minHeight: 48,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 4),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (!widget.isManagerRole) ...[
                                   Text(
@@ -284,43 +404,46 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                if (widget.isManagerRole) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Log and manage crops received from farmers',
-                                    style: AppTypography.bodySmall(
-                                      color: AppColors.textMuted,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
                               ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            onPressed: () => _openLogCropSheet(context),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('Log Crop'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.canopyDeep,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              elevation: 0,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _openLogCropSheet(context),
-                          icon: const Icon(Icons.add_rounded, size: 16),
-                          label: const Text('Log Crop'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.canopyDeep,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
+                      if (widget.isManagerRole) ...[
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 52),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Log and manage crops received from farmers',
+                              style: AppTypography.bodySmall(
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0,
                           ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 12),
 
                       // Live Search Bar
@@ -375,29 +498,22 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Filter Chips Row (single-line clean fit so Rejected & Paid stay visible)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildFilterChip('All', 'all'),
-                              const SizedBox(width: 6),
-                              _buildFilterChip('Pending', 'pending'),
-                              const SizedBox(width: 6),
-                              _buildFilterChip('Received', 'received'),
-                              const SizedBox(width: 6),
-                              _buildFilterChip('Approved', 'approved'),
-                              const SizedBox(width: 6),
-                              _buildFilterChip('Rejected', 'rejected'),
-                              const SizedBox(width: 6),
-                              _buildFilterChip('Paid', 'paid'),
-                            ],
-                          ),
-                        ),
+                      // Keep the common filters readable and tuck less-used
+                      // statuses behind an explicit expansion control.
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _buildFilterChip('All', 'all'),
+                          _buildFilterChip('Pending', 'pending'),
+                          _buildFilterChip('Received', 'received'),
+                          _buildFilterChip('Approved', 'approved'),
+                          if (_showMoreFilters) ...[
+                            _buildFilterChip('Rejected', 'rejected'),
+                            _buildFilterChip('Paid', 'paid'),
+                          ],
+                          _buildMoreFiltersButton(),
+                        ],
                       ),
                     ],
                   ),
@@ -436,11 +552,14 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                           padding: const EdgeInsets.all(16),
                           itemCount:
                               controller.sales.length +
-                              (controller.isLoadingMore ? 1 : 0),
+                              (controller.isLoadingMore ? 1 : 0) +
+                              1,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 12),
                           itemBuilder: (context, index) {
-                            if (index >= controller.sales.length) {
+                            final sales = controller.sales;
+                            if (index == sales.length &&
+                                controller.isLoadingMore) {
                               return const Center(
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(vertical: 16),
@@ -451,7 +570,11 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                               );
                             }
 
-                            final item = controller.sales[index];
+                            if (index >= sales.length) {
+                              return _buildLoadedSummary(sales);
+                            }
+
+                            final item = sales[index];
                             return GrainSaleCard(
                               item: item,
                               onTap: () => _openDetailSheet(context, item),

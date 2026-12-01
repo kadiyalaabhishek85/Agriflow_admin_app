@@ -118,7 +118,7 @@ class _AreaChartPainter extends CustomPainter {
 
     // Draw horizontal dashed grid lines
     final gridPaint = Paint()
-      ..color = const Color(0xFFF0F0F0)
+      ..color = AppColors.line
       ..strokeWidth = 1.0;
 
     for (int i = 0; i <= 3; i++) {
@@ -165,8 +165,8 @@ class _AreaChartPainter extends CustomPainter {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        const Color(0xFF22C55E).withValues(alpha: 0.35),
-        const Color(0xFF22C55E).withValues(alpha: 0.0),
+        AppColors.adminNavy.withValues(alpha: 0.35),
+        AppColors.adminNavy.withValues(alpha: 0.0),
       ],
     );
 
@@ -180,7 +180,7 @@ class _AreaChartPainter extends CustomPainter {
 
     // Stroke line
     final strokePaint = Paint()
-      ..color = const Color(0xFF16A34A)
+      ..color = AppColors.adminNavy
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -189,7 +189,7 @@ class _AreaChartPainter extends CustomPainter {
     canvas.drawPath(strokePath, strokePaint);
 
     // Draw Data Point Dots & Labels
-    final dotPaint = Paint()..color = const Color(0xFF16A34A);
+    final dotPaint = Paint()..color = AppColors.adminNavy;
     final dotInnerPaint = Paint()..color = Colors.white;
 
     for (int i = 0; i < coordinates.length; i++) {
@@ -201,7 +201,7 @@ class _AreaChartPainter extends CustomPainter {
       final textSpan = TextSpan(
         text: points[i].label,
         style: const TextStyle(
-          color: Color(0xFF64748B),
+          color: AppColors.textFaint,
           fontSize: 10,
           fontWeight: FontWeight.w600,
           fontFamily: 'Manrope',

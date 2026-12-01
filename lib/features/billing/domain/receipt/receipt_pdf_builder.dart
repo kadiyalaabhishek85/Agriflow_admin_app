@@ -12,24 +12,26 @@ import 'billing_receipt_data.dart';
 Future<Uint8List> buildReceiptPdf(
   BillingReceiptData data, {
   required Uint8List fontBytes,
+  Uint8List? logoBytes,
   bool compress = true,
 }) async {
   final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
   final doc = pw.Document(compress: compress);
+  final logo = logoBytes == null ? null : pw.MemoryImage(logoBytes);
 
   pw.Widget row(String label, String value, {PdfColor? valueColor}) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 3),
+      padding: const pw.EdgeInsets.symmetric(vertical: 5),
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.SizedBox(
-            width: 150,
+            width: 138,
             child: pw.Text(
               label,
               style: pw.TextStyle(
                 font: font,
-                fontSize: 10,
+                fontSize: 11,
                 color: PdfColors.grey700,
               ),
             ),
@@ -39,7 +41,7 @@ Future<Uint8List> buildReceiptPdf(
               value,
               style: pw.TextStyle(
                 font: font,
-                fontSize: 10,
+                fontSize: 11,
                 color: valueColor ?? PdfColors.grey900,
               ),
             ),
@@ -52,44 +54,69 @@ Future<Uint8List> buildReceiptPdf(
   doc.addPage(
     pw.Page(
       pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(48),
+    margin: const pw.EdgeInsets.all(36),
       build: (context) {
         final children = <pw.Widget>[
-          pw.Center(
-            child: pw.Text(
-              'SRI SIVA SAI SEEDS',
-              style: pw.TextStyle(
-                font: font,
-                fontSize: 17,
-                color: PdfColors.grey900,
-              ),
-            ),
+        pw.Container(
+          padding: const pw.EdgeInsets.all(16),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.green50,
+            borderRadius: pw.BorderRadius.circular(12),
+            border: pw.Border.all(color: PdfColors.green200),
           ),
-          pw.SizedBox(height: 2),
-          pw.Center(
-            child: pw.Text(
-              'AgriFlow Financial Desk',
-              style: pw.TextStyle(
-                font: font,
-                fontSize: 10,
-                color: PdfColors.grey600,
+          child: pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              if (logo != null) ...[
+                pw.Container(
+                  width: 58,
+                  height: 58,
+                  padding: const pw.EdgeInsets.all(4),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.white,
+                    borderRadius: pw.BorderRadius.circular(8),
+                  ),
+                  child: pw.Image(logo, fit: pw.BoxFit.contain),
+                ),
+                pw.SizedBox(width: 14),
+              ],
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'SRI SIVA SAI SEEDS',
+                      style: pw.TextStyle(
+                        font: font,
+                        fontSize: 19,
+                        color: PdfColors.grey900,
+                      ),
+                    ),
+                    pw.SizedBox(height: 3),
+                    pw.Text(
+                      'AgriFlow Financial Desk',
+                      style: pw.TextStyle(
+                        font: font,
+                        fontSize: 11,
+                        color: PdfColors.grey700,
+                      ),
+                    ),
+                    pw.SizedBox(height: 7),
+                    pw.Text(
+                      'INVOICE RECEIPT',
+                      style: pw.TextStyle(
+                        font: font,
+                        fontSize: 12,
+                        color: PdfColors.green800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-          pw.SizedBox(height: 4),
-          pw.Center(
-            child: pw.Text(
-              'INVOICE RECEIPT',
-              style: pw.TextStyle(
-                font: font,
-                fontSize: 12,
-                color: PdfColors.indigo800,
-              ),
-            ),
-          ),
-          pw.SizedBox(height: 10),
-          pw.Divider(color: PdfColors.grey400, thickness: 0.8),
-          pw.SizedBox(height: 8),
+        ),
+        pw.SizedBox(height: 18),
           row('Invoice Number:', data.invoiceNumber),
           row(
             'Status:',
@@ -105,19 +132,73 @@ Future<Uint8List> buildReceiptPdf(
           row('Farmer / Account:', data.farmerName),
           if (data.phone != null) row('Phone:', data.phone!),
           if (data.referenceId != null) row('Reference ID:', data.referenceId!),
-          row('Direction:', data.direction),
-          pw.SizedBox(height: 6),
-          row('Amount:', data.amount),
+          pw.SizedBox(height: 10),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.grey100,
+              borderRadius: pw.BorderRadius.circular(10),
+              border: pw.Border.all(color: PdfColors.grey300),
+            ),
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'RECORDED AMOUNT',
+                        style: pw.TextStyle(
+                          font: font,
+                          fontSize: 10,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                      pw.SizedBox(height: 5),
+                      pw.Text(
+                        data.direction,
+                        style: pw.TextStyle(
+                          font: font,
+                          fontSize: 10,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(width: 8),
+                pw.Text(
+                  data.amount,
+                  style: pw.TextStyle(
+                    font: font,
+                    fontSize: 20,
+                    color: PdfColors.green800,
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (data.description != null) ...[
-            pw.SizedBox(height: 6),
+            pw.SizedBox(height: 16),
             row('Description:', data.description!),
           ],
-          pw.SizedBox(height: 12),
-          pw.Divider(color: PdfColors.grey400, thickness: 0.8),
-          pw.SizedBox(height: 6),
-          pw.Center(
+          pw.SizedBox(height: 24),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.only(top: 10),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                top: pw.BorderSide(color: PdfColors.grey300, width: 0.8),
+              ),
+            ),
             child: pw.Text(
-              'Generated from AgriFlow transaction record.',
+              'This receipt reflects the transaction amount recorded in AgriFlow.',
+              textAlign: pw.TextAlign.center,
               style: pw.TextStyle(
                 font: font,
                 fontSize: 9,

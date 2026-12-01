@@ -1248,16 +1248,22 @@ void main() {
           home: WarehouseScreen(controller: controller, isAdmin: true),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('Warehouses'), findsOneWidget);
       expect(find.text('Kurnool Storage Hub'), findsOneWidget);
       expect(find.text('Nandyal Depot'), findsOneWidget);
-      expect(find.text('Adoni Terminal'), findsOneWidget);
       expect(find.text('Facilities'), findsOneWidget);
       expect(find.text('Total Capacity'), findsOneWidget);
       expect(find.text('Current Load'), findsOneWidget);
       expect(find.text('Avg Occupancy'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Adoni Terminal'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Adoni Terminal'), findsOneWidget);
       expect(
         find.byType(FloatingActionButton),
         findsOneWidget,
@@ -1309,8 +1315,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('Warehouse name is required.'), findsOneWidget);
+      expect(find.text('Location is required.'), findsOneWidget);
       expect(find.text('Address is required.'), findsOneWidget);
       expect(find.text('Capacity is required.'), findsOneWidget);
+      expect(find.text('Contact number is required.'), findsOneWidget);
     });
 
     testWidgets('AddInventorySheet validates grain type and quantity', (
@@ -1584,7 +1592,7 @@ void main() {
     );
 
     testWidgets(
-      'WarehouseScreen renders single-line fitted filter chips without clipping',
+      'WarehouseScreen renders readable filter chips without clipping',
       (tester) async {
         tester.view.physicalSize = const Size(360, 740);
         tester.view.devicePixelRatio = 1.0;

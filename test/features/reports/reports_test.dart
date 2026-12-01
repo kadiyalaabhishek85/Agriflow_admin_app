@@ -336,7 +336,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('report_export_btn')), findsOneWidget);
+        expect(find.byKey(const Key('report_export_btn')), findsNothing);
         expect(find.byKey(const Key('report_export_pdf_btn')), findsOneWidget);
         expect(find.byKey(const Key('report_export_csv_btn')), findsOneWidget);
         expect(find.textContaining('to be supplied by Syed'), findsNothing);
@@ -347,15 +347,13 @@ void main() {
         expect(fakeExporter.requestedFormats, [ReportExportFormat.pdf]);
         expect(find.byKey(const Key('report_export_status')), findsOneWidget);
 
-        // Tap top-right download button -> opens bottom sheet -> choose CSV
+        // CSV remains available in the report card and invokes the file saver.
         fakeExporter.resultToReturn = const ReportExportResult(
           success: true,
           message: ReportMessages.csvExportSuccess,
           location: 'AgriFlow_Report_2026-10.csv',
         );
-        await tester.tap(find.byKey(const Key('report_export_btn')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('report_sheet_csv_btn')));
+        await tester.tap(find.byKey(const Key('report_export_csv_btn')));
         await tester.pumpAndSettle();
         expect(fakeExporter.requestedFormats, [
           ReportExportFormat.pdf,

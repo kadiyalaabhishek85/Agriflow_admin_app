@@ -231,6 +231,63 @@ void main() {
       },
     );
 
+    testWidgets('Admin back navigation retains more than three routes', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final session = _createSession(UserRole.superAdmin);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AdminShell(session: session, onLogout: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> selectDrawerItem(String label) async {
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold).first,
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
+
+        final item = find
+            .descendant(
+              of: find.byType(CustomDrawer),
+              matching: find.text(label),
+            )
+            .first;
+        await tester.ensureVisible(item);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      await selectDrawerItem('Event Logs');
+      await selectDrawerItem('Managers');
+      await selectDrawerItem('Reports & Analytics');
+      await selectDrawerItem('Billing & Invoices');
+      expect(find.byType(BillingScreen), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportScreen), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ManagerScreen), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(EventLogScreen), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminDashboardView), findsOneWidget);
+    });
+
     testWidgets('Tapping Managers in Admin drawer switches to ManagerScreen', (
       tester,
     ) async {

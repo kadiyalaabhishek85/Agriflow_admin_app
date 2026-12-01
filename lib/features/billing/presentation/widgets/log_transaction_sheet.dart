@@ -202,49 +202,56 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
               SheetDragHandle(),
               const SizedBox(height: 16),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.canopyLight,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.add_card_rounded,
-                          color: AppColors.canopy,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.fixedDirection == 'credit'
-                                ? 'Record Credit'
-                                : 'Record Transaction',
-                            style: GoogleFonts.manrope(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.text,
-                            ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.canopyLight,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          Text(
-                            'Create manual bill / invoice',
-                            style: GoogleFonts.manrope(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted,
-                            ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.add_card_rounded,
+                            color: AppColors.canopy,
+                            size: 20,
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.fixedDirection == 'credit'
+                                    ? 'Record Credit'
+                                    : 'Record Transaction',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                              Text(
+                                'Create manual bill / invoice',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(
@@ -325,7 +332,10 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                             ],
                             decoration: const InputDecoration(
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                             ),
                             validationMessages: {
                               ValidationMessage.oneOf: (_) =>
@@ -369,7 +379,10 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                             ],
                             decoration: const InputDecoration(
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                             ),
                             validationMessages: {
                               ValidationMessage.oneOf: (_) =>
@@ -520,6 +533,7 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
   );
 
   Widget _dropdownContainer(Widget child) => Container(
+    constraints: const BoxConstraints(minHeight: 52),
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
       color: AppColors.surfaceAlt,

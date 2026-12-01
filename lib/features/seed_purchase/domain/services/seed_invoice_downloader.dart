@@ -123,8 +123,19 @@ class AndroidInvoiceDownloader implements InvoiceDownloader {
   static Future<Uint8List> _defaultBuildPdf(
     SeedInvoiceData data,
     Uint8List fontBytes,
-  ) {
-    return buildSeedInvoicePdf(data, fontBytes: fontBytes);
+  ) async {
+    final logoData = await rootBundle.load(
+      'assets/images/sri_siva_sai_seeds_logo.png',
+    );
+    final logoBytes = logoData.buffer.asUint8List(
+      logoData.offsetInBytes,
+      logoData.lengthInBytes,
+    );
+    return buildSeedInvoicePdf(
+      data,
+      fontBytes: fontBytes,
+      logoBytes: logoBytes,
+    );
   }
 
   static Future<String?> _defaultSaveFile(Uint8List bytes, String fileName) {

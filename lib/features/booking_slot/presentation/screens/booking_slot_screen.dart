@@ -261,7 +261,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
               children: [
                 Text(
                   'Farmer delivery bookings',
-                  style: AppTypography.eyebrow(color: AppColors.textMuted),
+                  style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 Text(
                   'Booking Slots',
@@ -312,7 +312,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 )
               : null,
           filled: true,
-          fillColor: AppColors.surface,
+          fillColor: AppColors.surfaceAlt,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,
@@ -400,8 +400,10 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
       selected: isSelected,
       onSelected: (_) => widget.controller.setFilter(filter.$1),
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.canopy,
-      side: BorderSide(color: isSelected ? AppColors.canopy : AppColors.line),
+      selectedColor: AppColors.adminNavyDeep,
+      side: BorderSide(
+        color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
       showCheckmark: false,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

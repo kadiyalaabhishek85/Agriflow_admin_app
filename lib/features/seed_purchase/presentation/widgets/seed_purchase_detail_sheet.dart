@@ -82,7 +82,7 @@ class _SeedPurchaseDetailSheetState extends State<SeedPurchaseDetailSheet> {
                 children: [
                   Text(
                     'PURCHASE DETAILS',
-                    style: AppTypography.eyebrow(color: AppColors.textMuted),
+                    style: AppTypography.eyebrow(color: AppColors.adminNavy),
                   ),
                   const SizedBox(height: 2),
                   Text(

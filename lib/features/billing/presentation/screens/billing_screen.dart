@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -34,7 +33,6 @@ class BillingScreen extends StatefulWidget {
 class _BillingScreenState extends State<BillingScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
-  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -51,7 +49,6 @@ class _BillingScreenState extends State<BillingScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _searchController.dispose();
@@ -61,13 +58,6 @@ class _BillingScreenState extends State<BillingScreen> {
 
   void _onSearchChanged(String val) {
     setState(() {});
-    widget.controller.previewSearch(val);
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        widget.controller.setSearchQuery(val);
-      }
-    });
   }
 
   void _onControllerUpdate() {
@@ -414,10 +404,7 @@ class _BillingScreenState extends State<BillingScreen> {
                           controller: _searchController,
                           textInputAction: TextInputAction.search,
                           onChanged: _onSearchChanged,
-                          onSubmitted: (val) {
-                            _searchDebounce?.cancel();
-                            controller.setSearchQuery(val);
-                          },
+                          onSubmitted: controller.setSearchQuery,
                           decoration: InputDecoration(
                             hintText: 'Search by invoice #, memo, farmer ID...',
                             hintStyle: GoogleFonts.manrope(
@@ -429,21 +416,46 @@ class _BillingScreenState extends State<BillingScreen> {
                               size: 20,
                               color: AppColors.textMuted,
                             ),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(
-                                      Icons.clear_rounded,
-                                      size: 18,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    onPressed: () {
-                                      _searchDebounce?.cancel();
-                                      _searchController.clear();
-                                      setState(() {});
-                                      controller.setSearchQuery('');
-                                    },
-                                  )
-                                : null,
+                            suffixIcon: _searchController.text.isEmpty
+                                ? null
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        key: const Key(
+                                          'billing_search_submit_btn',
+                                        ),
+                                        tooltip: 'Search transactions',
+                                        icon: const Icon(
+                                          Icons.search_rounded,
+                                          size: 18,
+                                          color: AppColors.canopyDeep,
+                                        ),
+                                        onPressed: () {
+                                          controller.setSearchQuery(
+                                            _searchController.text,
+                                          );
+                                          FocusScope.of(context).unfocus();
+                                        },
+                                      ),
+                                      IconButton(
+                                        key: const Key(
+                                          'billing_search_clear_btn',
+                                        ),
+                                        tooltip: 'Clear search',
+                                        icon: const Icon(
+                                          Icons.clear_rounded,
+                                          size: 18,
+                                          color: AppColors.textMuted,
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                          controller.setSearchQuery('');
+                                        },
+                                      ),
+                                    ],
+                                  ),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -454,50 +466,40 @@ class _BillingScreenState extends State<BillingScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Status Tabs / Chips — single fitted line so all statuses stay visible
-                      SizedBox(
-                        width: double.infinity,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _FilterChip(
-                                key: const ValueKey('billing-filter-all'),
-                                label: 'All',
-                                isSelected: controller.statusFilter == 'all',
-                                onTap: () => controller.setStatusFilter('all'),
-                              ),
-                              const SizedBox(width: 6),
-                              _FilterChip(
-                                key: const ValueKey('billing-filter-completed'),
-                                label: 'Completed (Paid)',
-                                isSelected:
-                                    controller.statusFilter == 'completed',
-                                onTap: () =>
-                                    controller.setStatusFilter('completed'),
-                              ),
-                              const SizedBox(width: 6),
-                              _FilterChip(
-                                key: const ValueKey('billing-filter-pending'),
-                                label: 'Pending',
-                                isSelected:
-                                    controller.statusFilter == 'pending',
-                                onTap: () =>
-                                    controller.setStatusFilter('pending'),
-                              ),
-                              const SizedBox(width: 6),
-                              _FilterChip(
-                                key: const ValueKey('billing-filter-failed'),
-                                label: 'Failed',
-                                isSelected: controller.statusFilter == 'failed',
-                                onTap: () =>
-                                    controller.setStatusFilter('failed'),
-                              ),
-                            ],
+                      // Wrap status filters instead of shrinking their labels.
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _FilterChip(
+                            key: const ValueKey('billing-filter-all'),
+                            label: 'All',
+                            isSelected: controller.statusFilter == 'all',
+                            onTap: () => controller.setStatusFilter('all'),
                           ),
-                        ),
+                          _FilterChip(
+                            key: const ValueKey('billing-filter-completed'),
+                            label: 'Completed (Paid)',
+                            isSelected:
+                                controller.statusFilter == 'completed',
+                            onTap: () =>
+                                controller.setStatusFilter('completed'),
+                          ),
+                          _FilterChip(
+                            key: const ValueKey('billing-filter-pending'),
+                            label: 'Pending',
+                            isSelected: controller.statusFilter == 'pending',
+                            onTap: () =>
+                                controller.setStatusFilter('pending'),
+                          ),
+                          _FilterChip(
+                            key: const ValueKey('billing-filter-failed'),
+                            label: 'Failed',
+                            isSelected: controller.statusFilter == 'failed',
+                            onTap: () =>
+                                controller.setStatusFilter('failed'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
 
@@ -639,9 +641,8 @@ class _BillingScreenState extends State<BillingScreen> {
                           ],
 
                           // Date Range Filter Button
-                          Flexible(
+                          Expanded(
                             flex: 2,
-                            fit: FlexFit.loose,
                             child: InkWell(
                               onTap: _pickDateRange,
                               borderRadius: BorderRadius.circular(10),
@@ -661,27 +662,27 @@ class _BillingScreenState extends State<BillingScreen> {
                                         : AppColors.line,
                                   ),
                                 ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.calendar_today_rounded,
-                                        size: 14,
-                                        color: controller.fromDate != null
-                                            ? AppColors.canopyDeep
-                                            : AppColors.textMuted,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today_rounded,
+                                      size: 14,
+                                      color: controller.fromDate != null
+                                          ? AppColors.canopyDeep
+                                          : AppColors.textMuted,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
                                         (controller.fromDate != null &&
                                                 controller.toDate != null)
                                             ? '${DateFormat('dd/MM').format(controller.fromDate!)}-${DateFormat('dd/MM').format(controller.toDate!)}'
                                             : 'Dates',
                                         maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.manrope(
-                                          fontSize: 11.5,
+                                          fontSize: 12,
                                           fontWeight:
                                               controller.fromDate != null
                                               ? FontWeight.w700
@@ -691,8 +692,8 @@ class _BillingScreenState extends State<BillingScreen> {
                                               : AppColors.textMuted,
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -839,18 +840,18 @@ class _FilterChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.canopy : AppColors.surface,
+          color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.canopy : AppColors.line,
+            color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
           ),
         ),
         child: Text(
           label,
           style: GoogleFonts.manrope(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             color: isSelected ? Colors.white : AppColors.textMuted,
           ),

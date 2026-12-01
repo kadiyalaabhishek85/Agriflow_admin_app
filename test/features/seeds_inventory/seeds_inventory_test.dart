@@ -3,10 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/network/error_sanitizer.dart';
+import 'package:agriflow_admin/core/widgets/app_text_field.dart';
 import 'package:agriflow_admin/features/seeds_inventory/domain/entities/seed_inventory_item.dart';
 import 'package:agriflow_admin/features/seeds_inventory/domain/entities/seed_warehouse_brief.dart';
 import 'package:agriflow_admin/features/seeds_inventory/domain/exceptions/seeds_inventory_exception.dart';
@@ -1876,6 +1879,8 @@ void main() {
     group('widget upload integration', () {
       Widget buildUploadSheet({
         SeedImagePicker? picker,
+        SeedInventoryItem? seed,
+        void Function(String? imageUrl)? onEditImageUrl,
         Future<String?> Function({
           required List<int> fileBytes,
           required String fileName,
@@ -1887,6 +1892,7 @@ void main() {
           home: Scaffold(
             body: AddEditSeedSheet(
               availableWarehouses: const [],
+              seed: seed,
               imagePicker: picker,
               onAdd:
                   ({
@@ -1919,12 +1925,52 @@ void main() {
                     description,
                     imageUrl,
                     isActive,
-                  }) async => true,
+                  }) async {
+                    onEditImageUrl?.call(imageUrl);
+                    return true;
+                  },
               onUploadImage: onUploadImage,
             ),
           ),
         );
       }
+
+      testWidgets(
+        'seed fields use the HTML surface color and image action aligns with its label',
+        (tester) async {
+          tester.view.physicalSize = const Size(360, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(
+            buildUploadSheet(
+              onUploadImage:
+                  ({
+                    required fileBytes,
+                    required fileName,
+                    required contentType,
+                  }) async => null,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final seedNameField = tester.widget<AppTextField>(
+            find.byType(AppTextField).first,
+          );
+          expect(seedNameField.fillColor, AppColors.surfaceAlt);
+
+          final titleRect = tester.getRect(find.text('Seed Product Image'));
+          final uploadButtonRect = tester.getRect(
+            find.widgetWithText(ElevatedButton, 'Upload Image'),
+          );
+          expect(
+            (titleRect.center.dy - uploadButtonRect.center.dy).abs(),
+            lessThan(24),
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
 
       testWidgets(
         'Upload Image opens picker, uploads the real selection, and stores its URL',
@@ -1966,15 +2012,19 @@ void main() {
           await tester.ensureVisible(find.text('Upload Image'));
           await tester.tap(find.text('Upload Image'));
           await tester.pumpAndSettle();
+          await tester.tap(find.text('Choose from Gallery'));
+          await tester.pumpAndSettle();
 
           expect(pickerCalls, 1);
           expect(sentBytes, [10, 20, 30]);
           expect(sentName, 'bajra.webp');
           expect(sentType, 'image/webp');
+          expect(find.text('Replace Image'), findsOneWidget);
           expect(
             find.text('https://cdn.example.com/seeds/bajra.webp'),
-            findsOneWidget,
+            findsNothing,
           );
+          expect(find.byType(Image), findsWidgets);
           expect(find.text(ErrorSanitizer.genericErrorMessage), findsNothing);
           expect(find.text('Uploading...'), findsNothing);
         },
@@ -2009,6 +2059,8 @@ void main() {
 
           await tester.ensureVisible(find.text('Upload Image'));
           await tester.tap(find.text('Upload Image'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Choose from Gallery'));
           await tester.pumpAndSettle();
 
           expect(pickerCalls, 1);
@@ -2051,6 +2103,8 @@ void main() {
         await tester.ensureVisible(find.text('Upload Image'));
         await tester.tap(find.text('Upload Image'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Choose from Gallery'));
+        await tester.pumpAndSettle();
 
         expect(find.text('Image upload is not authorized.'), findsOneWidget);
         expect(find.text(ErrorSanitizer.genericErrorMessage), findsNothing);
@@ -2088,11 +2142,75 @@ void main() {
         await tester.ensureVisible(find.text('Upload Image'));
         await tester.tap(find.text('Upload Image'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Choose from Gallery'));
+        await tester.pumpAndSettle();
 
         expect(find.text(ErrorSanitizer.genericErrorMessage), findsOneWidget);
         expect(find.textContaining('boom'), findsNothing);
         expect(find.textContaining('StateError'), findsNothing);
         expect(find.text('Uploading...'), findsNothing);
+      });
+
+      testWidgets('Edit flow replaces the existing image using the camera', (
+        tester,
+      ) async {
+        const seed = SeedInventoryItem(
+          id: 'seed-edit-1',
+          name: 'Rice seed',
+          cropType: 'Rice',
+          variety: 'Sona Masuri',
+          pricePerKg: 25,
+          stockKg: 1000,
+          imageUrl: 'https://cdn.example.com/seeds/old.jpg',
+        );
+        ImageSource? selectedSource;
+        String? editedImageUrl;
+
+        await tester.pumpWidget(
+          buildUploadSheet(
+            seed: seed,
+            picker: SeedImagePicker(
+              pickFromSource: (source) async {
+                selectedSource = source;
+                return const SeedPickedImage(
+                  bytes: [4, 5, 6],
+                  fileName: 'updated-rice.jpg',
+                  mimeType: 'image/jpeg',
+                );
+              },
+            ),
+            onEditImageUrl: (imageUrl) => editedImageUrl = imageUrl,
+            onUploadImage:
+                ({
+                  required fileBytes,
+                  required fileName,
+                  required contentType,
+                }) async => 'https://cdn.example.com/seeds/updated-rice.jpg',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(Image), findsWidgets);
+        expect(find.text('Replace Image'), findsOneWidget);
+        expect(find.text('Image URL'), findsNothing);
+        expect(
+          find.text('https://cdn.example.com/seeds/old.jpg'),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('Replace Image'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Take Photo'));
+        await tester.pumpAndSettle();
+        expect(selectedSource, ImageSource.camera);
+
+        await tester.ensureVisible(find.text('Save Changes'));
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+        expect(
+          editedImageUrl,
+          'https://cdn.example.com/seeds/updated-rice.jpg',
+        );
       });
     });
 

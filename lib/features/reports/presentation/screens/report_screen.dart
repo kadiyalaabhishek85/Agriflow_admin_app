@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/widgets/sheet_drag_handle.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../data/services/platform_report_exporter.dart';
 import '../../domain/entities/monthly_report.dart';
@@ -78,100 +77,6 @@ class _ReportScreenState extends State<ReportScreen> {
     });
   }
 
-  void _showExportSheet(ReportController ctrl, MonthlyReport report) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetDragHandle(),
-              const SizedBox(height: 14),
-              Text(
-                'Export ${ctrl.monthLabel} Report',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.text,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Choose a file format to download this month\'s live report.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                key: const Key('report_sheet_pdf_btn'),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: AppColors.line),
-                ),
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.surfaceAlt,
-                  child: Icon(
-                    Icons.picture_as_pdf_rounded,
-                    color: AppColors.canopyDeep,
-                  ),
-                ),
-                title: const Text(
-                  'Download PDF Report',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.text,
-                  ),
-                ),
-                subtitle: Text('AgriFlow_Report_${report.month}.pdf'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _exportReport(ctrl, report, ReportExportFormat.pdf);
-                },
-              ),
-              const SizedBox(height: 10),
-              ListTile(
-                key: const Key('report_sheet_csv_btn'),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: AppColors.line),
-                ),
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.infoBg,
-                  child: Icon(
-                    Icons.table_chart_outlined,
-                    color: AppColors.adminNavy,
-                  ),
-                ),
-                title: const Text(
-                  'Download CSV Spreadsheet',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.text,
-                  ),
-                ),
-                subtitle: Text('AgriFlow_Report_${report.month}.csv'),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _exportReport(ctrl, report, ReportExportFormat.csv);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -187,7 +92,7 @@ class _ReportScreenState extends State<ReportScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildHeader(ctrl, report),
+                _buildHeader(ctrl),
 
                 // Month navigator
                 _buildMonthNavigator(ctrl),
@@ -214,8 +119,7 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildHeader(ReportController ctrl, MonthlyReport? report) {
-    final canExport = report != null && !_isExporting;
+  Widget _buildHeader(ReportController ctrl) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
@@ -268,31 +172,6 @@ class _ReportScreenState extends State<ReportScreen> {
               size: 18,
               color: ctrl.isLoading ? AppColors.textFaint : AppColors.forest,
             ),
-            size: 38,
-          ),
-          const SizedBox(width: 8),
-          SquircleIconButton(
-            key: const Key('report_export_btn'),
-            tooltip: 'Download report (PDF / CSV)',
-            onTap: canExport ? () => _showExportSheet(ctrl, report) : null,
-            backgroundColor: canExport ? AppColors.surfaceAlt : null,
-            borderColor: canExport ? AppColors.canopy.withAlpha(90) : null,
-            icon: _isExporting
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.canopy,
-                    ),
-                  )
-                : Icon(
-                    Icons.file_download_outlined,
-                    size: 18,
-                    color: canExport
-                        ? AppColors.canopyDeep
-                        : AppColors.textFaint,
-                  ),
             size: 38,
           ),
         ],

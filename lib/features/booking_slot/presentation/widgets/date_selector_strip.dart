@@ -121,10 +121,10 @@ class DateSelectorStrip extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.canopy : AppColors.surface,
+            color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
             borderRadius: BorderRadius.circular(AppColors.radiusMd),
             border: Border.all(
-              color: isSelected ? AppColors.canopy : AppColors.line,
+              color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
             ),
             boxShadow: isSelected ? AppColors.shadowSm : null,
           ),

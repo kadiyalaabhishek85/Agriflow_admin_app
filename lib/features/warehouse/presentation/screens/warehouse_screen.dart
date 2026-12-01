@@ -196,7 +196,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
           backgroundColor: AppColors.background,
           floatingActionButton: widget.isAdmin
               ? FloatingActionButton.extended(
-                  backgroundColor: AppColors.canopy,
+                  backgroundColor: AppColors.adminNavy,
                   icon: const Icon(Icons.add_rounded, color: Colors.white),
                   label: const Text(
                     'Add Warehouse',
@@ -229,7 +229,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                 Text(
                                   'Storage locations',
                                   style: AppTypography.eyebrow(
-                                    color: AppColors.canopy,
+                                    color: AppColors.adminNavy,
                                   ),
                                 ),
                                 Text(
@@ -252,7 +252,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                 size: 20,
                                 color: Colors.white,
                               ),
-                              backgroundColor: AppColors.canopy,
+                              backgroundColor: AppColors.adminNavy,
                               onTap: _openAddWarehouseSheet,
                             ),
                           ],
@@ -373,43 +373,34 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                     ),
                   ),
 
-                  // Filter Chips Row (single-line clean fit)
+                  // Wrap the filters so labels stay readable on phone widths.
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 8,
+                        vertical: 10,
                       ),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildFilterChip(
-                                'all',
-                                'All Locations (${widget.controller.totalWarehousesCount})',
-                              ),
-                              const SizedBox(width: 6),
-                              _buildFilterChip(
-                                'active',
-                                'Active (${widget.controller.activeWarehousesCount})',
-                              ),
-                              const SizedBox(width: 6),
-                              _buildFilterChip(
-                                'inactive',
-                                'Inactive (${widget.controller.inactiveWarehousesCount})',
-                              ),
-                              const SizedBox(width: 6),
-                              _buildFilterChip(
-                                'near_full',
-                                'Near/Over Full (${widget.controller.nearFullCount})',
-                              ),
-                            ],
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          _buildFilterChip(
+                            'all',
+                            'All Locations (${widget.controller.totalWarehousesCount})',
                           ),
-                        ),
+                          _buildFilterChip(
+                            'active',
+                            'Active (${widget.controller.activeWarehousesCount})',
+                          ),
+                          _buildFilterChip(
+                            'inactive',
+                            'Inactive (${widget.controller.inactiveWarehousesCount})',
+                          ),
+                          _buildFilterChip(
+                            'near_full',
+                            'Near/Over Full (${widget.controller.nearFullCount})',
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -518,7 +509,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                 const SizedBox(height: 18),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.canopy,
+                                    backgroundColor: AppColors.adminNavy,
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 20,
@@ -639,20 +630,22 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       selected: isSelected,
       onSelected: (_) => widget.controller.setFilter(key),
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.canopyLight.withValues(alpha: 0.3),
-      checkmarkColor: AppColors.canopyDeep,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
+      selectedColor: AppColors.adminNavyDeep,
+      checkmarkColor: Colors.white,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
       labelStyle: TextStyle(
-        color: isSelected ? AppColors.canopyDeep : AppColors.textMuted,
+        color: isSelected ? Colors.white : AppColors.textMuted,
         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-        fontSize: 12,
+        fontSize: 13,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: isSelected ? AppColors.canopy : AppColors.line),
+        side: BorderSide(
+          color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     );
   }
 }

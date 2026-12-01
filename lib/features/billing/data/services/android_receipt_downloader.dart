@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
@@ -96,8 +96,13 @@ class AndroidReceiptDownloader implements ReceiptDownloader {
   static Future<Uint8List> _defaultBuildPdf(
     BillingReceiptData data,
     Uint8List fontBytes,
-  ) {
-    return buildReceiptPdf(data, fontBytes: fontBytes);
+  ) async {
+    final logoBytes = await _loadLogoFromBundle();
+    return buildReceiptPdf(
+      data,
+      fontBytes: fontBytes,
+      logoBytes: logoBytes,
+    );
   }
 
   static Future<String?> _defaultSaveFile(Uint8List bytes, String fileName) {
@@ -116,5 +121,16 @@ class AndroidReceiptDownloader implements ReceiptDownloader {
   static Future<Uint8List> _loadFontFromBundle() async {
     final data = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  static Future<Uint8List?> _loadLogoFromBundle() async {
+    try {
+      final data = await rootBundle.load(
+        'assets/images/sri_siva_sai_seeds_logo.png',
+      );
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    } on FlutterError {
+      return null;
+    }
   }
 }

@@ -11,6 +11,7 @@ class AppTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final bool isPassword;
   final bool enabled;
+  final Color? fillColor;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final int maxLines;
@@ -27,6 +28,7 @@ class AppTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.isPassword = false,
     this.enabled = true,
+    this.fillColor,
     this.prefixIcon,
     this.suffixIcon,
     this.maxLines = 1,
@@ -68,7 +70,9 @@ class _AppTextFieldState extends State<AppTextField> {
         ],
         Container(
           decoration: BoxDecoration(
-            color: widget.enabled ? AppColors.surface : AppColors.surfaceAlt,
+            color: widget.enabled
+                ? (widget.fillColor ?? AppColors.surfaceAlt)
+                : AppColors.surfaceAlt,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: hasError ? AppColors.alert : AppColors.line,

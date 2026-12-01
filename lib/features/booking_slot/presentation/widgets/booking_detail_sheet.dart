@@ -43,7 +43,7 @@ class BookingDetailSheet extends StatelessWidget {
                 children: [
                   Text(
                     'BOOKING DETAILS',
-                    style: AppTypography.eyebrow(color: AppColors.textMuted),
+                    style: AppTypography.eyebrow(color: AppColors.adminNavy),
                   ),
                   const SizedBox(height: 2),
                   Text(

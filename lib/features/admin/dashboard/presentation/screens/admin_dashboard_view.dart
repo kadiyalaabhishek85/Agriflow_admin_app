@@ -175,7 +175,7 @@ class AdminDashboardView extends StatelessWidget {
             Expanded(
               child: Text(
                 'Sri Siva Sai Seeds · Administration',
-                style: AppTypography.eyebrow(color: AppColors.textMuted),
+                style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -238,7 +238,7 @@ class AdminDashboardView extends StatelessWidget {
           label: 'Active Bookings',
           value: '${data.activeBookings}',
           icon: Icons.calendar_today_outlined,
-          iconColor: AppColors.canopy,
+          iconColor: AppColors.canopyDeep,
           iconBgColor: const Color(0xFFF0F8EC),
           deltaText:
               'Inv: ${(data.warehouseInventoryKg / 100).toStringAsFixed(0)} Qtl',
@@ -334,7 +334,7 @@ class AdminDashboardView extends StatelessWidget {
               label: 'Farm Visits Recorded',
               value: data.visitsFetchFailed ? '—' : '${data.totalVisits}',
               icon: Icons.pin_drop_outlined,
-              iconColor: AppColors.canopy,
+              iconColor: AppColors.canopyDeep,
               iconBgColor: const Color(0xFFF0F8EC),
               onTap: () => onTabSelected(2),
             ),
@@ -371,7 +371,7 @@ class AdminDashboardView extends StatelessWidget {
               child: _buildActionTile(
                 title: 'Booking Slot',
                 icon: Icons.calendar_today_outlined,
-                iconColor: AppColors.canopy,
+                iconColor: AppColors.canopyDeep,
                 bgColor: const Color(0xFFF0F8EC),
                 onTap: () => onTabSelected(1),
               ),

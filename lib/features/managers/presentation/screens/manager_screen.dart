@@ -425,12 +425,12 @@ class _ManagerScreenState extends State<ManagerScreen> {
             ),
             selected: isSelected,
             onSelected: (_) => ctrl.setStatusFilter(filter),
-            selectedColor: AppColors.forest,
+            selectedColor: AppColors.adminNavyDeep,
             backgroundColor: AppColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: BorderSide(
-                color: isSelected ? AppColors.forest : AppColors.line,
+                color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
               ),
             ),
             showCheckmark: false,

@@ -271,7 +271,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
               children: [
                 Text(
                   'Field team schedule',
-                  style: AppTypography.eyebrow(color: AppColors.textMuted),
+                  style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -385,7 +385,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                           widget.controller.setFilter(filter.value);
                         }
                       },
-                      selectedColor: AppColors.canopy,
+                      selectedColor: AppColors.adminNavyDeep,
                       backgroundColor: AppColors.surface,
                       labelStyle:
                           AppTypography.bodySmall(
@@ -397,7 +397,9 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                                 : FontWeight.w500,
                           ),
                       side: BorderSide(
-                        color: isSelected ? AppColors.canopy : AppColors.line,
+                        color: isSelected
+                            ? AppColors.adminNavyDeep
+                            : AppColors.line,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(100),

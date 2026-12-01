@@ -367,6 +367,23 @@ void main() {
       expect(find.text('Event Logs · 1'), findsOneWidget);
     });
 
+    testWidgets('Event log filters and details fit narrow screens', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        _buildTestApp(EventLogScreen(controller: controller, onBack: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('event_log_role_farmer')), findsOneWidget);
+      expect(find.text('28 Sep 2026, 10:32'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('EventLogScreen shows empty state when no logs', (
       tester,
     ) async {

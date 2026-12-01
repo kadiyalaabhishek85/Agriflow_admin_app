@@ -50,21 +50,35 @@ class SeedPickedImage {
 }
 
 typedef SeedImagePickFn = Future<SeedPickedImage?> Function();
+typedef SeedImagePickFromSourceFn =
+    Future<SeedPickedImage?> Function(ImageSource source);
 
-/// Gallery image picker for the Seed Inventory upload flow.
+/// Device image picker for the Seed Inventory upload flow.
 ///
 /// The underlying selection function is injectable so widget tests can
 /// supply a controlled double instead of a platform channel.
 class SeedImagePicker {
-  SeedImagePicker({SeedImagePickFn? pick}) : _pick = pick ?? _pickFromGallery;
+  SeedImagePicker({this.pick, this.pickFromSource});
 
-  final SeedImagePickFn _pick;
+  final SeedImagePickFn? pick;
+  final SeedImagePickFromSourceFn? pickFromSource;
 
   /// Opens the device gallery. Returns `null` when the user cancels.
-  Future<SeedPickedImage?> pickImage() => _pick();
+  Future<SeedPickedImage?> pickImage() => pickImageFrom(ImageSource.gallery);
 
-  static Future<SeedPickedImage?> _pickFromGallery() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+  /// Opens the requested device source. Returns `null` when the user cancels.
+  Future<SeedPickedImage?> pickImageFrom(ImageSource source) {
+    final sourcePicker = pickFromSource;
+    if (sourcePicker != null) return sourcePicker(source);
+    final galleryPicker = pick;
+    if (source == ImageSource.gallery && galleryPicker != null) {
+      return galleryPicker();
+    }
+    return _pickFromDevice(source);
+  }
+
+  static Future<SeedPickedImage?> _pickFromDevice(ImageSource source) async {
+    final file = await ImagePicker().pickImage(source: source);
     if (file == null) return null;
     final bytes = await file.readAsBytes();
     return SeedPickedImage(
