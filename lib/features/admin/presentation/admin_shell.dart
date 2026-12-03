@@ -62,6 +62,7 @@ import 'package:agriflow_admin/features/notifications/data/repositories/notifica
 import 'package:agriflow_admin/features/notifications/domain/entities/notification_item.dart';
 import 'package:agriflow_admin/features/notifications/presentation/controllers/notification_controller.dart';
 import 'package:agriflow_admin/features/notifications/presentation/screens/notification_screen.dart';
+import 'package:agriflow_admin/features/notifications/presentation/services/fcm_push_service.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/system_notification_service.dart';
 
 import 'package:agriflow_admin/features/account/presentation/screens/account_screen.dart';
@@ -113,6 +114,10 @@ class AdminShell extends StatefulWidget {
   /// service. Tests inject a recording fake.
   final SystemNotificationService? systemNotifications;
 
+  /// Remote push messaging service (FCM). Defaults to [NoopPushMessagingService]
+  /// when omitted in isolated tests; production passes [FirebasePushMessagingService.instance].
+  final PushMessagingService? pushMessaging;
+
   /// Optional — lets the account screen apply profile edits
   /// (PATCH /users/me) to the active session.
   final AuthController? authController;
@@ -138,6 +143,7 @@ class AdminShell extends StatefulWidget {
     this.eventLogController,
     this.apiClient,
     this.systemNotifications,
+    this.pushMessaging,
     this.authController,
   });
 
@@ -165,10 +171,13 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   late final ReportController _reportController;
   late final EventLogController _eventLogController;
   late final SystemNotificationService _systemNotifications;
+  late final PushMessagingService _pushMessaging;
   bool _resolvingNotificationTap = false;
   Timer? _dashboardRefreshTimer;
   VoidCallback? _previousDashboardChangedHandler;
   VoidCallback? _dashboardChangedHandler;
+  String? _pendingBankRequestId;
+  int _pendingBankRequestNonce = 0;
 
   @override
   void initState() {
@@ -176,12 +185,14 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _systemNotifications =
         widget.systemNotifications ?? LocalSystemNotificationService();
+    _pushMessaging = widget.pushMessaging ?? NoopPushMessagingService();
     _systemNotifications.setTapHandler((id) {
       NotificationTapBridge.pendingNotificationId.value = id;
     });
     NotificationTapBridge.pendingNotificationId.addListener(
       _onPendingNotificationTap,
     );
+    NotificationTapBridge.pendingTarget.addListener(_onPendingNotificationTap);
     _initSystemNotifications();
     _dashboardController =
         widget.dashboardController ??
@@ -324,9 +335,13 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     _initManagersReportsEventLogs();
 
     // A tap that arrived before this shell mounted (cold-start launch
-    // details already recorded) resolves now that the list owner exists.
-    final pendingAtMount = NotificationTapBridge.pendingNotificationId.value;
-    if (pendingAtMount != null) _onPendingNotificationTap();
+    // details or tapped while signed out) resolves now that the shell exists.
+    if (NotificationTapBridge.pendingTarget.value != null ||
+        NotificationTapBridge.pendingNotificationId.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onPendingNotificationTap();
+      });
+    }
   }
 
   Future<void> _initSystemNotifications() async {
@@ -336,7 +351,25 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     // when realtime starts — never re-prompted; denial keeps the in-app
     // feed fully working.
     await _systemNotifications.ensurePermissionRequested();
+    await _pushMessaging.onUserAuthenticated(
+      userId: widget.session.user.id,
+      apiClient: widget.apiClient,
+      onForegroundPush: () {
+        if (mounted) {
+          unawaited(_notificationController.refresh());
+        }
+      },
+    );
+    if (!mounted) return;
     // Terminated-state tap: the plugin reports the launching notification.
+    final sys = _systemNotifications;
+    if (sys is LocalSystemNotificationService) {
+      final target = await sys.pendingLaunchTapTarget();
+      if (target != null && mounted) {
+        NotificationTapBridge.dispatchTarget(target);
+        return;
+      }
+    }
     final launchId = await _systemNotifications.pendingLaunchNotificationId();
     if (launchId != null && mounted) {
       NotificationTapBridge.pendingNotificationId.value = launchId;
@@ -344,24 +377,57 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   }
 
   void _onPendingNotificationTap() {
+    if (NotificationTapBridge.isDispatching) return;
+    final target = NotificationTapBridge.pendingTarget.value;
     final id = NotificationTapBridge.pendingNotificationId.value;
-    if (id == null || _resolvingNotificationTap) return;
-    _resolveNotificationTap(id);
+    if ((target == null && id == null) || _resolvingNotificationTap) return;
+    _resolveNotificationTap(id: id, target: target);
   }
 
-  /// Resolves a tapped notification id against the canonical REST list
-  /// (which carries `reference_type`/`reference_id`) and navigates to the
-  /// referenced module — falling back to the Notifications screen when no
-  /// reliable destination exists. Exact-record screens are not pretended:
-  /// this app's modules are navigated to at route level.
-  Future<void> _resolveNotificationTap(String id) async {
+  /// Resolves a tapped notification or native action button (`Review request`)
+  /// and navigates cleanly to the matching module or review request sheet.
+  Future<void> _resolveNotificationTap({
+    String? id,
+    NotificationTapTarget? target,
+  }) async {
     _resolvingNotificationTap = true;
     try {
-      var item = _findNotification(id);
-      if (item == null) {
-        await _notificationController.refresh();
-        item = _findNotification(id);
+      NotificationItem? item;
+      final lookupId = target?.notificationId ?? id;
+      if (lookupId != null && lookupId.isNotEmpty) {
+        item = _findNotification(lookupId);
+        if (item == null && !(target?.isBankChangeRequest ?? false)) {
+          await _notificationController.refresh();
+          item = _findNotification(lookupId);
+        }
       }
+
+      final isBankChange =
+          (target?.isBankChangeRequest ?? false) ||
+          item?.referenceType == 'bank_change_request';
+      final requestId = target?.bankChangeRequestId ?? item?.referenceId;
+
+      if (lookupId != null && lookupId.isNotEmpty && item != null && !item.isRead) {
+        unawaited(_notificationController.markRead(item.id));
+      }
+
+      if (isBankChange && requestId != null && requestId.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _pendingBankRequestId = requestId;
+            _pendingBankRequestNonce++;
+            if (_currentRoute != NavDestination.allFarmers.id) {
+              _pushHistory(_currentRoute);
+              _currentRoute = NavDestination.allFarmers.id;
+              _selectedTabIndex =
+                  NavDestination.allFarmers.adminTabIndex ?? -1;
+            }
+          });
+        }
+        NotificationTapBridge.clear();
+        return;
+      }
+
       final route = item == null
           ? NavDestination.notifications.id
           : NotificationDestinationResolver.resolveRoute(
@@ -369,7 +435,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
               isAdmin: widget.session.role.isAdmin,
             );
       if (mounted) _onNavigate(route);
-      NotificationTapBridge.pendingNotificationId.value = null;
+      NotificationTapBridge.clear();
     } finally {
       _resolvingNotificationTap = false;
     }
@@ -529,6 +595,9 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     NotificationTapBridge.pendingNotificationId.removeListener(
       _onPendingNotificationTap,
     );
+    NotificationTapBridge.pendingTarget.removeListener(
+      _onPendingNotificationTap,
+    );
     if (widget.dashboardController == null) {
       _dashboardController.dispose();
     }
@@ -660,6 +729,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
         controller: _farmerController,
         onBack: _goBack,
         isManagerRole: false,
+        initialBankChangeRequestId: _pendingBankRequestId,
+        bankChangeRequestNonce: _pendingBankRequestNonce,
       );
     }
 
@@ -725,7 +796,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
 
     if (_currentRoute == NavDestination.settings.id) {
-      return SettingsScreen(onBack: _goBack);
+      return SettingsScreen(onBack: _goBack, apiClient: widget.apiClient);
     }
 
     if (_currentRoute == NavDestination.help.id) {

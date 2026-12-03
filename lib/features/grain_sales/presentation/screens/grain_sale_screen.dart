@@ -28,18 +28,22 @@ class GrainSaleScreen extends StatefulWidget {
 }
 
 class _GrainSaleScreenState extends State<GrainSaleScreen> {
+  static const _statusFilters = [
+    ('All', 'all'),
+    ('Pending', 'pending'),
+    ('Received', 'received'),
+    ('Approved', 'approved'),
+    ('Rejected', 'rejected'),
+    ('Paid', 'paid'),
+  ];
+
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  bool _showMoreFilters = false;
 
   @override
   void initState() {
     super.initState();
-    _showMoreFilters = const {
-      'rejected',
-      'paid',
-    }.contains(widget.controller.currentFilter);
     _scrollController.addListener(_onScroll);
     widget.controller.loadFarmers();
     if (widget.controller.sales.isEmpty && !widget.controller.isLoading) {
@@ -84,6 +88,22 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
       isSubmitting: widget.controller.isSubmitting,
       errorMessage: () => widget.controller.errorMessage,
       onReview: () async {
+        final yieldUpdated = await UpdateYieldSheet.show(
+          context: context,
+          goodMaterialKg: saleItem.goodMaterialKg,
+          wastageKg: saleItem.wastageKg,
+          isSubmitting: widget.controller.isSubmitting,
+          errorMessage: () => widget.controller.errorMessage,
+          onSubmit: ({required goodMaterialKg, required wastageKg}) {
+            return widget.controller.updateGrainYield(
+              saleId: saleItem.id,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+            );
+          },
+        );
+        if (yieldUpdated != true || !context.mounted) return;
+
         final success = await widget.controller.reviewGrainSale(
           saleId: saleItem.id,
           approve: true,
@@ -202,14 +222,9 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
 
     return GestureDetector(
       key: Key('grain_chip_$filterKey'),
-      onTap: () {
-        if (filterKey == 'rejected' || filterKey == 'paid') {
-          setState(() => _showMoreFilters = true);
-        }
-        widget.controller.setFilter(filterKey);
-      },
+      onTap: () => widget.controller.setFilter(filterKey),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
         decoration: BoxDecoration(
           color: isActive ? AppColors.adminNavyDeep : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
@@ -224,7 +239,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
               AppTypography.caption(
                 color: isActive ? Colors.white : AppColors.textMuted,
               ).copyWith(
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
               ),
         ),
@@ -232,13 +247,71 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
     );
   }
 
+  Future<void> _showAllFilters() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.55,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Text(
+                    'Filter crop procurement',
+                    style: AppTypography.titleMedium(color: AppColors.text),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _statusFilters.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final filter = _statusFilters[index];
+                      final selected =
+                          widget.controller.currentFilter == filter.$2;
+                      final count = widget.controller.countForFilter(filter.$2);
+                      return ListTile(
+                        key: Key('grain-filter-option-${filter.$2}'),
+                        title: Text(
+                          count == null ? filter.$1 : '${filter.$1} ($count)',
+                        ),
+                        trailing: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                color: AppColors.canopy,
+                              )
+                            : null,
+                        onTap: () {
+                          widget.controller.setFilter(filter.$2);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildMoreFiltersButton() {
-    final expanded = _showMoreFilters;
     return GestureDetector(
       key: const Key('grain_show_more_filters'),
-      onTap: () => setState(() => _showMoreFilters = !expanded),
+      onTap: _showAllFilters,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
@@ -248,15 +321,15 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              expanded ? 'Show less' : 'Show more',
+              'Show more',
               style: AppTypography.caption(
                 color: AppColors.textMuted,
-              ).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+              ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 3),
-            Icon(
-              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-              size: 16,
+            const Icon(
+              Icons.expand_more_rounded,
+              size: 14,
               color: AppColors.textMuted,
             ),
           ],
@@ -379,7 +452,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                               minHeight: 48,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -498,22 +571,44 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Keep the common filters readable and tuck less-used
-                      // statuses behind an explicit expansion control.
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          _buildFilterChip('All', 'all'),
-                          _buildFilterChip('Pending', 'pending'),
-                          _buildFilterChip('Received', 'received'),
-                          _buildFilterChip('Approved', 'approved'),
-                          if (_showMoreFilters) ...[
-                            _buildFilterChip('Rejected', 'rejected'),
-                            _buildFilterChip('Paid', 'paid'),
-                          ],
-                          _buildMoreFiltersButton(),
-                        ],
+                      // Keep three common statuses on one line; More lists all.
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          var visibleFilterCount = 1;
+                          if (constraints.maxWidth >= 300) {
+                            visibleFilterCount = 2;
+                          }
+                          if (constraints.maxWidth >= 480) {
+                            visibleFilterCount = 3;
+                          }
+                          return SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildFilterChip(
+                                  _statusFilters[0].$1,
+                                  _statusFilters[0].$2,
+                                ),
+                                if (visibleFilterCount > 1) ...[
+                                  const SizedBox(width: 2),
+                                  _buildFilterChip(
+                                    _statusFilters[1].$1,
+                                    _statusFilters[1].$2,
+                                  ),
+                                ],
+                                if (visibleFilterCount > 2) ...[
+                                  const SizedBox(width: 2),
+                                  _buildFilterChip(
+                                    _statusFilters[2].$1,
+                                    _statusFilters[2].$2,
+                                  ),
+                                ],
+                                const SizedBox(width: 2),
+                                _buildMoreFiltersButton(),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

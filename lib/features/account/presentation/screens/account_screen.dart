@@ -285,7 +285,10 @@ class _AccountScreenState extends State<AccountScreen> {
                   icon: Icons.settings_outlined,
                   title: 'Settings & preferences',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          SettingsScreen(apiClient: widget.apiClient),
+                    ),
                   ),
                 ),
                 const Divider(height: 1, color: AppColors.line),

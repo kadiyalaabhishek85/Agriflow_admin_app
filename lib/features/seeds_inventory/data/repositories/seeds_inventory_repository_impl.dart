@@ -96,10 +96,12 @@ class SeedsInventoryRepositoryImpl implements SeedsInventoryRepository {
   Future<void> deleteSeed({
     required String accessToken,
     required String seedId,
+    required String reason,
   }) {
     return remoteDataSource.deleteSeed(
       accessToken: accessToken,
       seedId: seedId,
+      reason: reason,
     );
   }
 

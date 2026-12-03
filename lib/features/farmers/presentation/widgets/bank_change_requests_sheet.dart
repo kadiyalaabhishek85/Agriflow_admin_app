@@ -10,6 +10,8 @@ class BankChangeRequestsSheet extends StatefulWidget {
   final List<BankChangeRequestItem> requests;
   final bool isLoading;
   final String? errorMessage;
+  final String? infoMessage;
+  final String? highlightedRequestId;
   final bool hasMore;
   final bool isLoadingMore;
   final Future<void> Function()? onLoadMore;
@@ -26,6 +28,8 @@ class BankChangeRequestsSheet extends StatefulWidget {
     required this.requests,
     required this.isLoading,
     this.errorMessage,
+    this.infoMessage,
+    this.highlightedRequestId,
     this.hasMore = false,
     this.isLoadingMore = false,
     this.onLoadMore,
@@ -93,29 +97,33 @@ class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            'ADMIN AUDIT',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                              color: AppColors.textFaint,
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'ADMIN AUDIT',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                                color: AppColors.textFaint,
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Bank Change Requests',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.text,
+                            SizedBox(height: 2),
+                            Text(
+                              'Bank Change Requests',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.text,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       SquircleIconButton(
                         icon: const Icon(
                           Icons.close_rounded,
@@ -147,6 +155,24 @@ class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
                 child: Text(
                   widget.errorMessage!,
                   style: const TextStyle(fontSize: 12.5, color: AppColors.bad),
+                ),
+              ),
+
+            if (widget.infoMessage != null)
+              Container(
+                key: const Key('bank_requests_info'),
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.warnBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.warn.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  widget.infoMessage!,
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.warn),
                 ),
               ),
 
@@ -207,13 +233,26 @@ class _BankChangeRequestsSheetState extends State<BankChangeRequestsSheet> {
                           }
                           final req = widget.requests[index];
                           final isProcessing = _processingId == req.id;
+                          final isHighlighted =
+                              widget.highlightedRequestId != null &&
+                              widget.highlightedRequestId == req.id;
 
                           return Container(
+                            key: isHighlighted
+                                ? const Key('highlighted_bank_request_card')
+                                : null,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFAFAF7),
+                              color: isHighlighted
+                                  ? const Color(0xFFF1F8F3)
+                                  : const Color(0xFFFAFAF7),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.line),
+                              border: Border.all(
+                                color: isHighlighted
+                                    ? AppColors.canopy
+                                    : AppColors.line,
+                                width: isHighlighted ? 1.6 : 1.0,
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

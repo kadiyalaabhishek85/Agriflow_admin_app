@@ -171,7 +171,7 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
       case 404:
         throw const FarmVisitNotFoundException();
       case 409:
-        throw const FarmVisitConflictException();
+        throw FarmVisitConflictException(message);
       case 422:
         throw FarmVisitValidationException(message);
       default:

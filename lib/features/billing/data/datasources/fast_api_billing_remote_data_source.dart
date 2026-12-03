@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:agriflow_admin/core/network/api_client.dart';
 import 'package:agriflow_admin/core/network/fastapi_error_formatter.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
@@ -268,10 +269,23 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
   Future<BillingTransactionItem> payTransaction({
     required String accessToken,
     required String transactionId,
+    required String paymentMethod,
+    String? upiId,
+    String? referenceNumber,
+    String? paymentProofPath,
     String? description,
   }) async {
     try {
-      final payload = <String, dynamic>{};
+      final payload = <String, dynamic>{'payment_method': paymentMethod};
+      if (upiId != null && upiId.trim().isNotEmpty) {
+        payload['upi_id'] = upiId.trim();
+      }
+      if (referenceNumber != null && referenceNumber.trim().isNotEmpty) {
+        payload['reference_number'] = referenceNumber.trim();
+      }
+      if (paymentProofPath != null && paymentProofPath.trim().isNotEmpty) {
+        payload['payment_proof_path'] = paymentProofPath.trim();
+      }
       if (description != null && description.trim().isNotEmpty) {
         payload['description'] = description.trim();
       }
@@ -299,6 +313,61 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
     } on TimeoutException catch (_) {
       throw const BillingException(
         message: 'Server request timed out. Please try again later.',
+        isNetworkError: true,
+      );
+    }
+  }
+
+  @override
+  Future<String> uploadPaymentProof({
+    required String accessToken,
+    required List<int> fileBytes,
+    required String fileName,
+    required String contentType,
+  }) async {
+    try {
+      final token =
+          (await apiClient?.localDataSource.getAccessToken()) ?? accessToken;
+      final request = http.MultipartRequest('POST', _uri('/uploads'));
+      request.headers['Authorization'] = 'Bearer $token';
+      request.headers['Accept'] = 'application/json';
+      request.fields['bucket'] = 'documents';
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          fileBytes,
+          filename: fileName,
+          contentType: MediaType.parse(contentType),
+        ),
+      );
+
+      final streamedResponse = await client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      final response = await http.Response.fromStream(streamedResponse);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic>
+            ? decoded['data'] as Map<String, dynamic>?
+            : null;
+        final objectPath = data?['object_path']?.toString();
+        if (objectPath != null && objectPath.isNotEmpty) return objectPath;
+        throw const BillingException(
+          message:
+              'Payment proof uploaded, but the server returned no file path.',
+        );
+      }
+      _handleErrorResponse(response);
+    } on BillingException {
+      rethrow;
+    } on SocketException {
+      throw const BillingException(
+        message: 'Network connection unavailable while uploading proof.',
+        isNetworkError: true,
+      );
+    } on TimeoutException {
+      throw const BillingException(
+        message: 'Payment proof upload timed out. Please try again.',
         isNetworkError: true,
       );
     }

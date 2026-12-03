@@ -189,7 +189,7 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
 
     switch (response.statusCode) {
       case 401:
-        throw FarmerUnauthorizedException(message: message);
+        throw const FarmerUnauthorizedException();
       case 403:
         throw FarmerForbiddenException(message: message);
       case 404:
@@ -551,6 +551,41 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       } else {
         _handleErrorResponse(response);
       }
+    } on SocketException {
+      throw const FarmerException(
+        message: 'No internet connection. Please verify your network.',
+        isNetworkError: true,
+      );
+    } on TimeoutException {
+      throw const FarmerException(
+        message: 'Connection timed out. Please try again.',
+        isNetworkError: true,
+      );
+    } on FarmerException {
+      rethrow;
+    } catch (e) {
+      throw FarmerException(message: 'Unexpected error: $e');
+    }
+  }
+
+  Future<BankChangeRequestItem> getBankChangeRequestById({
+    required String accessToken,
+    required String requestId,
+  }) async {
+    try {
+      final uri = _uri('/farmers/bank-change-requests/$requestId');
+      final response = await _send('GET', uri, accessToken: accessToken);
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FarmerServerException(
+            message: 'Malformed response structure',
+          );
+        }
+        final data = decoded['data'] as Map<String, dynamic>? ?? decoded;
+        return BankChangeRequestItem.fromJson(data);
+      }
+      _handleErrorResponse(response);
     } on SocketException {
       throw const FarmerException(
         message: 'No internet connection. Please verify your network.',

@@ -213,7 +213,9 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
   }
 
   void _confirmDelete(SeedInventoryItem seed) {
-    showDialog(
+    final reasonController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -221,34 +223,48 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
           'Delete Seed Product?',
           style: AppTypography.titleMedium(fontWeight: FontWeight.w700),
         ),
-        content: Text(
-          'Are you sure you want to delete "${seed.name}"? This action cannot be undone.',
-          style: AppTypography.bodyMedium(color: AppColors.textMuted),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Are you sure you want to delete "${seed.name}"? This action cannot be undone.',
+                style: AppTypography.bodyMedium(color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('seed_delete_reason_field'),
+                controller: reasonController,
+                autofocus: true,
+                maxLength: 500,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Reason for deletion *',
+                  hintText: 'Enter why this seed product is being deleted',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'A deletion reason is required'
+                    : null,
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               'Cancel',
               style: AppTypography.button(color: AppColors.textMuted),
             ),
           ),
           ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              final ok = await widget.controller.deleteSeed(seed.id);
-              if (ok && mounted) {
-                AppToast.show(
-                  context,
-                  widget.controller.successMessage ??
-                      'Seed deleted successfully',
-                );
-              } else if (mounted && widget.controller.errorMessage != null) {
-                AppToast.show(
-                  context,
-                  widget.controller.errorMessage!,
-                  isError: true,
-                );
+            key: const Key('seed_delete_confirm_button'),
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(ctx).pop(true);
               }
             },
             style: ElevatedButton.styleFrom(
@@ -259,7 +275,20 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
           ),
         ],
       ),
-    );
+    ).then((confirmed) async {
+      final reason = reasonController.text.trim();
+      reasonController.dispose();
+      if (confirmed != true || reason.isEmpty) return;
+      final ok = await widget.controller.deleteSeed(seed.id, reason: reason);
+      if (ok && mounted) {
+        AppToast.show(
+          context,
+          widget.controller.successMessage ?? 'Seed deleted successfully',
+        );
+      } else if (mounted && widget.controller.errorMessage != null) {
+        AppToast.show(context, widget.controller.errorMessage!, isError: true);
+      }
+    });
   }
 
   @override

@@ -495,12 +495,15 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
               TextFormField(
                 key: const Key('complete_visit_acres_field'),
                 controller: _acresController,
+                readOnly: true,
+                enableInteractiveSelection: false,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Verified Acres *',
                   hintText: 'e.g. 2.5',
+                  helperText: 'From crop records; editing is disabled.',
                   border: OutlineInputBorder(),
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 12,

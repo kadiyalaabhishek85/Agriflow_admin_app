@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/error_sanitizer.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../data/notification_preferences.dart';
 
 /// Settings & preferences screen (M10, AdminMobile UIUX `#screen-settings`).
 ///
-/// Notification toggles are device-local ([NotificationPreferences]); the
-/// Terms of Service and Privacy Policy rows push static legal documents.
+/// Push/email preferences are device-local; low-stock SMS opt-in is saved to
+/// the authenticated account. Legal rows push static documents.
 class SettingsScreen extends StatefulWidget {
   final VoidCallback? onBack;
+  final ApiClient? apiClient;
 
-  const SettingsScreen({super.key, this.onBack});
+  const SettingsScreen({super.key, this.onBack, this.apiClient});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -20,19 +23,97 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, bool>? _values;
+  bool _smsLoaded = false;
+  bool _smsAvailable = false;
+  bool _smsSaving = false;
+  String? _smsError;
 
   @override
   void initState() {
     super.initState();
-    NotificationPreferences.load().then((loaded) {
-      if (!mounted) return;
-      setState(() => _values = loaded);
-    });
+    _loadPreferences();
   }
 
-  void _onToggle(String key, bool value) {
+  Future<void> _loadPreferences() async {
+    final localValues = await NotificationPreferences.load();
+    if (!mounted) return;
+    setState(
+      () => _values = {...localValues, NotificationPreferences.smsKey: false},
+    );
+
+    final apiClient = widget.apiClient;
+    if (apiClient == null) {
+      setState(
+        () => _smsError =
+            'SMS settings are unavailable because the server connection is not initialized.',
+      );
+      return;
+    }
+
+    try {
+      final preference = await NotificationPreferences.loadSmsLowStock(
+        apiClient,
+      );
+      if (!mounted) return;
+      setState(() {
+        _values = {
+          ...?_values,
+          NotificationPreferences.smsKey: preference.enabled,
+        };
+        _smsAvailable = preference.available;
+        _smsLoaded = true;
+        _smsError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _smsError = _smsErrorMessage(error, 'Loading'));
+    }
+  }
+
+  String _smsErrorMessage(Object error, String action) {
+    if (error is NotificationPreferenceException && error.statusCode == 503) {
+      return error.message;
+    }
+    return ErrorSanitizer.sanitize(
+      error,
+      defaultAction: '$action SMS alert settings',
+    );
+  }
+
+  Future<void> _onToggle(String key, bool value) async {
+    if (key == NotificationPreferences.smsKey) {
+      final apiClient = widget.apiClient;
+      if (apiClient == null || !_smsLoaded || _smsSaving) return;
+      final previousValue = _values?[key] ?? false;
+      setState(() {
+        _values = {...?_values, key: value};
+        _smsSaving = true;
+        _smsError = null;
+      });
+      try {
+        final preference = await NotificationPreferences.saveSmsLowStock(
+          apiClient,
+          enabled: value,
+        );
+        if (!mounted) return;
+        setState(() {
+          _values = {...?_values, key: preference.enabled};
+          _smsAvailable = preference.available;
+        });
+      } catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _values = {...?_values, key: previousValue};
+          _smsError = _smsErrorMessage(error, 'Saving');
+        });
+      } finally {
+        if (mounted) setState(() => _smsSaving = false);
+      }
+      return;
+    }
+
     setState(() => _values = {...?_values, key: value});
-    NotificationPreferences.save(key, value);
+    await NotificationPreferences.save(key, value);
   }
 
   void _openLegal(String title, String body) {
@@ -113,10 +194,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       endIndent: 14,
                     ),
                     _ToggleRow(
-                      label: 'SMS alerts for urgent items',
+                      label: 'SMS alerts for low seed stock',
                       value: values[NotificationPreferences.smsKey]!,
-                      onChanged: (v) =>
-                          _onToggle(NotificationPreferences.smsKey, v),
+                      onChanged:
+                          _smsLoaded &&
+                              !_smsSaving &&
+                              (_smsAvailable ||
+                                  values[NotificationPreferences.smsKey]!)
+                          ? (v) => _onToggle(NotificationPreferences.smsKey, v)
+                          : null,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _smsError ??
+                              (_smsLoaded && _smsAvailable
+                                  ? 'Notifies you when active seed stock drops below 500 kg.'
+                                  : _smsLoaded
+                                  ? 'SMS delivery is not configured on the server yet.'
+                                  : 'Loading SMS preference...'),
+                          style: AppTypography.bodySmall(
+                            color: _smsError == null
+                                ? AppColors.textMuted
+                                : AppColors.bad,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -161,7 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 class _ToggleRow extends StatelessWidget {
   final String label;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   const _ToggleRow({
     required this.label,

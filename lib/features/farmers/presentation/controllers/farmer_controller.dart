@@ -5,6 +5,7 @@ import '../../domain/entities/farmer_exception.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../../domain/entities/farmer_pagination.dart';
 import '../../domain/repositories/farmer_repository.dart';
+import '../../data/repositories/farmer_repository_impl.dart';
 import '../../../../core/network/error_sanitizer.dart';
 
 /// State management controller for All Farmers feature.
@@ -36,6 +37,8 @@ class FarmerController extends ChangeNotifier {
   FarmerPagination _bankRequestsPagination = FarmerPagination.empty();
   bool _isLoadingBankRequests = false;
   String? _bankRequestsError;
+  String? _bankRequestsNotice;
+  String? _highlightedBankRequestId;
 
   bool _matchesQuery(FarmerItem item, String query) {
     final q = query.trim().toLowerCase();
@@ -87,6 +90,8 @@ class FarmerController extends ChangeNotifier {
   FarmerPagination get bankRequestsPagination => _bankRequestsPagination;
   bool get isLoadingBankRequests => _isLoadingBankRequests;
   String? get bankRequestsError => _bankRequestsError;
+  String? get bankRequestsNotice => _bankRequestsNotice;
+  String? get highlightedBankRequestId => _highlightedBankRequestId;
   bool get bankRequestsHasMore => _bankRequestsPagination.hasNext;
 
   bool _isLoadingMoreBankRequests = false;
@@ -361,10 +366,16 @@ class FarmerController extends ChangeNotifier {
   }
 
   /// Loads bank change requests for Admin oversight
-  Future<void> loadBankChangeRequests({bool refresh = false}) async {
+  Future<void> loadBankChangeRequests({
+    bool refresh = false,
+    bool preserveNotice = false,
+  }) async {
     if (_isLoadingBankRequests) return;
     _isLoadingBankRequests = true;
     _bankRequestsError = null;
+    if (!preserveNotice) {
+      _bankRequestsNotice = null;
+    }
     notifyListeners();
 
     try {
@@ -386,6 +397,89 @@ class FarmerController extends ChangeNotifier {
       _isLoadingBankRequests = false;
       notifyListeners();
     }
+  }
+
+  /// Opens the review list focused on [requestId] from a push notification.
+  ///
+  /// Handles missing requests (`404`), changed permissions (`403`), and
+  /// already-reviewed requests clearly without hiding the review list.
+  Future<void> openBankChangeRequestById(String requestId) async {
+    final trimmedId = requestId.trim();
+    _highlightedBankRequestId = trimmedId.isNotEmpty ? trimmedId : null;
+    _bankRequestsError = null;
+    _bankRequestsNotice = null;
+    _isLoadingBankRequests = true;
+    notifyListeners();
+
+    BankChangeRequestItem? target;
+    try {
+      final repo = repository;
+      if (repo is FarmerRepositoryImpl) {
+        target = await repo.getBankChangeRequestById(
+          accessToken: accessToken,
+          requestId: trimmedId,
+        );
+      } else {
+        final list = await repo.getBankChangeRequests(
+          accessToken: accessToken,
+          page: 1,
+          pageSize: 100,
+        );
+        target = list.items.firstWhere(
+          (r) => r.id == trimmedId,
+          orElse: () => throw const FarmerNotFoundException(
+            message: 'Bank change request not found.',
+          ),
+        );
+      }
+      if (!target.isPending) {
+        _bankRequestsNotice =
+            'This bank details update request has already been ${target.status}.';
+      }
+    } on FarmerNotFoundException {
+      _highlightedBankRequestId = null;
+      _bankRequestsNotice =
+          'This bank details update request is no longer available.';
+    } on FarmerForbiddenException {
+      _highlightedBankRequestId = null;
+      _bankRequestsError =
+          'You do not have permission to review bank change requests.';
+      _isLoadingBankRequests = false;
+      notifyListeners();
+      return;
+    } on FarmerException catch (e) {
+      _bankRequestsError = e.message;
+    } catch (e) {
+      _bankRequestsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Opening bank change request',
+      );
+    }
+
+    try {
+      final listResult = await repository.getBankChangeRequests(
+        accessToken: accessToken,
+        page: 1,
+        pageSize: 50,
+      );
+      final items = List<BankChangeRequestItem>.from(listResult.items);
+      if (target != null) {
+        items.removeWhere((r) => r.id == target!.id);
+        items.insert(0, target);
+      }
+      _bankRequests = items;
+      _bankRequestsPagination = listResult.pagination;
+    } on FarmerException catch (e) {
+      _bankRequestsError ??= e.message;
+    } finally {
+      _isLoadingBankRequests = false;
+      notifyListeners();
+    }
+  }
+
+  void clearBankRequestFocus() {
+    _highlightedBankRequestId = null;
+    _bankRequestsNotice = null;
   }
 
   /// Loads the next page of bank change requests and appends (rec 9).

@@ -538,7 +538,10 @@ void main() {
             () => dataSource.getFarmers(accessToken: 'test-token'),
             throwsA(
               predicate((e) {
-                if (code == 401) return e is FarmerUnauthorizedException;
+                if (code == 401) {
+                  return e is FarmerUnauthorizedException &&
+                      e.message == 'Session expired. Please log in again.';
+                }
                 if (code == 403) return e is FarmerForbiddenException;
                 if (code == 404) return e is FarmerNotFoundException;
                 if (code == 409) return e is FarmerConflictException;
@@ -1260,7 +1263,6 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         String? lastName;
-        String? lastPhone;
         double? lastAcres;
 
         final farmer = FarmerItem(
@@ -1292,7 +1294,6 @@ void main() {
                     onSubmit:
                         ({
                           required String name,
-                          required String phone,
                           String? email,
                           String? address,
                           double? acresOfLand,
@@ -1302,7 +1303,6 @@ void main() {
                           String? secondaryCrop,
                         }) async {
                           lastName = name;
-                          lastPhone = phone;
                           lastAcres = acresOfLand;
                           return true;
                         },
@@ -1324,25 +1324,14 @@ void main() {
         );
         expect(find.widgetWithText(TextFormField, 'Warangal'), findsOneWidget);
 
-        // Invalid phone blocks submission
-        await tester.enterText(
-          find.byKey(const Key('edit_farmer_phone_field')),
-          '123',
+        final phoneField = tester.widget<EditableText>(
+          find.descendant(
+            of: find.byKey(const Key('edit_farmer_phone_field')),
+            matching: find.byType(EditableText),
+          ),
         );
-        await tester.ensureVisible(
-          find.byKey(const Key('edit_farmer_submit_btn')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('edit_farmer_submit_btn')));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a valid phone (8-20 digits)'), findsOneWidget);
-        expect(find.byKey(const Key('edit_farmer_sheet')), findsOneWidget);
-
-        // Valid phone submits and pops
-        await tester.enterText(
-          find.byKey(const Key('edit_farmer_phone_field')),
-          '9123456789',
-        );
+        expect(phoneField.readOnly, isTrue);
+        expect(phoneField.controller.text, '9876543210');
         await tester.ensureVisible(
           find.byKey(const Key('edit_farmer_submit_btn')),
         );
@@ -1351,7 +1340,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(lastName, 'Ramulu Naik');
-        expect(lastPhone, '9123456789');
         expect(lastAcres, 5.0);
         expect(find.byKey(const Key('edit_farmer_sheet')), findsNothing);
       },
@@ -1378,7 +1366,6 @@ void main() {
                 onSubmit:
                     ({
                       required String name,
-                      required String phone,
                       String? email,
                       String? address,
                       double? acresOfLand,

@@ -56,6 +56,7 @@ abstract class SeedsInventoryRemoteDataSource {
   Future<void> deleteSeed({
     required String accessToken,
     required String seedId,
+    required String reason,
   });
 
   Future<List<SeedWarehouseBrief>> getWarehouses({required String accessToken});
@@ -349,11 +350,13 @@ class FastApiSeedsInventoryRemoteDataSource
   Future<void> deleteSeed({
     required String accessToken,
     required String seedId,
+    required String reason,
   }) async {
     final response = await _send(
       'DELETE',
       '/seeds/$seedId',
       accessToken: accessToken,
+      body: jsonEncode({'reason': reason.trim()}),
       timeoutMessage: 'Request timed out while deleting seed product.',
     );
 

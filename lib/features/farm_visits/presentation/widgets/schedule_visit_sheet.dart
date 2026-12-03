@@ -111,12 +111,19 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
     }
   }
 
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
   Future<void> _pickDate() async {
+    final today = _today;
+    final selectedDate = _date ?? today;
     final picked = await showAppDatePicker(
       context: context,
-      initialDate: _date ?? DateTime.now(),
-      firstDate: DateTime.now().subtract(const Duration(days: 7)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: selectedDate.isBefore(today) ? today : selectedDate,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
       helpText: 'Select visit date',
     );
     if (picked != null) {
@@ -128,6 +135,10 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_cropId == null || _month == null || _date == null) return;
+    if (_date!.isBefore(_today)) {
+      setState(() => _localError = 'Visit date cannot be in the past.');
+      return;
+    }
 
     setState(() {
       _submitting = true;

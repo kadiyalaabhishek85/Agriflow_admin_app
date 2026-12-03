@@ -181,6 +181,7 @@ class MockSeedsInventoryRepository implements SeedsInventoryRepository {
   Future<void> deleteSeed({
     required String accessToken,
     required String seedId,
+    required String reason,
   }) async {
     if (shouldThrow) {
       throw exceptionToThrow ?? const SeedsInventoryServerException();
@@ -722,7 +723,11 @@ void main() {
       final repo = SeedsInventoryRepositoryImpl(remoteDataSource: dataSource);
 
       await expectLater(
-        repo.deleteSeed(accessToken: 'token', seedId: 'seed-999'),
+        repo.deleteSeed(
+          accessToken: 'token',
+          seedId: 'seed-999',
+          reason: 'Test deletion',
+        ),
         completes,
       );
     });
@@ -932,7 +937,7 @@ void main() {
         expect(controller.activeSeedsCount, 2);
         expect(controller.inactiveSeedsCount, 1);
 
-        final ok = await controller.deleteSeed('s-2');
+        final ok = await controller.deleteSeed('s-2', reason: 'Test deletion');
 
         expect(ok, isTrue);
         expect(controller.totalSeedsCount, 3);

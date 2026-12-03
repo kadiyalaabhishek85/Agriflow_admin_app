@@ -16,6 +16,10 @@ class BillingTransactionItem {
   final String status; // 'pending', 'completed', 'failed'
   final String? description;
   final String? invoiceNumber;
+  final String? paymentMethod;
+  final String? upiId;
+  final String? transactionId;
+  final String? paymentProofUrl;
   final DateTime createdAt;
 
   // Enriched fields from lookup catalog
@@ -33,6 +37,10 @@ class BillingTransactionItem {
     required this.status,
     this.description,
     this.invoiceNumber,
+    this.paymentMethod,
+    this.upiId,
+    this.transactionId,
+    this.paymentProofUrl,
     required this.createdAt,
     this.enrichedFarmerName,
     this.enrichedFarmerPhone,
@@ -66,6 +74,10 @@ class BillingTransactionItem {
       status: (json['status'] as String? ?? 'pending').toLowerCase(),
       description: json['description'] as String?,
       invoiceNumber: json['invoice_number'] as String?,
+      paymentMethod: json['payment_method'] as String?,
+      upiId: json['upi_id'] as String?,
+      transactionId: json['transaction_id'] as String?,
+      paymentProofUrl: json['payment_proof_url'] as String?,
       createdAt: parsedDate,
     );
   }
@@ -80,6 +92,10 @@ class BillingTransactionItem {
     String? status,
     String? description,
     String? invoiceNumber,
+    String? paymentMethod,
+    String? upiId,
+    String? transactionId,
+    String? paymentProofUrl,
     DateTime? createdAt,
     String? enrichedFarmerName,
     String? enrichedFarmerPhone,
@@ -95,6 +111,10 @@ class BillingTransactionItem {
       status: status ?? this.status,
       description: description ?? this.description,
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      upiId: upiId ?? this.upiId,
+      transactionId: transactionId ?? this.transactionId,
+      paymentProofUrl: paymentProofUrl ?? this.paymentProofUrl,
       createdAt: createdAt ?? this.createdAt,
       enrichedFarmerName: enrichedFarmerName ?? this.enrichedFarmerName,
       enrichedFarmerPhone: enrichedFarmerPhone ?? this.enrichedFarmerPhone,
@@ -118,6 +138,10 @@ class BillingTransactionItem {
       status: status,
       description: description,
       invoiceNumber: invoiceNumber,
+      paymentMethod: paymentMethod,
+      upiId: upiId,
+      transactionId: transactionId,
+      paymentProofUrl: paymentProofUrl,
       createdAt: createdAt,
       enrichedFarmerName: farmerName ?? enrichedFarmerName,
       enrichedFarmerPhone: farmerPhone ?? enrichedFarmerPhone,
@@ -131,7 +155,7 @@ class BillingTransactionItem {
       return enrichedFarmerName!;
     }
     if (farmerId.isEmpty) {
-      return 'AgriFlow System';
+      return 'System Account';
     }
     final shortId = farmerId.length > 8 ? farmerId.substring(0, 8) : farmerId;
     return 'Farmer #$shortId';

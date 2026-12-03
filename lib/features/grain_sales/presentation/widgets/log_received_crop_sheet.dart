@@ -66,6 +66,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
   final Map<String, FocusNode> _focusNodes = {
     'farmer_id': FocusNode(),
     'grain_type': FocusNode(),
+    'custom_grain_type': FocusNode(),
     'grade': FocusNode(),
     'raw_material_qtl': FocusNode(),
     'good_material_qtl': FocusNode(),
@@ -81,6 +82,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
     'Cotton',
     'Groundnut',
     'Sugarcane',
+    'Other',
   ];
 
   final List<String> _grades = const ['A', 'B', 'C'];
@@ -97,6 +99,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
         value: 'Rice',
         validators: [Validators.required],
       ),
+      'custom_grain_type': FormControl<String>(),
       'grade': FormControl<String>(
         value: 'A',
         validators: [Validators.required],
@@ -133,6 +136,22 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
           ),
         ],
       ),
+    });
+    _form.control('grain_type').valueChanges.listen((value) {
+      final customType = _form.control('custom_grain_type');
+      if (value == 'Other') {
+        customType.setValidators([
+          BusinessFormValidation.trimmedText(
+            isRequired: true,
+            minLength: 2,
+            maxLength: 80,
+          ),
+        ]);
+      } else {
+        customType.reset();
+        customType.clearValidators();
+      }
+      customType.updateValueAndValidity();
     });
     _form.control('raw_material_qtl').valueChanges.listen((_) {
       _updateWastage();
@@ -171,6 +190,11 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
     if (_localError != null) setState(() => _localError = null);
   }
 
+  void _onGrainTypeChanged(AbstractControl<dynamic> control) {
+    _clearServerError(control);
+    if (mounted) setState(() {});
+  }
+
   String _sumMismatchMessage() {
     String quantity(String field) {
       final value = double.tryParse(
@@ -188,6 +212,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
     final field = BusinessFormValidation.firstInvalidControl(_form, const [
       'farmer_id',
       'grain_type',
+      'custom_grain_type',
       'grade',
       'raw_material_qtl',
       'good_material_qtl',
@@ -204,7 +229,10 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
     }
 
     final farmerId = _form.control('farmer_id').value as String;
-    final grainType = _form.control('grain_type').value as String;
+    final selectedGrainType = _form.control('grain_type').value as String;
+    final grainType = selectedGrainType == 'Other'
+        ? (_form.control('custom_grain_type').value as String).trim()
+        : selectedGrainType;
     final grade = _form.control('grade').value as String;
     final rawQtl = double.parse(
       _form.control('raw_material_qtl').value.toString().trim(),
@@ -246,6 +274,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
         fieldOrder: const [
           'farmer_id',
           'grain_type',
+          'custom_grain_type',
           'grade',
           'raw_material_kg',
           'good_material_kg',
@@ -400,6 +429,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                         ),
                         const SizedBox(height: 6),
                         ReactiveDropdownField<String>(
+                          key: const Key('grain_type_dropdown'),
                           formControlName: 'grain_type',
                           focusNode: _focusNodes['grain_type'],
                           decoration: InputDecoration(
@@ -425,7 +455,7 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                           items: _grainTypes.map((t) {
                             return DropdownMenuItem(value: t, child: Text(t));
                           }).toList(),
-                          onChanged: _clearServerError,
+                          onChanged: _onGrainTypeChanged,
                         ),
                       ],
                     ),
@@ -478,6 +508,47 @@ class _LogReceivedCropSheetState extends State<LogReceivedCropSheet> {
                   ),
                 ],
               ),
+
+              if (_form.control('grain_type').value == 'Other') ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Specify Crop Type *',
+                  style: AppTypography.bodySmall(
+                    color: AppColors.text,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                ReactiveTextField<String>(
+                  key: const Key('grain_custom_type'),
+                  formControlName: 'custom_grain_type',
+                  focusNode: _focusNodes['custom_grain_type'],
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                    hintText: 'Enter the crop type',
+                    fillColor: AppColors.surfaceAlt,
+                    filled: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                  ),
+                  validationMessages: {
+                    BusinessFormValidation.requiredTrimmed: (_) =>
+                        'Please specify the crop type.',
+                    BusinessFormValidation.minLengthTrimmed: (_) =>
+                        'Crop type must be at least 2 characters.',
+                    BusinessFormValidation.maxLengthTrimmed: (_) =>
+                        'Crop type cannot exceed 80 characters.',
+                    BusinessFormValidation.server: (error) => error.toString(),
+                  },
+                  onChanged: _clearServerError,
+                ),
+              ],
+
               const SizedBox(height: 14),
 
               // Quantities Row (Raw, Good, Wastage) in Quintals

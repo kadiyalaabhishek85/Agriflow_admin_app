@@ -889,6 +889,45 @@ void main() {
       expect(find.text('Save Date'), findsOneWidget);
     });
 
+    testWidgets('Reschedule date picker starts today and blocks past dates', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final yesterday = today.subtract(const Duration(days: 1));
+      final todayString =
+          '${today.year.toString().padLeft(4, '0')}-'
+          '${today.month.toString().padLeft(2, '0')}-'
+          '${today.day.toString().padLeft(2, '0')}';
+      final yesterdayString =
+          '${yesterday.year.toString().padLeft(4, '0')}-'
+          '${yesterday.month.toString().padLeft(2, '0')}-'
+          '${yesterday.day.toString().padLeft(2, '0')}';
+      mockRepository.itemsToReturn = [
+        FarmVisitItem.fromJson({
+          ...sampleVisitJson,
+          'scheduled_date': yesterdayString,
+        }).copyWithEnrichment(farmerName: 'Balaji Farmer'),
+      ];
+
+      await tester.pumpWidget(createScreen());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FarmVisitCard));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reschedule'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(todayString), findsOneWidget);
+      await tester.tap(find.text(todayString));
+      await tester.pumpAndSettle();
+
+      final datePicker = tester.widget<DatePickerDialog>(
+        find.byType(DatePickerDialog),
+      );
+      expect(datePicker.firstDate, today);
+      expect(datePicker.initialDate, today);
+    });
+
     testWidgets('Tapping Complete opens CompleteVisitDialog', (tester) async {
       mockRepository.itemsToReturn = [
         FarmVisitItem.fromJson(
@@ -1133,6 +1172,13 @@ void main() {
 
       await tester.tap(find.byKey(const Key('schedule_visit_date_field')));
       await tester.pumpAndSettle();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final datePicker = tester.widget<DatePickerDialog>(
+        find.byType(DatePickerDialog),
+      );
+      expect(datePicker.firstDate, today);
+      expect(datePicker.initialDate, today);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
@@ -1228,7 +1274,7 @@ void main() {
       mockRepository.itemsToReturn = [
         FarmVisitItem.fromJson(
           sampleVisitJson,
-        ).copyWithEnrichment(farmerName: 'Balaji Farmer'),
+        ).copyWithEnrichment(farmerName: 'Balaji Farmer', cropAcres: '2.5'),
       ];
       await tester.pumpWidget(createScreen());
       await tester.pumpAndSettle();
@@ -1238,12 +1284,11 @@ void main() {
       await tester.tap(find.text('Complete'));
       await tester.pumpAndSettle();
 
-      final dialogFields = find.descendant(
+      final reportField = find.descendant(
         of: find.byType(CompleteVisitDialog),
-        matching: find.byType(TextField),
+        matching: find.byKey(const Key('complete_visit_report_field')),
       );
-      await tester.enterText(dialogFields.at(0), '2.5');
-      await tester.enterText(dialogFields.at(1), 'Crop looks healthy.');
+      await tester.enterText(reportField, 'Crop looks healthy.');
       mockRepository.errorToThrow = const FarmVisitServerException(
         'Complete failed',
       );
@@ -1311,7 +1356,7 @@ void main() {
     ) async {
       final item = FarmVisitItem.fromJson(
         sampleVisitJson,
-      ).copyWithEnrichment(farmerName: 'Balaji Farmer');
+      ).copyWithEnrichment(farmerName: 'Balaji Farmer', cropAcres: '5.0');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -1334,6 +1379,17 @@ void main() {
       expect(find.text('Capture Field Photo'), findsOneWidget);
       expect(find.text('Field Photo (Optional)'), findsOneWidget);
       expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('complete_visit_acres_field')),
+                matching: find.byType(TextField),
+              ),
+            )
+            .readOnly,
+        isTrue,
+      );
+      expect(
         find.byKey(const Key('complete_visit_camera_btn')),
         findsOneWidget,
       );
@@ -1344,7 +1400,7 @@ void main() {
       (tester) async {
         final item = FarmVisitItem.fromJson(
           sampleVisitJson,
-        ).copyWithEnrichment(farmerName: 'Balaji Farmer');
+        ).copyWithEnrichment(farmerName: 'Balaji Farmer', cropAcres: '5.0');
 
         String? uploadedFileName;
         String? completedAcres;
@@ -1491,7 +1547,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap capture photo
-        await tester.tap(find.byKey(const Key('complete_visit_camera_btn')));
+        final cameraButton = find.byKey(const Key('complete_visit_camera_btn'));
+        await tester.ensureVisible(cameraButton);
+        await tester.tap(cameraButton);
         await tester.pumpAndSettle();
 
         // Verify preview
@@ -1503,9 +1561,8 @@ void main() {
         expect(find.text('Remove'), findsOneWidget);
         expect(find.textContaining('15.828100'), findsOneWidget);
 
-        // Fill in required acres and report
+        // Fill in required report; verified acres come from crop records.
         final dialogFields = find.byType(TextField);
-        await tester.enterText(dialogFields.at(0), '5.0');
         await tester.enterText(dialogFields.at(1), 'Good vegetative growth.');
 
         // Mark complete
@@ -1528,7 +1585,7 @@ void main() {
       (tester) async {
         final item = FarmVisitItem.fromJson(
           sampleVisitJson,
-        ).copyWithEnrichment(farmerName: 'Balaji Farmer');
+        ).copyWithEnrichment(farmerName: 'Balaji Farmer', cropAcres: '4.5');
 
         String? completedAcres;
         String? completedReport;
@@ -1556,7 +1613,6 @@ void main() {
         await tester.pumpAndSettle();
 
         final dialogFields = find.byType(TextField);
-        await tester.enterText(dialogFields.at(0), '4.5');
         await tester.enterText(dialogFields.at(1), 'No pest issues found.');
 
         await tester.tap(find.text('Mark Complete'));

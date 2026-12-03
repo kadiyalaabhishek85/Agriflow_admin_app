@@ -59,10 +59,10 @@ class BillingReceiptData {
   }
 
   /// Filesystem-safe suggested file name for the download action.
-  /// Example: AgriFlow_Receipt_SP-20260928-94584D0D.pdf
+  /// Example: Receipt_SP-20260928-94584D0D.pdf
   String get fileName {
     final safe = sanitizeFileNameComponent(invoiceNumber);
-    return 'AgriFlow_Receipt_$safe.pdf';
+    return 'Receipt_$safe.pdf';
   }
 
   /// Strips path separators, traversal sequences, reserved and control
@@ -80,7 +80,7 @@ class BillingReceiptData {
   /// Same verified values as the on-screen receipt and the PDF.
   String toCopyText() {
     final buffer = StringBuffer()
-      ..writeln('AGRIFLOW OFFICIAL INVOICE RECEIPT')
+      ..writeln('OFFICIAL INVOICE RECEIPT')
       ..writeln('---------------------------------')
       ..writeln('Invoice No: $invoiceNumber')
       ..writeln('Transaction ID: $transactionId')
@@ -95,7 +95,7 @@ class BillingReceiptData {
     if (description != null) buffer.writeln('Description: $description');
     buffer
       ..writeln('---------------------------------')
-      ..writeln('Verified AgriFlow Enterprise Record');
+      ..writeln('Verified Transaction Record');
     return buffer.toString();
   }
 }

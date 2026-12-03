@@ -44,20 +44,28 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
   @override
   void initState() {
     super.initState();
-    if (widget.item.scheduledDate != null) {
-      _selectedDate =
-          DateTime.tryParse(widget.item.scheduledDate!) ?? DateTime.now();
-    } else {
-      _selectedDate = DateTime.now();
-    }
+    final today = _today;
+    final scheduledDate = widget.item.scheduledDate == null
+        ? null
+        : DateTime.tryParse(widget.item.scheduledDate!);
+    final parsedDate = scheduledDate == null
+        ? today
+        : DateTime(scheduledDate.year, scheduledDate.month, scheduledDate.day);
+    _selectedDate = parsedDate.isBefore(today) ? today : parsedDate;
+  }
+
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
   }
 
   Future<void> _pickDate() async {
+    final today = _today;
     final picked = await showAppDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
       helpText: 'Select new visit date',
     );
     if (picked != null) {
@@ -66,6 +74,10 @@ class _RescheduleVisitDialogState extends State<RescheduleVisitDialog> {
   }
 
   Future<void> _submit() async {
+    if (_selectedDate.isBefore(_today)) {
+      setState(() => _localError = 'Visit date cannot be in the past.');
+      return;
+    }
     setState(() {
       _isSubmitting = true;
       _localError = null;

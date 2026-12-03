@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
@@ -61,6 +63,7 @@ import 'package:agriflow_admin/features/notifications/data/repositories/notifica
 import 'package:agriflow_admin/features/notifications/domain/entities/notification_item.dart';
 import 'package:agriflow_admin/features/notifications/presentation/controllers/notification_controller.dart';
 import 'package:agriflow_admin/features/notifications/presentation/screens/notification_screen.dart';
+import 'package:agriflow_admin/features/notifications/presentation/services/fcm_push_service.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/system_notification_service.dart';
 
 import 'package:agriflow_admin/features/account/presentation/screens/account_screen.dart';
@@ -93,6 +96,10 @@ class ManagerShell extends StatefulWidget {
   /// service. Tests inject a recording fake.
   final SystemNotificationService? systemNotifications;
 
+  /// Remote push messaging service (FCM). Defaults to [NoopPushMessagingService]
+  /// when omitted in isolated tests; production passes [FirebasePushMessagingService.instance].
+  final PushMessagingService? pushMessaging;
+
   /// Optional — lets the account screen apply profile edits
   /// (PATCH /users/me) to the active session.
   final AuthController? authController;
@@ -114,6 +121,7 @@ class ManagerShell extends StatefulWidget {
     this.marketRatesController,
     this.apiClient,
     this.systemNotifications,
+    this.pushMessaging,
     this.authController,
   });
 
@@ -137,6 +145,7 @@ class _ManagerShellState extends State<ManagerShell>
   late final NotificationController _notificationController;
   late final MarketRatesController _marketRatesController;
   late final SystemNotificationService _systemNotifications;
+  late final PushMessagingService _pushMessaging;
   VoidCallback? _previousDashboardChanged;
   bool _resolvingNotificationTap = false;
 
@@ -146,12 +155,14 @@ class _ManagerShellState extends State<ManagerShell>
     WidgetsBinding.instance.addObserver(this);
     _systemNotifications =
         widget.systemNotifications ?? LocalSystemNotificationService();
+    _pushMessaging = widget.pushMessaging ?? NoopPushMessagingService();
     _systemNotifications.setTapHandler((id) {
       NotificationTapBridge.pendingNotificationId.value = id;
     });
     NotificationTapBridge.pendingNotificationId.addListener(
       _onPendingNotificationTap,
     );
+    NotificationTapBridge.pendingTarget.addListener(_onPendingNotificationTap);
     _initSystemNotifications();
     _dashboardController =
         widget.dashboardController ??
@@ -293,8 +304,12 @@ class _ManagerShellState extends State<ManagerShell>
 
     // A tap that arrived before this shell mounted (cold-start launch
     // details already recorded) resolves now that the list owner exists.
-    final pendingAtMount = NotificationTapBridge.pendingNotificationId.value;
-    if (pendingAtMount != null) _onPendingNotificationTap();
+    if (NotificationTapBridge.pendingTarget.value != null ||
+        NotificationTapBridge.pendingNotificationId.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onPendingNotificationTap();
+      });
+    }
   }
 
   Future<void> _initSystemNotifications() async {
@@ -304,7 +319,25 @@ class _ManagerShellState extends State<ManagerShell>
     // when realtime starts — never re-prompted; denial keeps the in-app
     // feed fully working.
     await _systemNotifications.ensurePermissionRequested();
+    await _pushMessaging.onUserAuthenticated(
+      userId: widget.session.user.id,
+      apiClient: widget.apiClient,
+      onForegroundPush: () {
+        if (mounted) {
+          unawaited(_notificationController.refresh());
+        }
+      },
+    );
+    if (!mounted) return;
     // Terminated-state tap: the plugin reports the launching notification.
+    final sys = _systemNotifications;
+    if (sys is LocalSystemNotificationService) {
+      final target = await sys.pendingLaunchTapTarget();
+      if (target != null && mounted) {
+        NotificationTapBridge.dispatchTarget(target);
+        return;
+      }
+    }
     final launchId = await _systemNotifications.pendingLaunchNotificationId();
     if (launchId != null && mounted) {
       NotificationTapBridge.pendingNotificationId.value = launchId;
@@ -312,23 +345,45 @@ class _ManagerShellState extends State<ManagerShell>
   }
 
   void _onPendingNotificationTap() {
+    if (NotificationTapBridge.isDispatching) return;
+    final target = NotificationTapBridge.pendingTarget.value;
     final id = NotificationTapBridge.pendingNotificationId.value;
-    if (id == null || _resolvingNotificationTap) return;
-    _resolveNotificationTap(id);
+    if ((target == null && id == null) || _resolvingNotificationTap) return;
+    _resolveNotificationTap(id: id, target: target);
   }
 
-  /// Resolves a tapped notification id against the canonical REST list
-  /// (which carries `reference_type`/`reference_id`) and navigates to the
-  /// referenced module — falling back to the Notifications screen when no
-  /// reliable destination exists. Exact-record screens are not pretended:
-  /// this app's modules are navigated to at route level.
-  Future<void> _resolveNotificationTap(String id) async {
+  /// Resolves a tapped notification against the canonical REST list and
+  /// prevents unauthorized access to admin-only bank change request review.
+  Future<void> _resolveNotificationTap({
+    String? id,
+    NotificationTapTarget? target,
+  }) async {
     _resolvingNotificationTap = true;
     try {
-      var item = _findNotification(id);
-      if (item == null) {
-        await _notificationController.refresh();
-        item = _findNotification(id);
+      if (target?.isBankChangeRequest ?? false) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'You do not have permission to review bank details requests.',
+              ),
+              backgroundColor: AppColors.bad,
+            ),
+          );
+          _onNavigate(NavDestination.notifications.id);
+        }
+        NotificationTapBridge.clear();
+        return;
+      }
+
+      NotificationItem? item;
+      final lookupId = target?.notificationId ?? id;
+      if (lookupId != null && lookupId.isNotEmpty) {
+        item = _findNotification(lookupId);
+        if (item == null) {
+          await _notificationController.refresh();
+          item = _findNotification(lookupId);
+        }
       }
       final route = item == null
           ? NavDestination.notifications.id
@@ -337,7 +392,7 @@ class _ManagerShellState extends State<ManagerShell>
               isAdmin: widget.session.role.isAdmin,
             );
       if (mounted) _onNavigate(route);
-      NotificationTapBridge.pendingNotificationId.value = null;
+      NotificationTapBridge.clear();
     } finally {
       _resolvingNotificationTap = false;
     }
@@ -421,6 +476,9 @@ class _ManagerShellState extends State<ManagerShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     NotificationTapBridge.pendingNotificationId.removeListener(
+      _onPendingNotificationTap,
+    );
+    NotificationTapBridge.pendingTarget.removeListener(
       _onPendingNotificationTap,
     );
     _dashboardController.stopAutoRefresh();
@@ -592,6 +650,7 @@ class _ManagerShellState extends State<ManagerShell>
     if (_currentRoute == NavDestination.settings.id) {
       return SettingsScreen(
         onBack: () => _onNavigate(NavDestination.account.id),
+        apiClient: widget.apiClient,
       );
     }
 

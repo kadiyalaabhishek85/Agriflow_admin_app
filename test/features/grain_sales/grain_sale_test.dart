@@ -42,6 +42,7 @@ class _MockGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
   int reviewCallCount = 0;
   int payCallCount = 0;
   int yieldCallCount = 0;
+  final List<String> actionOrder = [];
   double? lastYieldGoodKg;
   double? lastYieldWastageKg;
   int getFarmersCallCount = 0;
@@ -128,6 +129,7 @@ class _MockGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     String? rejectionReason,
   }) async {
     reviewCallCount++;
+    actionOrder.add(approve ? 'approve' : 'reject');
     lastBookingSlotId = bookingSlotId;
     if (errorToThrow != null) throw errorToThrow!;
 
@@ -202,6 +204,7 @@ class _MockGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     required double wastageKg,
   }) async {
     yieldCallCount++;
+    actionOrder.add('update_yield');
     lastYieldGoodKg = goodMaterialKg;
     lastYieldWastageKg = wastageKg;
     if (errorToThrow != null) throw errorToThrow!;
@@ -209,6 +212,7 @@ class _MockGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     final index = salesToReturn.indexWhere((s) => s.id == saleId);
     if (index != -1) {
       final updated = salesToReturn[index].copyWith(
+        rawMaterialKg: (goodMaterialKg + wastageKg).toString(),
         goodMaterialKg: goodMaterialKg.toString(),
         wastageKg: wastageKg.toString(),
       );
@@ -1261,49 +1265,48 @@ void main() {
       },
     );
 
-    testWidgets('approval preview blocks unbalanced intake quantities', (
-      tester,
-    ) async {
-      final sale = _createSampleSale(
-        status: 'pending',
-        goodMaterialKg: '0',
-        wastageKg: '0',
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: GrainSaleDetailSheet(
-              item: sale,
-              isSubmitting: false,
-              onReview: () {},
+    testWidgets(
+      'approval preview lets unbalanced yield continue to correction',
+      (tester) async {
+        final sale = _createSampleSale(
+          status: 'pending',
+          goodMaterialKg: '0',
+          wastageKg: '0',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: GrainSaleDetailSheet(
+                item: sale,
+                isSubmitting: false,
+                onReview: () {},
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final approveButton = find.byKey(
-        const Key('grain_sale_review_approve_btn'),
-      );
-      await tester.ensureVisible(approveButton);
-      await tester.tap(approveButton);
-      await tester.pumpAndSettle();
+        final approveButton = find.byKey(
+          const Key('grain_sale_review_approve_btn'),
+        );
+        await tester.ensureVisible(approveButton);
+        await tester.tap(approveButton);
+        await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining(
-          'Accepted quantity plus wastage must equal raw intake',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.byKey(const Key('grain_sale_approve_confirm_btn')),
-            )
-            .onPressed,
-        isNull,
-      );
-    });
+        expect(
+          find.textContaining('Continue to update the yield before approval'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.byKey(const Key('grain_sale_approve_confirm_btn')),
+              )
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
 
     testWidgets(
       'GrainSaleDetailSheet for approved sale displays Mark as Paid action, NOT Review & Approve',
@@ -1454,7 +1457,11 @@ void main() {
         await tester.tap(
           find.byKey(const Key('grain_sale_approve_confirm_btn')),
         );
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('update_yield_submit_btn')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.text('Inspection metrics invalid'), findsOneWidget);
       },
@@ -1464,7 +1471,13 @@ void main() {
       'GrainSaleScreen workflow: received -> review/approve -> approved',
       (tester) async {
         mockRemoteDataSource.salesToReturn = [
-          _createSampleSale(id: 'gs-flow-1', status: 'received'),
+          _createSampleSale(
+            id: 'gs-flow-1',
+            status: 'received',
+            rawMaterialKg: '2500',
+            goodMaterialKg: '2300',
+            wastageKg: '100',
+          ),
         ];
         mockBookingDataSource.bookingsToReturn = [
           _createBooking(id: 'b-flow-1', grainSaleId: 'gs-flow-1'),
@@ -1489,6 +1502,21 @@ void main() {
         await tester.tap(
           find.byKey(const Key('grain_sale_approve_confirm_btn')),
         );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Update Yield Quantities'), findsOneWidget);
+        expect(mockRemoteDataSource.yieldCallCount, 0);
+        expect(mockRemoteDataSource.reviewCallCount, 0);
+        await tester.enterText(
+          find.byKey(const Key('update_yield_good_kg')),
+          '2400',
+        );
+        await tester.enterText(
+          find.byKey(const Key('update_yield_wastage_kg')),
+          '100',
+        );
+        await tester.tap(find.byKey(const Key('update_yield_submit_btn')));
         await tester.pumpAndSettle();
 
         expect(
@@ -1496,6 +1524,7 @@ void main() {
           findsOneWidget,
         );
         expect(controller.sales.first.status, 'approved');
+        expect(mockRemoteDataSource.actionOrder, ['update_yield', 'approve']);
       },
     );
 
@@ -1601,6 +1630,57 @@ void main() {
       },
     );
 
+    testWidgets('Other crop accepts and submits a custom crop name', (
+      tester,
+    ) async {
+      String? submittedCrop;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LogReceivedCropSheet(
+              farmers: {
+                'farmer-1': (
+                  name: 'Devendra Gowda',
+                  phone: '9876543210',
+                  village: 'Navalgund',
+                ),
+              },
+              isSubmitting: false,
+              onSubmit:
+                  ({
+                    required String farmerId,
+                    required String grainType,
+                    required String grade,
+                    required double rawMaterialKg,
+                    required double goodMaterialKg,
+                    required double wastageKg,
+                  }) async {
+                    submittedCrop = grainType;
+                    return true;
+                  },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('grain_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Other').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('grain_custom_type')),
+        'Sunflower',
+      );
+      await tester.enterText(find.byKey(const Key('grain_raw_quantity')), '10');
+      await tester.enterText(find.byKey(const Key('grain_good_quantity')), '9');
+      await tester.ensureVisible(find.text('Save Procurement Entry'));
+      await tester.tap(find.text('Save Procurement Entry'));
+      await tester.pumpAndSettle();
+
+      expect(submittedCrop, 'Sunflower');
+    });
+
     testWidgets(
       'Admin role renders "Grain Sales" header and "Procurement desk" eyebrow',
       (tester) async {
@@ -1675,8 +1755,12 @@ void main() {
     });
 
     testWidgets(
-      'filter chips render All, Pending, Received, Approved, Rejected, Paid with eager counts',
+      'shows compact grain filters on one line and lists all filters from More',
       (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
         mockRemoteDataSource.salesToReturn = [
           _createSampleSale(id: 'gs-chip-1', status: 'approved'),
         ];
@@ -1695,21 +1779,54 @@ void main() {
 
         expect(find.byKey(const Key('grain_chip_all')), findsOneWidget);
         expect(find.byKey(const Key('grain_chip_pending')), findsOneWidget);
-        expect(find.byKey(const Key('grain_chip_received')), findsOneWidget);
-        expect(find.byKey(const Key('grain_chip_approved')), findsOneWidget);
+        expect(find.byKey(const Key('grain_chip_received')), findsNothing);
+        expect(find.byKey(const Key('grain_chip_approved')), findsNothing);
         expect(find.byKey(const Key('grain_chip_rejected')), findsNothing);
         expect(find.byKey(const Key('grain_chip_paid')), findsNothing);
-        expect(find.text('Show more'), findsOneWidget);
+        final moreButton = find.byKey(const Key('grain_show_more_filters'));
+        expect(moreButton, findsOneWidget);
+        final allRect = tester.getRect(find.byKey(const Key('grain_chip_all')));
+        final pendingRect = tester.getRect(
+          find.byKey(const Key('grain_chip_pending')),
+        );
+        final moreRect = tester.getRect(moreButton);
+        expect((allRect.center.dy - pendingRect.center.dy).abs(), lessThan(1));
+        expect((pendingRect.center.dy - moreRect.center.dy).abs(), lessThan(1));
+        expect(moreRect.right, lessThanOrEqualTo(360));
 
-        await tester.tap(find.byKey(const Key('grain_show_more_filters')));
+        await tester.tap(moreButton);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('grain_chip_rejected')), findsOneWidget);
-        expect(find.byKey(const Key('grain_chip_paid')), findsOneWidget);
-        expect(find.text('Show less'), findsOneWidget);
+        expect(find.text('Filter crop procurement'), findsOneWidget);
+        expect(
+          find.byKey(const Key('grain-filter-option-received')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('grain-filter-option-approved')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('grain-filter-option-rejected')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('grain-filter-option-paid')),
+          findsOneWidget,
+        );
         expect(find.text('Pending / Received'), findsNothing);
-        expect(find.text('All (1)'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('grain-filter-option-all')),
+            matching: find.text('All (1)'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Approved (1)'), findsOneWidget);
         expect(find.text('Rejected (0)'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('grain-filter-option-rejected')));
+        await tester.pumpAndSettle();
+        expect(controller.currentFilter, 'rejected');
       },
     );
 
@@ -1864,7 +1981,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('grain_chip_approved')));
+        await tester.tap(find.byKey(const Key('grain_show_more_filters')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('grain-filter-option-approved')));
         await tester.pumpAndSettle();
 
         expect(mockRemoteDataSource.statusesRequested, contains('approved'));

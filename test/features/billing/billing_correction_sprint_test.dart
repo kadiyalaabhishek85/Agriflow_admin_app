@@ -103,7 +103,21 @@ class _TestBillingDataSource implements BillingRemoteDataSource {
   Future<BillingTransactionItem> payTransaction({
     required String accessToken,
     required String transactionId,
+    required String paymentMethod,
+    String? upiId,
+    String? referenceNumber,
+    String? paymentProofPath,
     String? description,
+  }) async {
+    throw UnimplementedError('not used in filter sprint tests');
+  }
+
+  @override
+  Future<String> uploadPaymentProof({
+    required String accessToken,
+    required List<int> fileBytes,
+    required String fileName,
+    required String contentType,
   }) async {
     throw UnimplementedError('not used in filter sprint tests');
   }
@@ -832,7 +846,7 @@ void main() {
       );
       expect(
         BillingReceiptData.from(item).fileName,
-        'AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+        'Receipt_SP-20260928-94584D0D.pdf',
       );
     });
 
@@ -846,14 +860,14 @@ void main() {
       final hostile = nameFor(r'../../etc/pass wd:rx*?"<>|');
       expect(RegExp(r'[<>:"/\\|?*]').hasMatch(hostile), isFalse);
       expect(hostile.contains('..'), isFalse);
-      expect(hostile, startsWith('AgriFlow_Receipt_'));
+      expect(hostile, startsWith('Receipt_'));
       expect(hostile, endsWith('.pdf'));
 
       // Missing/blank invoice falls back to displayInvoiceNumber (INV-<id>).
-      expect(nameFor('   '), 'AgriFlow_Receipt_INV-TX-1.pdf');
-      expect(nameFor(''), 'AgriFlow_Receipt_INV-TX-1.pdf');
+      expect(nameFor('   '), 'Receipt_INV-TX-1.pdf');
+      expect(nameFor(''), 'Receipt_INV-TX-1.pdf');
       // An invoice that sanitizes away entirely lands on the RECEIPT fallback.
-      expect(nameFor('***'), 'AgriFlow_Receipt_RECEIPT.pdf');
+      expect(nameFor('***'), 'Receipt_RECEIPT.pdf');
     });
 
     test('37. Missing optional description does not crash', () async {
@@ -881,9 +895,9 @@ void main() {
           farmerId: '',
         ),
       );
-      expect(data.farmerName, 'AgriFlow System');
+      expect(data.farmerName, 'System Account');
       expect(data.phone, isNull);
-      expect(data.toCopyText(), contains('Farmer: AgriFlow System'));
+      expect(data.toCopyText(), contains('Farmer: System Account'));
       expect(data.toCopyText(), isNot(contains('Phone:')));
 
       final font = await _loadReceiptFont();
@@ -990,7 +1004,7 @@ void main() {
           success: true,
           message: ReceiptMessages.downloadSuccess,
           location:
-              '/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+              '/storage/emulated/0/Download/Receipt_SP-20260928-94584D0D.pdf',
         ),
       );
       await tester.pumpAndSettle();
@@ -1031,11 +1045,11 @@ void main() {
 
       expect(savedBytes, isNotNull);
       expect(String.fromCharCodes(savedBytes!.take(4)), '%PDF');
-      expect(savedName, 'AgriFlow_Receipt_SP-20260928-94584D0D.pdf');
+      expect(savedName, 'Receipt_SP-20260928-94584D0D.pdf');
       expect(find.text('Receipt downloaded successfully.'), findsOneWidget);
       expect(
         find.text(
-          '/storage/emulated/0/Download/AgriFlow_Receipt_SP-20260928-94584D0D.pdf',
+          '/storage/emulated/0/Download/Receipt_SP-20260928-94584D0D.pdf',
         ),
         findsOneWidget,
       );

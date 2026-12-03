@@ -154,14 +154,6 @@ Future<Uint8List> buildSeedInvoicePdf(
                           ),
                         ),
                         pw.SizedBox(height: 2),
-                        pw.Text(
-                          'AgriFlow',
-                          style: pw.TextStyle(
-                            font: font,
-                            fontSize: 9,
-                            color: PdfColors.blueGrey700,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -368,7 +360,7 @@ Future<Uint8List> buildSeedInvoicePdf(
                 ),
               ),
               child: pw.Text(
-                'Generated from the AgriFlow seed purchase record.',
+                'Generated from the recorded seed purchase.',
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(
                   font: font,

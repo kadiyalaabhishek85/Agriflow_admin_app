@@ -385,16 +385,40 @@ class BillingController extends ChangeNotifier {
   /// Authoritatively settles a transaction via PATCH /api/v1/transactions/{id}/pay
   Future<bool> payTransaction(
     String transactionId, {
+    String paymentMethod = 'cash',
+    String? upiId,
+    String? referenceNumber,
     String? description,
+    List<int>? paymentProofBytes,
+    String? paymentProofFileName,
+    String? paymentProofContentType,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
+      String? paymentProofPath;
+      if (paymentProofBytes != null) {
+        if (paymentProofFileName == null || paymentProofContentType == null) {
+          throw const BillingException(
+            message: 'Payment proof file details are missing.',
+          );
+        }
+        paymentProofPath = await repository.uploadPaymentProof(
+          accessToken: accessToken,
+          fileBytes: paymentProofBytes,
+          fileName: paymentProofFileName,
+          contentType: paymentProofContentType,
+        );
+      }
       final updated = await repository.payTransaction(
         accessToken: accessToken,
         transactionId: transactionId,
+        paymentMethod: paymentMethod,
+        upiId: upiId,
+        referenceNumber: referenceNumber,
+        paymentProofPath: paymentProofPath,
         description: description,
       );
 

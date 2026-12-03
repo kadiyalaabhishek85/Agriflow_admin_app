@@ -439,6 +439,49 @@ void main() {
       expect(savedMime, 'text/csv');
     });
 
+    test(
+      'PlatformReportExporter opens saved files and reports fallback',
+      () async {
+        final openedMimeTypes = <String>[];
+        final exporter = PlatformReportExporter(
+          autoOpenOnMobile: true,
+          buildPdf: (_, _, _, _) async => Uint8List.fromList([1]),
+          loadFont: () async => Uint8List(0),
+          loadLogo: () async => null,
+          saveFile: (_, fileName, _) async => 'content://saved/$fileName',
+          openFile: (location, mimeType) async {
+            expect(location, startsWith('content://saved/'));
+            openedMimeTypes.add(mimeType);
+            return mimeType == 'application/pdf';
+          },
+        );
+        const report = MonthlyReport(
+          month: '2026-10',
+          totalSeedPurchasesAmount: '120',
+          totalGrainSalesAmount: '0',
+          totalBookings: 1,
+          newFarmers: 0,
+        );
+
+        final pdfResult = await exporter.export(
+          report: report,
+          monthLabel: 'Oct 2026',
+          format: ReportExportFormat.pdf,
+        );
+        final csvResult = await exporter.export(
+          report: report,
+          monthLabel: 'Oct 2026',
+          format: ReportExportFormat.csv,
+        );
+
+        expect(pdfResult.success, isTrue);
+        expect(pdfResult.message, ReportMessages.pdfExportSuccess);
+        expect(csvResult.success, isTrue);
+        expect(csvResult.message, ReportMessages.csvSavedButNotOpened);
+        expect(openedMimeTypes, ['application/pdf', 'text/csv']);
+      },
+    );
+
     testWidgets('Prev/next month buttons reload for adjacent months', (
       tester,
     ) async {

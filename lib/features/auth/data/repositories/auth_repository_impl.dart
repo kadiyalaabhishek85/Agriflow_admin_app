@@ -9,10 +9,14 @@ import '../datasources/auth_remote_data_source.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource localDataSource;
   final AuthRemoteDataSource remoteDataSource;
+  final Future<String?> Function()? readFcmToken;
+  final Future<void> Function()? onBeforeSessionCleared;
 
   AuthRepositoryImpl({
     required this.localDataSource,
     required this.remoteDataSource,
+    this.readFcmToken,
+    this.onBeforeSessionCleared,
   });
 
   @override
@@ -129,9 +133,23 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     try {
+      final fcmToken = readFcmToken != null ? await readFcmToken!() : null;
       final token = await localDataSource.getAccessToken();
       if (token != null && token.isNotEmpty) {
-        await remoteDataSource.logout(accessToken: token);
+        final remote = remoteDataSource;
+        if (remote is FastApiAuthRemoteDataSource &&
+            fcmToken != null &&
+            fcmToken.isNotEmpty) {
+          await remote.logoutWithFcm(
+            accessToken: token,
+            fcmToken: fcmToken,
+          );
+        } else {
+          await remote.logout(accessToken: token);
+        }
+      }
+      if (onBeforeSessionCleared != null) {
+        await onBeforeSessionCleared!();
       }
     } catch (_) {
       // Regardless of backend error/offline status, proceed to clear local tokens

@@ -80,12 +80,35 @@ class BillingRepositoryImpl implements BillingRepository {
   Future<BillingTransactionItem> payTransaction({
     required String accessToken,
     required String transactionId,
+    required String paymentMethod,
+    String? upiId,
+    String? referenceNumber,
+    String? paymentProofPath,
     String? description,
   }) async {
     return await remoteDataSource.payTransaction(
       accessToken: accessToken,
       transactionId: transactionId,
+      paymentMethod: paymentMethod,
+      upiId: upiId,
+      referenceNumber: referenceNumber,
+      paymentProofPath: paymentProofPath,
       description: description,
+    );
+  }
+
+  @override
+  Future<String> uploadPaymentProof({
+    required String accessToken,
+    required List<int> fileBytes,
+    required String fileName,
+    required String contentType,
+  }) {
+    return remoteDataSource.uploadPaymentProof(
+      accessToken: accessToken,
+      fileBytes: fileBytes,
+      fileName: fileName,
+      contentType: contentType,
     );
   }
 

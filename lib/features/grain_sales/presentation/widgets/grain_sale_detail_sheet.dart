@@ -127,7 +127,7 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                 const SizedBox(height: 12),
                 const Text(
                   'Accepted quantity plus wastage must equal raw intake. '
-                  'Close this preview and update the yield before approval.',
+                  'Continue to update the yield before approval.',
                   style: TextStyle(color: AppColors.alert),
                 ),
               ],
@@ -142,10 +142,8 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
           ),
           FilledButton(
             key: const Key('grain_sale_approve_confirm_btn'),
-            onPressed: quantitiesBalance
-                ? () => Navigator.of(context).pop(true)
-                : null,
-            child: const Text('Confirm approval'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Update yield and continue'),
           ),
         ],
       ),

@@ -271,14 +271,18 @@ class SeedsInventoryController extends ChangeNotifier {
   }
 
   /// Delete a seed product (Admin only)
-  Future<bool> deleteSeed(String seedId) async {
+  Future<bool> deleteSeed(String seedId, {required String reason}) async {
     _isSubmitting = true;
     _errorMessage = null;
     _successMessage = null;
     notifyListeners();
 
     try {
-      await repository.deleteSeed(accessToken: accessToken, seedId: seedId);
+      await repository.deleteSeed(
+        accessToken: accessToken,
+        seedId: seedId,
+        reason: reason.trim(),
+      );
 
       final matchIndex = _seeds.indexWhere((s) => s.id == seedId);
       final seedName = matchIndex != -1 ? _seeds[matchIndex].name : 'Seed';

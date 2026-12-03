@@ -22,6 +22,8 @@ import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/auth/presentation/screens/unsupported_role_screen.dart';
 import 'features/admin/presentation/admin_shell.dart';
 import 'features/manager/presentation/manager_shell.dart';
+import 'features/notifications/presentation/services/fcm_push_service.dart';
+import 'features/notifications/presentation/services/system_notification_service.dart';
 
 class AgriFlowApp extends StatelessWidget {
   final AuthController? authController;
@@ -30,12 +32,16 @@ class AgriFlowApp extends StatelessWidget {
   /// Token storage used to build the authenticated `ApiClient` so
   /// notification requests always use a fresh, refreshable access token.
   final AuthLocalDataSource? localDataSource;
+  final SystemNotificationService? systemNotifications;
+  final PushMessagingService? pushMessaging;
 
   const AgriFlowApp({
     super.key,
     this.authController,
     this.showcaseMode = false,
     this.localDataSource,
+    this.systemNotifications,
+    this.pushMessaging,
   });
 
   @override
@@ -49,6 +55,8 @@ class AgriFlowApp extends StatelessWidget {
           : AuthRouter(
               authController: authController,
               localDataSource: localDataSource,
+              systemNotifications: systemNotifications,
+              pushMessaging: pushMessaging,
             ),
     );
   }
@@ -57,8 +65,16 @@ class AgriFlowApp extends StatelessWidget {
 class AuthRouter extends StatefulWidget {
   final AuthController? authController;
   final AuthLocalDataSource? localDataSource;
+  final SystemNotificationService? systemNotifications;
+  final PushMessagingService? pushMessaging;
 
-  const AuthRouter({super.key, this.authController, this.localDataSource});
+  const AuthRouter({
+    super.key,
+    this.authController,
+    this.localDataSource,
+    this.systemNotifications,
+    this.pushMessaging,
+  });
 
   @override
   State<AuthRouter> createState() => _AuthRouterState();
@@ -108,6 +124,8 @@ class _AuthRouterState extends State<AuthRouter> {
               onLogout: () => _controller.logout(),
               apiClient: _apiClient,
               authController: _controller,
+              systemNotifications: widget.systemNotifications,
+              pushMessaging: widget.pushMessaging,
             );
           } else if (role == UserRole.manager) {
             return ManagerShell(
@@ -115,6 +133,8 @@ class _AuthRouterState extends State<AuthRouter> {
               onLogout: () => _controller.logout(),
               apiClient: _apiClient,
               authController: _controller,
+              systemNotifications: widget.systemNotifications,
+              pushMessaging: widget.pushMessaging,
             );
           } else {
             return UnsupportedRoleScreen(

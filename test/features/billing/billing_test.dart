@@ -49,6 +49,7 @@ class _MockBillingRemoteDataSource implements BillingRemoteDataSource {
   String? lastSearchRequested;
   String? lastPaidId;
   String? lastPaidDescription;
+  String? lastPaymentUpiId;
   String? lastCreatedDirection;
   final List<String?> statusesRequested = [];
   final List<String?> directionsRequested = [];
@@ -142,11 +143,16 @@ class _MockBillingRemoteDataSource implements BillingRemoteDataSource {
   Future<BillingTransactionItem> payTransaction({
     required String accessToken,
     required String transactionId,
+    required String paymentMethod,
+    String? upiId,
+    String? referenceNumber,
+    String? paymentProofPath,
     String? description,
   }) async {
     payTransactionCallCount++;
     lastPaidId = transactionId;
     lastPaidDescription = description;
+    lastPaymentUpiId = upiId;
     if (errorToThrow != null) throw errorToThrow!;
 
     final index = transactionsToReturn.indexWhere((t) => t.id == transactionId);
@@ -171,6 +177,14 @@ class _MockBillingRemoteDataSource implements BillingRemoteDataSource {
       createdAt: DateTime.now(),
     );
   }
+
+  @override
+  Future<String> uploadPaymentProof({
+    required String accessToken,
+    required List<int> fileBytes,
+    required String fileName,
+    required String contentType,
+  }) async => 'documents/proof.jpg';
 
   @override
   Future<Map<String, ({String name, String phone, String? village})>>
@@ -462,6 +476,8 @@ void main() {
           expect(request.method, 'PATCH');
           expect(request.url.path, '/api/v1/transactions/tx-101/pay');
           final body = jsonDecode(request.body);
+          expect(body['payment_method'], 'rtgs');
+          expect(body['reference_number'], '12345');
           expect(body['description'], 'NEFT #12345');
 
           final responseBody = {
@@ -485,6 +501,8 @@ void main() {
         final updated = await dataSource.payTransaction(
           accessToken: 'test_token',
           transactionId: 'tx-101',
+          paymentMethod: 'rtgs',
+          referenceNumber: '12345',
           description: 'NEFT #12345',
         );
 
@@ -492,6 +510,44 @@ void main() {
         expect(updated.description, 'NEFT #12345');
       },
     );
+
+    test('payTransaction sends the UPI ID and reference number', () async {
+      final mockClient = MockClient((request) async {
+        expect(request.method, 'PATCH');
+        final body = jsonDecode(request.body);
+        expect(body['payment_method'], 'upi');
+        expect(body['upi_id'], 'farmer@upi');
+        expect(body['reference_number'], 'UPI-UTR-123');
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'id': 'tx-101',
+              'farmer_id': 'f-1',
+              'amount': 5000,
+              'direction': 'credit',
+              'status': 'completed',
+              'payment_method': 'upi',
+              'upi_id': 'farmer@upi',
+              'transaction_id': 'UPI-UTR-123',
+              'created_at': '2026-09-25T12:00:00Z',
+            },
+          }),
+          200,
+        );
+      });
+
+      final dataSource = FastApiBillingRemoteDataSource(client: mockClient);
+      final updated = await dataSource.payTransaction(
+        accessToken: 'test_token',
+        transactionId: 'tx-101',
+        paymentMethod: 'upi',
+        upiId: ' farmer@upi ',
+        referenceNumber: ' UPI-UTR-123 ',
+      );
+
+      expect(updated.upiId, 'farmer@upi');
+      expect(updated.transactionId, 'UPI-UTR-123');
+    });
 
     test(
       'getTransactions throws BillingUnauthorizedException on 401 response',
@@ -624,6 +680,9 @@ void main() {
 
         final success = await controller.payTransaction(
           'tx-102',
+          paymentMethod: 'upi',
+          upiId: 'farmer@upi',
+          referenceNumber: 'UPI-1234',
           description: 'Settled NEFT #1234',
         );
 
@@ -633,6 +692,7 @@ void main() {
         );
         expect(item.status, 'completed');
         expect(item.description, 'Settled NEFT #1234');
+        expect(mockDs.lastPaymentUpiId, 'farmer@upi');
       },
     );
 
@@ -748,7 +808,7 @@ void main() {
         );
 
         expect(find.text('Invoice Receipt'), findsOneWidget);
-        expect(find.text('AgriFlow Financial Desk'), findsOneWidget);
+        expect(find.text('Payment Records'), findsOneWidget);
         expect(find.text('CREDIT / RECEIVED'), findsOneWidget);
         expect(find.text('INV-2026-001'), findsOneWidget);
         expect(find.text('Copy Receipt'), findsOneWidget);

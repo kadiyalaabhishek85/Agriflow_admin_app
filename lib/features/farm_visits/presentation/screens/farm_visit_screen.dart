@@ -199,6 +199,17 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
             required String scheduledDate,
             String? staffId,
           }) {
+            final existing = widget.controller.visitForCropMonth(
+              cropId,
+              visitMonth,
+            );
+            if (existing != null && existing.isEditable) {
+              return widget.controller.scheduleVisit(
+                visitId: existing.id,
+                scheduledDate: scheduledDate,
+                staffId: staffId,
+              );
+            }
             return widget.controller.createVisit(
               cropId: cropId,
               visitMonth: visitMonth,

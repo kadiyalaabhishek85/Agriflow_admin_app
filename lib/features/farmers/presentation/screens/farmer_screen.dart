@@ -17,6 +17,8 @@ class FarmerScreen extends StatefulWidget {
   final VoidCallback onBack;
   final bool isManagerRole;
   final void Function(String phone)? onCallFarmer;
+  final String? initialBankChangeRequestId;
+  final int bankChangeRequestNonce;
 
   const FarmerScreen({
     super.key,
@@ -24,6 +26,8 @@ class FarmerScreen extends StatefulWidget {
     required this.onBack,
     this.isManagerRole = false,
     this.onCallFarmer,
+    this.initialBankChangeRequestId,
+    this.bankChangeRequestNonce = 0,
   });
 
   @override
@@ -34,19 +38,47 @@ class _FarmerScreenState extends State<FarmerScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _searchDebounce;
+  bool _bankSheetOpen = false;
+  int _handledBankRequestNonce = -1;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       if (widget.controller.farmers.isEmpty) {
         widget.controller.loadFarmers();
       }
       if (!widget.isManagerRole) {
-        widget.controller.loadBankChangeRequests();
+        final targetId = widget.initialBankChangeRequestId;
+        if (targetId != null && targetId.isNotEmpty) {
+          _openBankRequestsSheetForTarget(
+            targetId,
+            widget.bankChangeRequestNonce,
+          );
+        } else {
+          widget.controller.loadBankChangeRequests();
+        }
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant FarmerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isManagerRole &&
+        widget.initialBankChangeRequestId != null &&
+        widget.initialBankChangeRequestId!.isNotEmpty &&
+        widget.bankChangeRequestNonce != _handledBankRequestNonce) {
+      final targetId = widget.initialBankChangeRequestId!;
+      final nonce = widget.bankChangeRequestNonce;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openBankRequestsSheetForTarget(targetId, nonce);
+        }
+      });
+    }
   }
 
   @override
@@ -235,7 +267,6 @@ class _FarmerScreenState extends State<FarmerScreen> {
       onSubmit:
           ({
             required String name,
-            required String phone,
             String? email,
             String? address,
             double? acresOfLand,
@@ -247,7 +278,6 @@ class _FarmerScreenState extends State<FarmerScreen> {
             return widget.controller.updateFarmerProfile(
               farmerId: farmer.id,
               name: name,
-              phone: phone,
               email: email,
               address: address,
               acresOfLand: acresOfLand,
@@ -270,7 +300,17 @@ class _FarmerScreenState extends State<FarmerScreen> {
     }
   }
 
+  void _openBankRequestsSheetForTarget(String requestId, int nonce) {
+    _handledBankRequestNonce = nonce;
+    widget.controller.openBankChangeRequestById(requestId);
+    if (!_bankSheetOpen) {
+      _openBankRequestsSheet();
+    }
+  }
+
   void _openBankRequestsSheet() {
+    if (_bankSheetOpen) return;
+    _bankSheetOpen = true;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -283,6 +323,8 @@ class _FarmerScreenState extends State<FarmerScreen> {
               requests: widget.controller.bankRequests,
               isLoading: widget.controller.isLoadingBankRequests,
               errorMessage: widget.controller.bankRequestsError,
+              infoMessage: widget.controller.bankRequestsNotice,
+              highlightedRequestId: widget.controller.highlightedBankRequestId,
               hasMore: widget.controller.bankRequestsHasMore,
               isLoadingMore: widget.controller.isLoadingMoreBankRequests,
               onLoadMore: () => widget.controller.loadMoreBankRequests(),
@@ -304,7 +346,10 @@ class _FarmerScreenState extends State<FarmerScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      _bankSheetOpen = false;
+      widget.controller.clearBankRequestFocus();
+    });
   }
 
   @override

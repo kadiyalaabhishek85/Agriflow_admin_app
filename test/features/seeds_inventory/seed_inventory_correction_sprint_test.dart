@@ -476,6 +476,7 @@ void main() {
       final client = MockClient((req) async {
         if (req.method == 'DELETE') {
           requestedPath = req.url.path;
+          expect(jsonDecode(req.body)['reason'], 'Duplicate seed listing');
           return http.Response('', 204);
         }
         return http.Response('{}', 404);
@@ -486,7 +487,11 @@ void main() {
         client: client,
       );
 
-      await ds.deleteSeed(accessToken: 'token', seedId: '9876-uuid-abcd');
+      await ds.deleteSeed(
+        accessToken: 'token',
+        seedId: '9876-uuid-abcd',
+        reason: 'Duplicate seed listing',
+      );
 
       expect(requestedPath, '/api/v1/seeds/9876-uuid-abcd');
     });
@@ -503,7 +508,11 @@ void main() {
         client: client,
       );
 
-      await ds.deleteSeed(accessToken: 'token', seedId: 'uuid-123');
+      await ds.deleteSeed(
+        accessToken: 'token',
+        seedId: 'uuid-123',
+        reason: 'Product discontinued',
+      );
       expect(
         targetUri.toString(),
         'https://backend.onrender.com/api/v1/seeds/uuid-123',
@@ -521,7 +530,11 @@ void main() {
         final repo = SeedsInventoryRepositoryImpl(remoteDataSource: ds);
 
         await expectLater(
-          repo.deleteSeed(accessToken: 'token', seedId: 's1'),
+          repo.deleteSeed(
+            accessToken: 'token',
+            seedId: 's1',
+            reason: 'Product discontinued',
+          ),
           completes,
         );
       },
@@ -544,7 +557,11 @@ void main() {
         final repo = SeedsInventoryRepositoryImpl(remoteDataSource: ds);
 
         expect(
-          () => repo.deleteSeed(accessToken: 'token', seedId: 's-missing'),
+          () => repo.deleteSeed(
+            accessToken: 'token',
+            seedId: 's-missing',
+            reason: 'Product discontinued',
+          ),
           throwsA(isA<SeedsInventoryNotFoundException>()),
         );
       },
@@ -597,7 +614,10 @@ void main() {
         await controller.loadSeeds();
         expect(controller.allSeeds.length, 2);
 
-        final ok = await controller.deleteSeed('seed-1');
+        final ok = await controller.deleteSeed(
+          'seed-1',
+          reason: 'Test deletion',
+        );
         expect(ok, isTrue);
         expect(controller.allSeeds.length, 2);
         expect(controller.activeSeedsCount, 1);
@@ -674,7 +694,10 @@ void main() {
         expect(controller.filteredSeeds.any((s) => s.id == 'seed-1'), isTrue);
 
         // Admin deletes the seed
-        final ok = await controller.deleteSeed('seed-1');
+        final ok = await controller.deleteSeed(
+          'seed-1',
+          reason: 'Test deletion',
+        );
         expect(ok, isTrue);
 
         // Verify immediate disappearance from Active and Low Stock while All retains total catalog
@@ -786,7 +809,10 @@ void main() {
         );
 
         // seeds list is empty
-        final ok = await controller.deleteSeed('non-existent-id');
+        final ok = await controller.deleteSeed(
+          'non-existent-id',
+          reason: 'Test deletion',
+        );
         expect(ok, isTrue);
         expect(controller.successMessage, 'Seed "Seed" deleted successfully.');
       },
@@ -813,7 +839,10 @@ void main() {
           accessToken: 'manager-token',
         );
 
-        final ok = await controller.deleteSeed('seed-1');
+        final ok = await controller.deleteSeed(
+          'seed-1',
+          reason: 'Test deletion',
+        );
         expect(ok, isFalse);
         expect(
           controller.errorMessage,
@@ -843,7 +872,10 @@ void main() {
           accessToken: 'token',
         );
 
-        final ok = await controller.deleteSeed('seed-1');
+        final ok = await controller.deleteSeed(
+          'seed-1',
+          reason: 'Test deletion',
+        );
         expect(ok, isFalse);
         expect(controller.successMessage, isNull);
         expect(controller.errorMessage, isNotNull);

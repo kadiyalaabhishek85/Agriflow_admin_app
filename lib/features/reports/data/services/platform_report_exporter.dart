@@ -1,6 +1,8 @@
-import 'package:flutter/foundation.dart' show FlutterError, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show FlutterError, TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../seed_purchase/domain/services/seed_invoice_web_saver.dart';
 import '../../domain/entities/monthly_report.dart';
@@ -18,6 +20,8 @@ typedef ReportCsvBuilderFn =
     Uint8List Function(MonthlyReport report, String monthLabel);
 typedef ReportFileSaverFn =
     Future<String?> Function(Uint8List bytes, String fileName, String mimeType);
+typedef ReportFileOpenerFn =
+    Future<bool> Function(String location, String mimeType);
 typedef ReportFontLoaderFn = Future<Uint8List> Function();
 typedef ReportLogoLoaderFn = Future<Uint8List?> Function();
 
@@ -26,20 +30,30 @@ class PlatformReportExporter implements ReportExporter {
   final ReportPdfBuilderFn buildPdf;
   final ReportCsvBuilderFn buildCsv;
   final ReportFileSaverFn saveFile;
+  final ReportFileOpenerFn openFile;
   final ReportFontLoaderFn loadFont;
   final ReportLogoLoaderFn loadLogo;
+  final bool autoOpenOnMobile;
 
   PlatformReportExporter({
     ReportPdfBuilderFn? buildPdf,
     ReportCsvBuilderFn? buildCsv,
     ReportFileSaverFn? saveFile,
+    ReportFileOpenerFn? openFile,
     ReportFontLoaderFn? loadFont,
     ReportLogoLoaderFn? loadLogo,
+    bool? autoOpenOnMobile,
   }) : buildPdf = buildPdf ?? _defaultBuildPdf,
        buildCsv = buildCsv ?? buildMonthlyReportCsv,
        saveFile = saveFile ?? _defaultSaveFile,
+       openFile = openFile ?? _defaultOpenFile,
        loadFont = loadFont ?? _loadFontFromBundle,
-       loadLogo = loadLogo ?? _loadLogoFromBundle;
+       loadLogo = loadLogo ?? _loadLogoFromBundle,
+       autoOpenOnMobile =
+           autoOpenOnMobile ??
+           (!kIsWeb &&
+               (defaultTargetPlatform == TargetPlatform.android ||
+                   defaultTargetPlatform == TargetPlatform.iOS));
 
   @override
   Future<ReportExportResult> export({
@@ -84,11 +98,29 @@ class PlatformReportExporter implements ReportExporter {
           message: ReportMessages.cancelled,
         );
       }
+      var message = isPdf
+          ? ReportMessages.pdfExportSuccess
+          : ReportMessages.csvExportSuccess;
+      if (autoOpenOnMobile) {
+        try {
+          if (!await openFile(location, mimeType)) {
+            message = isPdf
+                ? ReportMessages.pdfSavedButNotOpened
+                : ReportMessages.csvSavedButNotOpened;
+          }
+        } on PlatformException {
+          message = isPdf
+              ? ReportMessages.pdfSavedButNotOpened
+              : ReportMessages.csvSavedButNotOpened;
+        } on MissingPluginException {
+          message = isPdf
+              ? ReportMessages.pdfSavedButNotOpened
+              : ReportMessages.csvSavedButNotOpened;
+        }
+      }
       return ReportExportResult(
         success: true,
-        message: isPdf
-            ? ReportMessages.pdfExportSuccess
-            : ReportMessages.csvExportSuccess,
+        message: message,
         location: location,
       );
     } on PlatformException catch (e) {
@@ -139,6 +171,13 @@ class PlatformReportExporter implements ReportExporter {
         mimeTypesFilter: <String>[mimeType],
       ),
     );
+  }
+
+  static Future<bool> _defaultOpenFile(String location, String mimeType) async {
+    final parsed = Uri.tryParse(location);
+    if (parsed == null) return false;
+    final uri = parsed.hasScheme ? parsed : Uri.file(location);
+    return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   static Future<Uint8List> _loadFontFromBundle() async {

@@ -1,4 +1,5 @@
 import '../../domain/entities/bank_change_request_item.dart';
+import '../../domain/entities/farmer_exception.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../../domain/entities/farmer_pagination.dart';
 import '../../domain/repositories/farmer_repository.dart';
@@ -171,6 +172,42 @@ class FarmerRepositoryImpl implements FarmerRepository {
     }).toList();
 
     return (items: enrichedItems, pagination: result.pagination);
+  }
+
+  @override
+  Future<BankChangeRequestItem> getBankChangeRequestById({
+    required String accessToken,
+    required String requestId,
+  }) async {
+    await getFarmerLookup(accessToken: accessToken);
+    final remote = remoteDataSource;
+    late final BankChangeRequestItem req;
+    if (remote is FastApiFarmerRemoteDataSource) {
+      req = await remote.getBankChangeRequestById(
+        accessToken: accessToken,
+        requestId: requestId,
+      );
+    } else {
+      final list = await remote.getBankChangeRequests(
+        accessToken: accessToken,
+        page: 1,
+        pageSize: 100,
+      );
+      req = list.items.firstWhere(
+        (r) => r.id == requestId,
+        orElse: () => throw const FarmerNotFoundException(
+          message: 'Bank change request not found.',
+        ),
+      );
+    }
+    final lookup = _farmersCache[req.farmerId];
+    if (lookup != null) {
+      return req.copyWithEnrichment(
+        farmerName: lookup.name,
+        farmerPhone: lookup.phone,
+      );
+    }
+    return req;
   }
 
   @override

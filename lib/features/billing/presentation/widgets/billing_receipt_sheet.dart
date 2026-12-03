@@ -166,7 +166,7 @@ class _BillingReceiptSheetState extends State<BillingReceiptSheet> {
                               ),
                             ),
                             Text(
-                              'AgriFlow Financial Desk',
+                              'Payment Records',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.manrope(

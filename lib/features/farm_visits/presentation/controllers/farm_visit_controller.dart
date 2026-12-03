@@ -21,6 +21,15 @@ class FarmVisitController extends ChangeNotifier {
   bool get isError => _status == FarmVisitViewStatus.error;
 
   List<FarmVisitItem> _visits = [];
+  FarmVisitItem? visitForCropMonth(String cropId, int visitMonth) {
+    for (final visit in _visits) {
+      if (visit.cropId == cropId && visit.visitMonth == visitMonth) {
+        return visit;
+      }
+    }
+    return null;
+  }
+
   List<FarmVisitItem> get visits {
     final activeQuery = _liveQuery.isNotEmpty ? _liveQuery : _searchQuery;
     if (activeQuery.isEmpty) {

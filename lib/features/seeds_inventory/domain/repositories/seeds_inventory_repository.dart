@@ -53,6 +53,7 @@ abstract class SeedsInventoryRepository {
   Future<void> deleteSeed({
     required String accessToken,
     required String seedId,
+    required String reason,
   });
 
   /// Fetch available warehouses from `/api/v1/warehouses`.

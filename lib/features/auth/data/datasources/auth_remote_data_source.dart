@@ -122,10 +122,21 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> logout({required String accessToken}) async {
+  Future<void> logout({required String accessToken}) =>
+      logoutWithFcm(accessToken: accessToken);
+
+  Future<void> logoutWithFcm({
+    required String accessToken,
+    String? fcmToken,
+  }) async {
     try {
+      final hasFcm = fcmToken != null && fcmToken.trim().isNotEmpty;
       final response = await client
-          .post(_uri('/auth/logout'), headers: _headers(token: accessToken))
+          .post(
+            _uri('/auth/logout'),
+            headers: _headers(token: accessToken),
+            body: hasFcm ? jsonEncode({'fcm_token': fcmToken.trim()}) : null,
+          )
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200 && response.statusCode != 401) {

@@ -12,7 +12,6 @@ class EditFarmerProfileSheet extends StatefulWidget {
   final bool isSubmitting;
   final Future<bool> Function({
     required String name,
-    required String phone,
     String? email,
     String? address,
     double? acresOfLand,
@@ -38,7 +37,6 @@ class EditFarmerProfileSheet extends StatefulWidget {
     required bool isSubmitting,
     required Future<bool> Function({
       required String name,
-      required String phone,
       String? email,
       String? address,
       double? acresOfLand,
@@ -133,7 +131,6 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     final acresText = _acresController.text.trim();
     final success = await widget.onSubmit(
       name: _nameController.text.trim(),
-      phone: _phoneController.text.trim().replaceAll(RegExp(r'\D'), ''),
       email: _emailController.text.trim(),
       address: _addressController.text.trim(),
       acresOfLand: acresText.isNotEmpty ? double.tryParse(acresText) : null,
@@ -186,6 +183,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     required String hint,
     String? Function(String?)? validator,
     TextInputType? keyboardType,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,6 +194,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
           key: key,
           controller: controller,
           keyboardType: keyboardType,
+          readOnly: readOnly,
           decoration: _decoration(hint),
           validator: validator,
         ),
@@ -273,15 +272,9 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
               _field(
                 key: const Key('edit_farmer_phone_field'),
                 controller: _phoneController,
-                hint: 'Phone *',
+                hint: 'Phone (read-only)',
                 keyboardType: TextInputType.phone,
-                validator: (v) {
-                  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                  if (digits.length < 8 || digits.length > 20) {
-                    return 'Enter a valid phone (8-20 digits)';
-                  }
-                  return null;
-                },
+                readOnly: true,
               ),
               const SizedBox(height: 14),
               _field(

@@ -373,35 +373,14 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                     ),
                   ),
 
-                  // Wrap the filters so labels stay readable on phone widths.
+                  // Keep common filters on one line and move the rest to More.
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                        horizontal: 12,
                         vertical: 10,
                       ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          _buildFilterChip(
-                            'all',
-                            'All Locations (${widget.controller.totalWarehousesCount})',
-                          ),
-                          _buildFilterChip(
-                            'active',
-                            'Active (${widget.controller.activeWarehousesCount})',
-                          ),
-                          _buildFilterChip(
-                            'inactive',
-                            'Inactive (${widget.controller.inactiveWarehousesCount})',
-                          ),
-                          _buildFilterChip(
-                            'near_full',
-                            'Near/Over Full (${widget.controller.nearFullCount})',
-                          ),
-                        ],
-                      ),
+                      child: _buildWarehouseFilters(),
                     ),
                   ),
 
@@ -622,6 +601,107 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
     );
   }
 
+  Widget _buildWarehouseFilters() {
+    final filters = [
+      ('all', 'All Locations (${widget.controller.totalWarehousesCount})'),
+      ('active', 'Active (${widget.controller.activeWarehousesCount})'),
+      ('inactive', 'Inactive (${widget.controller.inactiveWarehousesCount})'),
+      ('near_full', 'Near/Over Full (${widget.controller.nearFullCount})'),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final visibleFilterCount = constraints.maxWidth >= 420 ? 2 : 1;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildFilterChip(
+                filters[0].$1,
+                'All (${widget.controller.totalWarehousesCount})',
+              ),
+              if (visibleFilterCount > 1) ...[
+                const SizedBox(width: 4),
+                _buildFilterChip(filters[1].$1, filters[1].$2),
+              ],
+              const SizedBox(width: 4),
+              OutlinedButton.icon(
+                key: const ValueKey('warehouse-filter-more'),
+                onPressed: () => _showAllWarehouseFilters(filters),
+                icon: const Icon(Icons.tune_rounded, size: 16),
+                label: const Text('More'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.text,
+                  side: const BorderSide(color: AppColors.line),
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showAllWarehouseFilters(List<(String, String)> filters) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.55,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Text(
+                    'Filter warehouses',
+                    style: AppTypography.titleMedium(color: AppColors.text),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: filters.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final filter = filters[index];
+                      final selected =
+                          widget.controller.currentFilter == filter.$1;
+                      return ListTile(
+                        key: ValueKey('warehouse-filter-option-${filter.$1}'),
+                        title: Text(filter.$2),
+                        trailing: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                color: AppColors.canopy,
+                              )
+                            : null,
+                        onTap: () {
+                          widget.controller.setFilter(filter.$1);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildFilterChip(String key, String label) {
     final isSelected = widget.controller.currentFilter == key;
 
@@ -632,20 +712,22 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       backgroundColor: AppColors.surface,
       selectedColor: AppColors.adminNavyDeep,
       checkmarkColor: Colors.white,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      visualDensity: VisualDensity.standard,
       labelStyle: TextStyle(
         color: isSelected ? Colors.white : AppColors.textMuted,
         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-        fontSize: 13,
+        fontSize: 12,
       ),
+      showCheckmark: true,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+      labelPadding: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
           color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
     );
   }
 }

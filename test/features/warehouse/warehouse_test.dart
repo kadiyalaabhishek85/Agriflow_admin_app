@@ -1592,7 +1592,7 @@ void main() {
     );
 
     testWidgets(
-      'WarehouseScreen renders readable filter chips without clipping',
+      'WarehouseScreen keeps filters on one line and opens remaining filters',
       (tester) async {
         tester.view.physicalSize = const Size(360, 740);
         tester.view.devicePixelRatio = 1.0;
@@ -1600,16 +1600,40 @@ void main() {
 
         await controller.loadWarehouses();
         await tester.pumpWidget(
-          MaterialApp(
-            home: WarehouseScreen(controller: controller, isAdmin: true),
-          ),
+          MaterialApp(home: WarehouseScreen(controller: controller)),
         );
         await tester.pump();
 
-        expect(find.text('All Locations (4)'), findsOneWidget);
+        expect(find.text('All (4)'), findsOneWidget);
+        expect(find.text('Active (4)'), findsNothing);
+        expect(find.text('Inactive (0)'), findsNothing);
+        expect(find.text('Near/Over Full (2)'), findsNothing);
+
+        final allFilterRect = tester.getRect(find.text('All (4)'));
+        final moreButton = find.byKey(const ValueKey('warehouse-filter-more'));
+        final moreButtonRect = tester.getRect(moreButton);
+        expect(
+          (allFilterRect.center.dy - moreButtonRect.center.dy).abs(),
+          lessThan(1),
+        );
+        expect(moreButtonRect.right, lessThanOrEqualTo(360));
+
+        await tester.tap(moreButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Filter warehouses'), findsOneWidget);
         expect(find.text('Active (4)'), findsOneWidget);
         expect(find.text('Inactive (0)'), findsOneWidget);
         expect(find.text('Near/Over Full (2)'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('warehouse-filter-option-near_full')),
+        );
+        await tester.pumpAndSettle();
+        expect(controller.currentFilter, 'near_full');
+        expect(
+          find.byKey(const ValueKey('warehouse-filter-more')),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -1639,9 +1663,13 @@ void main() {
         );
         await tester.pump();
 
+        await tester.tap(find.byKey(const ValueKey('warehouse-filter-more')));
+        await tester.pumpAndSettle();
         expect(find.text('Inactive (1)'), findsOneWidget);
-        await tester.tap(find.text('Inactive (1)'));
-        await tester.pump();
+        await tester.tap(
+          find.byKey(const ValueKey('warehouse-filter-option-inactive')),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('abhi testings'), findsOneWidget);
         expect(find.text('Kurnool Storage Hub'), findsNothing);
