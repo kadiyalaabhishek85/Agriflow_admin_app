@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
 import 'package:agriflow_admin/core/network/api_client.dart';
@@ -180,6 +181,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   VoidCallback? _dashboardChangedHandler;
   String? _pendingBankRequestId;
   int _pendingBankRequestNonce = 0;
+  String? _pendingSeedPurchaseId;
+  int _pendingSeedPurchaseNonce = 0;
 
   @override
   void initState() {
@@ -362,6 +365,21 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           unawaited(_notificationController.refresh());
         }
       },
+      onForegroundAlert: (target, title, body) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.adminNavyDeep,
+            content: Text(body.isNotEmpty ? '$title: $body' : title),
+            action: SnackBarAction(
+              label: 'View',
+              textColor: Colors.white,
+              onPressed: () => NotificationTapBridge.dispatchTarget(target),
+            ),
+          ),
+        );
+      },
     );
     if (!mounted) return;
     // Terminated-state tap: the plugin reports the launching notification.
@@ -424,6 +442,28 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
               _currentRoute = NavDestination.allFarmers.id;
               _selectedTabIndex =
                   NavDestination.allFarmers.adminTabIndex ?? -1;
+            }
+          });
+        }
+        NotificationTapBridge.clear();
+        return;
+      }
+
+      final isSeedPurchase =
+          (target?.isSeedPurchase ?? false) ||
+          item?.referenceType == 'seed_purchase';
+      final purchaseId = target?.seedPurchaseId ?? item?.referenceId;
+
+      if (isSeedPurchase && purchaseId != null && purchaseId.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _pendingSeedPurchaseId = purchaseId;
+            _pendingSeedPurchaseNonce++;
+            if (_currentRoute != NavDestination.seedPurchase.id) {
+              _pushHistory(_currentRoute);
+              _currentRoute = NavDestination.seedPurchase.id;
+              _selectedTabIndex =
+                  NavDestination.seedPurchase.adminTabIndex ?? -1;
             }
           });
         }
@@ -736,6 +776,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       return SeedPurchaseScreen(
         controller: _seedPurchaseController,
         onBack: _goBack,
+        initialPurchaseId: _pendingSeedPurchaseId,
+        purchaseTapNonce: _pendingSeedPurchaseNonce,
       );
     }
 

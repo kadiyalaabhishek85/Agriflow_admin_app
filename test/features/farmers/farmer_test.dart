@@ -1382,6 +1382,7 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         String? lastName;
+        String? lastPhone;
         double? lastAcres;
 
         final farmer = FarmerItem(
@@ -1413,6 +1414,7 @@ void main() {
                     onSubmit:
                         ({
                           required String name,
+                          String? phone,
                           String? email,
                           String? address,
                           double? acresOfLand,
@@ -1422,6 +1424,7 @@ void main() {
                           String? secondaryCrop,
                         }) async {
                           lastName = name;
+                          lastPhone = phone;
                           lastAcres = acresOfLand;
                           return true;
                         },
@@ -1449,8 +1452,14 @@ void main() {
             matching: find.byType(EditableText),
           ),
         );
-        expect(phoneField.readOnly, isTrue);
+        expect(phoneField.readOnly, isFalse);
         expect(phoneField.controller.text, '9876543210');
+
+        await tester.enterText(
+          find.byKey(const Key('edit_farmer_phone_field')),
+          '9123456780',
+        );
+        await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('edit_farmer_submit_btn')),
         );
@@ -1459,6 +1468,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(lastName, 'Ramulu Naik');
+        expect(lastPhone, '9123456780');
         expect(lastAcres, 5.0);
         expect(find.byKey(const Key('edit_farmer_sheet')), findsNothing);
       },
@@ -1485,6 +1495,7 @@ void main() {
                 onSubmit:
                     ({
                       required String name,
+                      String? phone,
                       String? email,
                       String? address,
                       double? acresOfLand,
@@ -1850,6 +1861,7 @@ void main() {
                 onSubmit:
                     ({
                       required name,
+                      phone,
                       email,
                       address,
                       acresOfLand,

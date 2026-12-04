@@ -104,6 +104,8 @@ abstract class PushMessagingService {
     required String userId,
     ApiClient? apiClient,
     VoidCallback? onForegroundPush,
+    void Function(NotificationTapTarget target, String title, String body)?
+    onForegroundAlert,
   });
 
   Future<void> onUserLoggedOut();
@@ -122,6 +124,8 @@ class NoopPushMessagingService implements PushMessagingService {
     required String userId,
     ApiClient? apiClient,
     VoidCallback? onForegroundPush,
+    void Function(NotificationTapTarget target, String title, String body)?
+    onForegroundAlert,
   }) async {}
 
   @override
@@ -142,6 +146,8 @@ class FirebasePushMessagingService implements PushMessagingService {
   LocalSystemNotificationService? _systemNotifications;
   ApiClient? _activeApiClient;
   VoidCallback? _onForegroundPush;
+  void Function(NotificationTapTarget target, String title, String body)?
+  _onForegroundAlert;
 
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
@@ -195,6 +201,19 @@ class FirebasePushMessagingService implements PushMessagingService {
 
         await _systemNotifications?.showFromPushData(payload);
         _onForegroundPush?.call();
+        final target = NotificationTapTarget.fromMap(payload);
+        final title = payload['title']?.toString().trim() ?? '';
+        final body =
+            payload['body']?.toString().trim() ??
+            payload['message']?.toString().trim() ??
+            '';
+        if (title.isNotEmpty || body.isNotEmpty) {
+          _onForegroundAlert?.call(
+            target,
+            title.isNotEmpty ? title : 'AgriFlow',
+            body,
+          );
+        }
       });
 
       _onOpenedSub ??= FirebaseMessaging.onMessageOpenedApp.listen((message) {
@@ -213,9 +232,12 @@ class FirebasePushMessagingService implements PushMessagingService {
     required String userId,
     ApiClient? apiClient,
     VoidCallback? onForegroundPush,
+    void Function(NotificationTapTarget target, String title, String body)?
+    onForegroundAlert,
   }) async {
     _activeApiClient = apiClient;
     _onForegroundPush = onForegroundPush;
+    _onForegroundAlert = onForegroundAlert;
 
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -231,8 +253,14 @@ class FirebasePushMessagingService implements PushMessagingService {
     if (!_firebaseReady || kIsWeb) return;
 
     try {
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null && token.isNotEmpty) {
+        debugPrint('FCM registration token: $token');
         await _persistAndRegisterToken(token);
       }
 
@@ -279,6 +307,7 @@ class FirebasePushMessagingService implements PushMessagingService {
     _tokenRefreshSub?.cancel();
     _tokenRefreshSub = null;
     _onForegroundPush = null;
+    _onForegroundAlert = null;
 
     final client = _activeApiClient;
     final token = await getCurrentToken();

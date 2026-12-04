@@ -150,6 +150,8 @@ class _ManagerShellState extends State<ManagerShell>
   VoidCallback? _previousDashboardChanged;
   bool _resolvingNotificationTap = false;
   Timer? _sessionKeepAliveTimer;
+  String? _pendingSeedPurchaseId;
+  int _pendingSeedPurchaseNonce = 0;
 
   @override
   void initState() {
@@ -330,6 +332,21 @@ class _ManagerShellState extends State<ManagerShell>
           unawaited(_notificationController.refresh());
         }
       },
+      onForegroundAlert: (target, title, body) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.canopyDeep,
+            content: Text(body.isNotEmpty ? '$title: $body' : title),
+            action: SnackBarAction(
+              label: 'View',
+              textColor: Colors.white,
+              onPressed: () => NotificationTapBridge.dispatchTarget(target),
+            ),
+          ),
+        );
+      },
     );
     if (!mounted) return;
     // Terminated-state tap: the plugin reports the launching notification.
@@ -388,6 +405,32 @@ class _ManagerShellState extends State<ManagerShell>
           item = _findNotification(lookupId);
         }
       }
+      final isSeedPurchase =
+          (target?.isSeedPurchase ?? false) ||
+          item?.referenceType == 'seed_purchase';
+      final purchaseId = target?.seedPurchaseId ?? item?.referenceId;
+
+      if (lookupId != null && lookupId.isNotEmpty && item != null && !item.isRead) {
+        unawaited(_notificationController.markRead(item.id));
+      }
+
+      if (isSeedPurchase && purchaseId != null && purchaseId.isNotEmpty) {
+        if (mounted) {
+          setState(() {
+            _pendingSeedPurchaseId = purchaseId;
+            _pendingSeedPurchaseNonce++;
+            if (_currentRoute != NavDestination.seedPurchase.id) {
+              _pushHistory(_currentRoute);
+              _currentRoute = NavDestination.seedPurchase.id;
+              _selectedTabIndex =
+                  NavDestination.seedPurchase.managerTabIndex ?? -1;
+            }
+          });
+        }
+        NotificationTapBridge.clear();
+        return;
+      }
+
       final route = item == null
           ? NavDestination.notifications.id
           : NotificationDestinationResolver.resolveRoute(
@@ -622,6 +665,8 @@ class _ManagerShellState extends State<ManagerShell>
       return SeedPurchaseScreen(
         controller: _seedPurchaseController,
         onBack: _goBack,
+        initialPurchaseId: _pendingSeedPurchaseId,
+        purchaseTapNonce: _pendingSeedPurchaseNonce,
       );
     }
 

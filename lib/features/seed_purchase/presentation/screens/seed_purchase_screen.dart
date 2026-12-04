@@ -11,11 +11,15 @@ import 'package:agriflow_admin/features/seed_purchase/presentation/widgets/seed_
 class SeedPurchaseScreen extends StatefulWidget {
   final SeedPurchaseController controller;
   final VoidCallback onBack;
+  final String? initialPurchaseId;
+  final int purchaseTapNonce;
 
   const SeedPurchaseScreen({
     super.key,
     required this.controller,
     required this.onBack,
+    this.initialPurchaseId,
+    this.purchaseTapNonce = 0,
   });
 
   @override
@@ -26,16 +30,51 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
+  int _handledPurchaseNonce = 0;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.controller.status == SeedPurchaseViewStatus.initial) {
+      if (widget.initialPurchaseId != null &&
+          widget.initialPurchaseId!.trim().isNotEmpty &&
+          widget.purchaseTapNonce != _handledPurchaseNonce) {
+        _openPurchaseById(widget.initialPurchaseId!, widget.purchaseTapNonce);
+      } else if (widget.controller.status == SeedPurchaseViewStatus.initial) {
         widget.controller.loadPurchases();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant SeedPurchaseScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPurchaseId != null &&
+        widget.initialPurchaseId!.trim().isNotEmpty &&
+        widget.purchaseTapNonce != _handledPurchaseNonce) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openPurchaseById(widget.initialPurchaseId!, widget.purchaseTapNonce);
+        }
+      });
+    }
+  }
+
+  Future<void> _openPurchaseById(String purchaseId, int nonce) async {
+    _handledPurchaseNonce = nonce;
+    final found = await widget.controller.loadPurchaseById(purchaseId);
+    if (!mounted) return;
+    if (found != null) {
+      _openDetail(found);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Stock purchase not found or unavailable.'),
+          backgroundColor: AppColors.bad,
+        ),
+      );
+    }
   }
 
   @override

@@ -280,6 +280,31 @@ class SeedPurchaseController extends ChangeNotifier {
     loadPurchases();
   }
 
+  /// Resolves an exact [purchaseId] from memory or authenticated API pages.
+  Future<SeedPurchaseItem?> loadPurchaseById(String purchaseId) async {
+    final trimmed = purchaseId.trim();
+    if (trimmed.isEmpty) return null;
+    for (final item in _purchases) {
+      if (item.id == trimmed) return item;
+    }
+
+    if (_activeFilter != 'all') {
+      _activeFilter = 'all';
+    }
+    await loadPurchases();
+    for (final item in _purchases) {
+      if (item.id == trimmed) return item;
+    }
+
+    for (var page = 2; page <= 3 && _pagination.hasMore; page++) {
+      await loadMorePurchases();
+      for (final item in _purchases) {
+        if (item.id == trimmed) return item;
+      }
+    }
+    return null;
+  }
+
   /// Updates search query and reloads.
   void setSearch(String query) {
     final normalized = query.trim();

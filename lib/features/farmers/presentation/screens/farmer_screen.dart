@@ -330,6 +330,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
       onSubmit:
           ({
             required String name,
+            String? phone,
             String? email,
             String? address,
             double? acresOfLand,
@@ -341,6 +342,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
             return widget.controller.updateFarmerProfile(
               farmerId: farmer.id,
               name: name,
+              phone: phone,
               email: email,
               address: address,
               acresOfLand: acresOfLand,

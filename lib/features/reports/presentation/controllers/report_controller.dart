@@ -82,6 +82,21 @@ class ReportController extends ChangeNotifier {
   /// Moves one month forward and reloads the report for that month.
   Future<void> goToNextMonth() => _shiftMonth(1);
 
+  /// Jumps directly to a user-selected custom date's month and reloads.
+  Future<void> setCustomDate(DateTime date) async {
+    final target = _formatMonth(date.year, date.month);
+    if (target == _month && _report != null) return;
+    _month = target;
+    await loadReport();
+  }
+
+  DateTime get selectedDate {
+    final parts = _month.split('-');
+    final year = int.tryParse(parts[0]) ?? _now.year;
+    final month = int.tryParse(parts[1]) ?? _now.month;
+    return DateTime(year, month, 1);
+  }
+
   Future<void> _shiftMonth(int delta) async {
     final parts = _month.split('-');
     final year = int.parse(parts[0]);

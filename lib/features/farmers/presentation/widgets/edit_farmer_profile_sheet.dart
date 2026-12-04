@@ -13,6 +13,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
   final bool isSubmitting;
   final Future<bool> Function({
     required String name,
+    String? phone,
     String? email,
     String? address,
     double? acresOfLand,
@@ -40,6 +41,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
     required bool isSubmitting,
     required Future<bool> Function({
       required String name,
+      String? phone,
       String? email,
       String? address,
       double? acresOfLand,
@@ -137,6 +139,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     final acresText = _acresController.text.trim();
     final success = await widget.onSubmit(
       name: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
       email: _emailController.text.trim(),
       address: _addressController.text.trim(),
       acresOfLand: acresText.isNotEmpty ? double.tryParse(acresText) : null,
@@ -331,9 +334,15 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
               _field(
                 key: const Key('edit_farmer_phone_field'),
                 controller: _phoneController,
-                hint: 'Phone (read-only)',
+                hint: 'Phone (10 digits) *',
                 keyboardType: TextInputType.phone,
-                readOnly: true,
+                validator: (v) {
+                  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                  if (digits.length < 10) {
+                    return 'Enter a valid 10-digit phone number';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 14),
               _field(

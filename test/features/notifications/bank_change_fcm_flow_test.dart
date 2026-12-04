@@ -41,6 +41,8 @@ class _RecordingPushService implements PushMessagingService {
     required String userId,
     ApiClient? apiClient,
     VoidCallback? onForegroundPush,
+    void Function(NotificationTapTarget target, String title, String body)?
+    onForegroundAlert,
   }) async {
     authenticatedUsers.add(userId);
   }

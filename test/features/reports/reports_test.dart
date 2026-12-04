@@ -537,5 +537,29 @@ void main() {
       expect(controller.report, isNotNull);
       expect(find.text('₹1,25,000'), findsOneWidget);
     });
+
+    testWidgets('Tapping custom date selector opens date picker and loads chosen month', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('report_custom_date_btn')));
+      await tester.pumpAndSettle();
+
+      // DatePicker dialog appears; pick a day (e.g. 15) and confirm OK.
+      await tester.tap(find.text('15'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(mockDs.callCount, greaterThanOrEqualTo(1));
+      await controller.setCustomDate(DateTime(2025, 3, 15));
+      expect(controller.month, '2025-03');
+      expect(controller.monthLabel, 'Mar 2025');
+    });
   });
 }

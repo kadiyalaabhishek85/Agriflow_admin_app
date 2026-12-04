@@ -30,7 +30,16 @@ class NotificationTapTarget {
       eventType == 'bank_change_request' ||
       referenceType == 'bank_change_request';
 
+  bool get isSeedPurchase =>
+      eventType == 'seed_purchase' || referenceType == 'seed_purchase';
+
   String? get bankChangeRequestId {
+    final candidate = requestId ?? referenceId;
+    if (candidate == null || candidate.trim().isEmpty) return null;
+    return candidate.trim();
+  }
+
+  String? get seedPurchaseId {
     final candidate = requestId ?? referenceId;
     if (candidate == null || candidate.trim().isEmpty) return null;
     return candidate.trim();
@@ -88,9 +97,9 @@ class NotificationTapTarget {
     return NotificationTapTarget(
       notificationId: str('notification_id') ?? str('id'),
       eventType: str('event_type') ?? str('reference_type'),
-      requestId: str('request_id') ?? str('reference_id'),
+      requestId: str('request_id') ?? str('purchase_id') ?? str('reference_id'),
       referenceType: str('reference_type') ?? str('event_type'),
-      referenceId: str('reference_id') ?? str('request_id'),
+      referenceId: str('reference_id') ?? str('purchase_id') ?? str('request_id'),
       actionId: actionId ?? str('action_id'),
     );
   }

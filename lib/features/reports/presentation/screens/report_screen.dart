@@ -179,6 +179,23 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  Future<void> _pickCustomDate(ReportController ctrl) async {
+    if (ctrl.isLoading) return;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: ctrl.selectedDate,
+      firstDate: DateTime(2020, 1, 1),
+      lastDate: DateTime(2035, 12, 31),
+      helpText: 'Select Report Month / Date',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _exportStatusMessage = null;
+      _exportLocation = null;
+    });
+    await ctrl.setCustomDate(picked);
+  }
+
   Widget _buildMonthNavigator(ReportController ctrl) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -210,13 +227,33 @@ class _ReportScreenState extends State<ReportScreen> {
                     },
             ),
             Expanded(
-              child: Text(
-                ctrl.monthLabel,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.text,
+              child: InkWell(
+                key: const Key('report_custom_date_btn'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: ctrl.isLoading ? null : () => _pickCustomDate(ctrl),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        ctrl.monthLabel,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        size: 16,
+                        color: AppColors.canopyDeep,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
