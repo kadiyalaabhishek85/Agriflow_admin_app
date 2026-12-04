@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -5,6 +6,7 @@ import '../../../../core/constants/app_typography.dart';
 import '../../../../core/network/error_sanitizer.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
+import '../../data/services/seed_image_memory_cache.dart';
 import '../../domain/entities/seed_inventory_item.dart';
 import '../../domain/entities/seed_warehouse_brief.dart';
 import '../../domain/exceptions/seeds_inventory_exception.dart';
@@ -94,6 +96,25 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     'Other',
   ];
 
+  static const Map<String, List<String>> _commonVarietiesByCrop = {
+    'rice': ['BPT-5204 (Samba Mahsuri)', 'RNR-15048', 'MTU-1010', 'IR-64', 'Swarna'],
+    'wheat': ['HD-2967', 'HD-3086', 'PBW-550', 'Lok-1'],
+    'maize': ['DKC-9144', 'NK-6240', 'P-3396', 'DHM-117'],
+    'cotton': ['BG-II Hybrid', 'RCH-2 BG II', 'Jadoo BG II', 'Ajeet-155'],
+    'groundnut': ['K-6', 'TMV-2', 'TAG-24', 'Dharani'],
+    'sugarcane': ['CO-86032', 'CO-0238', 'CO-62175'],
+    'turmeric': ['Salem', 'Erode Local', 'Prathibha', 'Roma'],
+    'chili': ['Teja (S-17)', 'Byadgi', 'Guntur Sannam', 'Armour'],
+  };
+
+  static const List<String> _fallbackCommonVarieties = [
+    'Hybrid',
+    'High Yielding (HYV)',
+    'Desi / Local',
+    'Certified Variety',
+    'Open Pollinated',
+  ];
+
   late final TextEditingController _nameController;
   late final TextEditingController _cropTypeController;
   late final TextEditingController _varietyController;
@@ -122,6 +143,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   String? _cropTypeSelection;
   String? _varietySelection;
   String? _imageUrl;
+  Uint8List? _localPreviewBytes;
   bool _isSubmitting = false;
   bool _isUploading = false;
   late final SeedImagePicker _imagePicker;
@@ -155,22 +177,42 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
   List<String> _varietyOptionsFor(String? cropType) {
     final selectedCrop = cropType?.trim().toLowerCase() ?? '';
-    if (selectedCrop.isEmpty || selectedCrop == 'other') return const [];
-
+    final isOtherSelected =
+        _cropTypeSelection == 'Other' || selectedCrop == 'other';
     final options = <String>[];
+
+    void addOption(String raw) {
+      final value = raw.trim();
+      if (value.isNotEmpty &&
+          value.toLowerCase() != 'other' &&
+          !options.any((o) => o.toLowerCase() == value.toLowerCase())) {
+        options.add(value);
+      }
+    }
+
     final seeds = [
       ...widget.inventorySeeds,
       if (widget.seed != null) widget.seed!,
     ];
-    for (final seed in seeds) {
-      if (seed.cropType?.trim().toLowerCase() != selectedCrop) continue;
-      final variety = seed.variety?.trim() ?? '';
-      if (variety.isNotEmpty &&
-          variety.toLowerCase() != 'other' &&
-          !options.any(
-            (option) => option.toLowerCase() == variety.toLowerCase(),
-          )) {
-        options.add(variety);
+
+    if (selectedCrop.isNotEmpty && selectedCrop != 'other') {
+      for (final seed in seeds) {
+        if (seed.cropType?.trim().toLowerCase() == selectedCrop &&
+            seed.variety != null) {
+          addOption(seed.variety!);
+        }
+      }
+      for (final preset in _commonVarietiesByCrop[selectedCrop] ?? const []) {
+        addOption(preset);
+      }
+    }
+
+    if (isOtherSelected || options.isEmpty) {
+      for (final seed in seeds) {
+        if (seed.variety != null) addOption(seed.variety!);
+      }
+      for (final fallback in _fallbackCommonVarieties) {
+        addOption(fallback);
       }
     }
     return options;
@@ -223,7 +265,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                     ? 'seed-crop-type-dropdown'
                     : 'seed-variety-dropdown',
               ),
-              value: value,
+              value: (value != null && options.contains(value)) ? value : null,
               isExpanded: true,
               hint: Text(
                 hint,
@@ -330,6 +372,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
 
   bool _validate() {
     bool valid = true;
+    final issues = <String>[];
     setState(() {
       _nameError = null;
       _cropTypeError = null;
@@ -345,18 +388,22 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       final name = _nameController.text.trim();
       if (name.length < 2) {
         _nameError = 'Seed name must be at least 2 characters';
+        issues.add(_nameError!);
         valid = false;
       } else if (name.length > 120) {
         _nameError = 'Seed name must be under 120 characters';
+        issues.add(_nameError!);
         valid = false;
       }
 
       if (_cropTypeController.text.trim().isEmpty) {
         _cropTypeError = 'Select or enter a crop type';
+        issues.add(_cropTypeError!);
         valid = false;
       }
       if (_varietyController.text.trim().isEmpty) {
         _varietyError = 'Select or enter a variety';
+        issues.add(_varietyError!);
         valid = false;
       }
 
@@ -364,6 +411,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       final price = double.tryParse(priceText);
       if (priceText.isEmpty || price == null || price <= 0) {
         _priceError = 'Base price must be greater than 0';
+        issues.add(_priceError!);
         valid = false;
       }
 
@@ -371,6 +419,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       final stock = double.tryParse(stockText);
       if (stockText.isEmpty || stock == null || stock < 0) {
         _stockError = 'Stock must be 0 or greater';
+        issues.add(_stockError!);
         valid = false;
       }
 
@@ -379,6 +428,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         final val = double.tryParse(gradeAText);
         if (val == null || val <= 0) {
           _gradeAError = 'Must be > 0';
+          issues.add('Grade A price must be > 0');
           valid = false;
         }
       }
@@ -388,6 +438,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         final val = double.tryParse(gradeBText);
         if (val == null || val <= 0) {
           _gradeBError = 'Must be > 0';
+          issues.add('Grade B price must be > 0');
           valid = false;
         }
       }
@@ -397,6 +448,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         final val = double.tryParse(gradeCText);
         if (val == null || val <= 0) {
           _gradeCError = 'Must be > 0';
+          issues.add('Grade C price must be > 0');
           valid = false;
         }
       }
@@ -406,8 +458,13 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         final val = double.tryParse(maxOrderText);
         if (val == null || val <= 0) {
           _maxOrderError = 'Must be > 0';
+          issues.add('Maximum order quantity must be > 0');
           valid = false;
         }
+      }
+
+      if (!valid && issues.isNotEmpty) {
+        _submitError = issues.join('\n');
       }
     });
 
@@ -543,11 +600,26 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       final picked = await _imagePicker.pickImageFrom(source);
       if (picked == null) return;
 
+      final localBytes = Uint8List.fromList(picked.bytes);
+      if (mounted) {
+        setState(() {
+          _localPreviewBytes = localBytes;
+        });
+      }
+
       final url = await widget.onUploadImage!(
         fileBytes: picked.bytes,
         fileName: picked.fileName,
         contentType: picked.mimeType,
       );
+
+      if (mounted && url != null) {
+        SeedImageMemoryCache.put(url, localBytes);
+        setState(() {
+          _imageUrl = url;
+          _localPreviewBytes = localBytes;
+        });
+      }
 
       if (mounted) {
         if (url != null && url.isNotEmpty) {
@@ -720,6 +792,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                   hint: 'Enter crop type',
                   errorText: _cropTypeError,
                   enabled: !_isSubmitting,
+                  onChanged: (_) => setState(() => _cropTypeError = null),
                 ),
               ],
               if (_varietySelection == 'Other') ...[
@@ -816,6 +889,39 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               ),
               const SizedBox(height: 14),
 
+              if (_submitError != null) ...[
+                Container(
+                  key: const Key('seed_form_error_alert'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.badLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.bad.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 18,
+                        color: AppColors.bad,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _submitError!,
+                          style: AppTypography.bodySmall(color: AppColors.bad),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               // 9. Catalog Availability Toggle
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -854,25 +960,6 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               ),
               const SizedBox(height: 16),
 
-              if (_submitError != null) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.badLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.bad.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Text(
-                    _submitError!,
-                    style: AppTypography.bodySmall(color: AppColors.bad),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
               // Submit Button
               SizedBox(
                 width: double.infinity,
@@ -910,6 +997,9 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   Widget _buildImageSection() {
     final imageUrl = _imageUrl?.trim();
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+    final previewBytes =
+        _localPreviewBytes ?? SeedImageMemoryCache.get(imageUrl);
+    final hasPreview = hasImage || previewBytes != null;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -975,32 +1065,55 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               ],
             ],
           ),
-          if (hasImage) ...[
+          if (hasPreview) ...[
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(
                 height: 100,
                 width: double.infinity,
-                child: Image.network(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: AppColors.line,
-                    child: Center(
-                      child: Text(
-                        'Image Preview Unavailable',
-                        style: AppTypography.caption(
-                          color: AppColors.textFaint,
+                child: Builder(
+                  builder: (context) {
+                    Widget buildUnavailable() => Container(
+                      color: AppColors.line,
+                      child: Center(
+                        child: Text(
+                          'Image Preview Unavailable',
+                          style: AppTypography.caption(
+                            color: AppColors.textFaint,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+
+                    if (previewBytes != null) {
+                      return Image.memory(
+                        previewBytes,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => buildUnavailable(),
+                      );
+                    }
+                    return Image.network(
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        final cached = SeedImageMemoryCache.get(imageUrl);
+                        if (cached != null) {
+                          return Image.memory(
+                            cached,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => buildUnavailable(),
+                          );
+                        }
+                        return buildUnavailable();
+                      },
+                    );
+                  },
                 ),
               ),
             ),
           ],
-          if (!hasImage && widget.onUploadImage == null)
+          if (!hasPreview && widget.onUploadImage == null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(

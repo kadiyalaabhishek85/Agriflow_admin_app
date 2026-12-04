@@ -136,4 +136,15 @@ class AuthController extends ChangeNotifier {
     if (session == null) return;
     _setState(AuthState.authenticated(session.copyWith(user: user)));
   }
+
+  /// Syncs refreshed access/refresh tokens into the active in-memory session
+  /// so rebuilt shells and views never fall back to expired login-time tokens.
+  void updateSession(AuthSession session) {
+    if (!_state.isAuthenticated) return;
+    final current = _state.session;
+    final resolvedUser = session.user.id.isNotEmpty
+        ? session.user
+        : (current?.user ?? session.user);
+    _setState(AuthState.authenticated(session.copyWith(user: resolvedUser)));
+  }
 }

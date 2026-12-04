@@ -5,7 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
+import 'package:agriflow_admin/features/admin/presentation/admin_shell.dart';
+import 'package:agriflow_admin/features/billing/domain/entities/billing_metrics.dart';
+import 'package:agriflow_admin/features/billing/domain/entities/billing_pagination.dart';
+import 'package:agriflow_admin/features/billing/domain/entities/billing_transaction_item.dart';
+import 'package:agriflow_admin/features/billing/domain/repositories/billing_repository.dart';
+import 'package:agriflow_admin/features/billing/presentation/controllers/billing_controller.dart';
+import 'package:agriflow_admin/features/billing/presentation/screens/billing_screen.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:agriflow_admin/features/admin/dashboard/domain/entities/admin_dashboard_data.dart';
 import 'package:agriflow_admin/features/admin/dashboard/domain/repositories/admin_dashboard_repository.dart';
 import 'package:agriflow_admin/features/admin/dashboard/presentation/controllers/admin_dashboard_controller.dart';
@@ -610,5 +618,147 @@ void main() {
         expect(find.text('No matching grain sales'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'Tapping Pending Payments on AdminDashboardView opens Pending Billing and pressing Back restores exact Dashboard scroll position',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+        SharedPreferences.setMockInitialValues({});
+
+        final localRepo = _MockAdminDashboardRepository()
+          ..dataToReturn = _createSampleAdminData();
+        final localController = AdminDashboardController(
+          repository: localRepo,
+          accessToken: testSession.accessToken,
+        );
+        addTearDown(localController.dispose);
+
+        final billingRepo = _FakeBillingRepository();
+        final billingController = BillingController(
+          repository: billingRepo,
+          accessToken: testSession.accessToken,
+        );
+        addTearDown(billingController.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AdminShell(
+              session: testSession,
+              dashboardController: localController,
+              billingController: billingController,
+              onLogout: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final pendingCard = find.text('Pending Payments');
+        await tester.scrollUntilVisible(
+          pendingCard,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        final scrollableStateBefore = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        final savedPixelsBefore = scrollableStateBefore.position.pixels;
+        expect(savedPixelsBefore, greaterThan(0));
+
+        await tester.tap(pendingCard);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BillingScreen), findsOneWidget);
+        expect(billingController.statusFilter, 'pending');
+
+        // Navigate back via Billing back arrow
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AdminDashboardView), findsOneWidget);
+        final scrollableStateAfter = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        expect(
+          scrollableStateAfter.position.pixels,
+          closeTo(savedPixelsBefore, 1.0),
+        );
+      },
+    );
   });
+}
+
+class _FakeBillingRepository implements BillingRepository {
+  @override
+  Future<BillingTransactionItem> createTransaction({
+    required String accessToken,
+    required String farmerId,
+    required double amount,
+    required String direction,
+    required String referenceType,
+    String? description,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerLookup({required String accessToken}) async => {};
+
+  @override
+  Future<
+    ({
+      List<BillingTransactionItem> items,
+      BillingMetrics metrics,
+      BillingPagination pagination,
+    })
+  >
+  getTransactions({
+    required String accessToken,
+    int page = 1,
+    int pageSize = 20,
+    String? search,
+    String? referenceType,
+    String? direction,
+    String? status,
+    String? fromDate,
+    String? toDate,
+    String? sort,
+    String? order,
+  }) async {
+    return (
+      items: const <BillingTransactionItem>[],
+      metrics: const BillingMetrics(),
+      pagination: const BillingPagination(
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        totalPages: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<BillingTransactionItem> payTransaction({
+    required String accessToken,
+    required String transactionId,
+    required String paymentMethod,
+    String? upiId,
+    String? referenceNumber,
+    String? paymentProofPath,
+    String? description,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> uploadPaymentProof({
+    required String accessToken,
+    required List<int> fileBytes,
+    required String fileName,
+    required String contentType,
+  }) async => '';
 }

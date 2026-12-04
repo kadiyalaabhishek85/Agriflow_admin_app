@@ -18,8 +18,10 @@ class BookingItem {
   // -------------------------------------------------------------
   final String? enrichedFarmerName;
   final String? enrichedFarmerPhone;
+  final String? enrichedFarmerVillage;
   final String? enrichedWarehouseName;
   final String? enrichedWarehouseAddress;
+  final String? enrichedWarehouseContact;
   final String? enrichedSlotTime;
 
   const BookingItem({
@@ -35,8 +37,10 @@ class BookingItem {
     this.notes,
     this.enrichedFarmerName,
     this.enrichedFarmerPhone,
+    this.enrichedFarmerVillage,
     this.enrichedWarehouseName,
     this.enrichedWarehouseAddress,
+    this.enrichedWarehouseContact,
     this.enrichedSlotTime,
   });
 
@@ -62,8 +66,10 @@ class BookingItem {
   BookingItem copyWithEnrichment({
     String? farmerName,
     String? farmerPhone,
+    String? farmerVillage,
     String? warehouseName,
     String? warehouseAddress,
+    String? warehouseContact,
     String? slotTime,
   }) {
     return BookingItem(
@@ -79,8 +85,11 @@ class BookingItem {
       notes: notes,
       enrichedFarmerName: farmerName ?? enrichedFarmerName,
       enrichedFarmerPhone: farmerPhone ?? enrichedFarmerPhone,
+      enrichedFarmerVillage: farmerVillage ?? enrichedFarmerVillage,
       enrichedWarehouseName: warehouseName ?? enrichedWarehouseName,
       enrichedWarehouseAddress: warehouseAddress ?? enrichedWarehouseAddress,
+      enrichedWarehouseContact:
+          warehouseContact ?? enrichedWarehouseContact,
       enrichedSlotTime: slotTime ?? enrichedSlotTime,
     );
   }
@@ -100,8 +109,10 @@ class BookingItem {
       notes: newNotes ?? notes,
       enrichedFarmerName: enrichedFarmerName,
       enrichedFarmerPhone: enrichedFarmerPhone,
+      enrichedFarmerVillage: enrichedFarmerVillage,
       enrichedWarehouseName: enrichedWarehouseName,
       enrichedWarehouseAddress: enrichedWarehouseAddress,
+      enrichedWarehouseContact: enrichedWarehouseContact,
       enrichedSlotTime: enrichedSlotTime,
     );
   }

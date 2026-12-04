@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:agriflow_admin/core/network/api_client.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_exception.dart';
 import '../../domain/entities/bank_change_request_item.dart';
+import '../../domain/entities/farmer_detail_extras.dart';
 import '../../domain/entities/farmer_exception.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../../domain/entities/farmer_pagination.dart';
@@ -74,6 +76,36 @@ abstract class FarmerRemoteDataSource {
     required String requestId,
     required bool approve,
     String? adminNotes,
+  });
+
+  Future<List<FarmerCropRecord>> getFarmerCrops({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<List<FarmerDocumentRecord>> getFarmerDocuments({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<List<FarmerTransactionRecord>> getFarmerTransactions({
+    required String accessToken,
+    required String farmerId,
+    String? search,
+  });
+
+  Future<FarmerBankRevealRecord> getFarmerBankDetails({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<FarmerDocumentRecord> uploadFarmerDocument({
+    required String accessToken,
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
   });
 }
 
@@ -631,6 +663,199 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       } else {
         _handleErrorResponse(response);
       }
+    } on SocketException {
+      throw const FarmerException(
+        message: 'No internet connection. Please verify your network.',
+        isNetworkError: true,
+      );
+    } on TimeoutException {
+      throw const FarmerException(
+        message: 'Connection timed out. Please try again.',
+        isNetworkError: true,
+      );
+    } on FarmerException {
+      rethrow;
+    } catch (e) {
+      throw FarmerException(message: 'Unexpected error: $e');
+    }
+  }
+
+  Future<dynamic> _getJsonEnvelope(
+    Uri uri, {
+    required String accessToken,
+  }) async {
+    try {
+      final response = await _send('GET', uri, accessToken: accessToken);
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      _handleErrorResponse(response);
+    } on SocketException {
+      throw const FarmerException(
+        message: 'No internet connection. Please verify your network.',
+        isNetworkError: true,
+      );
+    } on TimeoutException {
+      throw const FarmerException(
+        message: 'Connection timed out. Please try again.',
+        isNetworkError: true,
+      );
+    } on FarmerException {
+      rethrow;
+    } catch (e) {
+      throw FarmerException(message: 'Unexpected error: $e');
+    }
+  }
+
+  @override
+  Future<List<FarmerCropRecord>> getFarmerCrops({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    final results = <FarmerCropRecord>[];
+    for (int page = 1; page <= 5; page++) {
+      final uri = _uri('/crops', {'page': page, 'page_size': 100});
+      final decoded = await _getJsonEnvelope(uri, accessToken: accessToken);
+      final dataList = decoded is Map<String, dynamic>
+          ? (decoded['data'] as List<dynamic>? ?? [])
+          : (decoded is List ? decoded : const <dynamic>[]);
+      results.addAll(
+        dataList
+            .whereType<Map<String, dynamic>>()
+            .map(FarmerCropRecord.fromJson)
+            .where((crop) => crop.farmerId == farmerId),
+      );
+      final pagination = decoded is Map<String, dynamic>
+          ? decoded['pagination'] as Map<String, dynamic>?
+          : null;
+      final totalPages = (pagination?['total_pages'] as num?)?.toInt() ?? 1;
+      if (page >= totalPages || dataList.isEmpty) break;
+    }
+    return results;
+  }
+
+  @override
+  Future<List<FarmerDocumentRecord>> getFarmerDocuments({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    final uri = _uri('/farmers/$farmerId/documents');
+    final decoded = await _getJsonEnvelope(uri, accessToken: accessToken);
+    final data = decoded is Map<String, dynamic> ? decoded['data'] : decoded;
+    final list = data is List ? data : const <dynamic>[];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(FarmerDocumentRecord.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<List<FarmerTransactionRecord>> getFarmerTransactions({
+    required String accessToken,
+    required String farmerId,
+    String? search,
+  }) async {
+    Future<List<FarmerTransactionRecord>> fetch({String? searchQuery}) async {
+      final query = <String, dynamic>{
+        'page': 1,
+        'page_size': 100,
+        'sort': 'created_at',
+        'order': 'desc',
+      };
+      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+        query['search'] = searchQuery.trim();
+      }
+      final uri = _uri('/transactions', query);
+      final decoded = await _getJsonEnvelope(uri, accessToken: accessToken);
+      final data = decoded is Map<String, dynamic> ? decoded['data'] : decoded;
+      final list = data is List ? data : const <dynamic>[];
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(FarmerTransactionRecord.fromJson)
+          .where((txn) => txn.farmerId == farmerId)
+          .toList();
+    }
+
+    final scoped = await fetch(searchQuery: search);
+    if (scoped.isNotEmpty || search == null || search.trim().isEmpty) {
+      return scoped;
+    }
+    return fetch();
+  }
+
+  @override
+  Future<FarmerBankRevealRecord> getFarmerBankDetails({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    final uri = _uri('/farmers/$farmerId/bank-details');
+    final decoded = await _getJsonEnvelope(uri, accessToken: accessToken);
+    final data = decoded is Map<String, dynamic>
+        ? (decoded['data'] as Map<String, dynamic>? ?? decoded)
+        : decoded;
+    if (data is! Map<String, dynamic>) {
+      throw const FarmerServerException(
+        message: 'Malformed bank details response structure',
+      );
+    }
+    return FarmerBankRevealRecord.fromJson(data);
+  }
+
+  @override
+  Future<FarmerDocumentRecord> uploadFarmerDocument({
+    required String accessToken,
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
+  }) async {
+    try {
+      final uri = _uri('/farmers/$farmerId/documents');
+      Future<http.MultipartRequest> buildRequest(String? token) async {
+        final req = http.MultipartRequest('POST', uri);
+        final effectiveToken =
+            (token != null && token.isNotEmpty) ? token : accessToken;
+        if (effectiveToken.isNotEmpty) {
+          req.headers['Authorization'] = 'Bearer $effectiveToken';
+        }
+        req.headers['Accept'] = 'application/json';
+        req.fields['doc_type'] = docType;
+        req.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            fileBytes,
+            filename: fileName,
+            contentType: MediaType.parse(contentType),
+          ),
+        );
+        return req;
+      }
+
+      final response = apiClient != null
+          ? await apiClient!.sendMultipart(buildRequest)
+          : await http.Response.fromStream(
+              await client
+                  .send(await buildRequest(accessToken))
+                  .timeout(const Duration(seconds: 45)),
+            );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic>
+            ? (decoded['data'] as Map<String, dynamic>? ?? decoded)
+            : decoded;
+        if (data is! Map<String, dynamic>) {
+          throw const FarmerServerException(
+            message: 'Malformed document upload response structure',
+          );
+        }
+        return FarmerDocumentRecord.fromJson(data);
+      } else {
+        _handleErrorResponse(response);
+      }
+    } on AuthException catch (e) {
+      throw FarmerUnauthorizedException(message: e.message);
     } on SocketException {
       throw const FarmerException(
         message: 'No internet connection. Please verify your network.',

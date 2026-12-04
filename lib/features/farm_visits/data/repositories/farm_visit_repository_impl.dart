@@ -10,6 +10,8 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
   final Map<String, ({String name, String phone, String? village})>
   _farmersCache = {};
   final Map<String, ({String cropType, String acres})> _cropsCache = {};
+  final Map<String, Map<String, ({String cropType, String acres})>>
+  _cropsByFarmerCache = {};
   final Map<String, ({String name, String phone})> _staffCache = {};
   bool _catalogsLoaded = false;
 
@@ -21,9 +23,10 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
       final farmersFuture = remoteDataSource.getFarmerLookup(
         accessToken: accessToken,
       );
-      final cropsFuture = remoteDataSource.getCropLookup(
-        accessToken: accessToken,
-      );
+      final ds = remoteDataSource;
+      final cropsFuture = ds is FarmVisitRemoteDataSourceImpl
+          ? ds.getDetailedCropLookup(accessToken: accessToken)
+          : remoteDataSource.getCropLookup(accessToken: accessToken);
       final staffFuture = remoteDataSource.getStaffLookup(
         accessToken: accessToken,
       );
@@ -36,12 +39,34 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
       final farmersMap =
           results[0]
               as Map<String, ({String name, String phone, String? village})>;
-      final cropsMap =
-          results[1] as Map<String, ({String cropType, String acres})>;
       final staffMap = results[2] as Map<String, ({String name, String phone})>;
 
       _farmersCache.addAll(farmersMap);
-      _cropsCache.addAll(cropsMap);
+      if (results[1] is List) {
+        final detailed =
+            results[1]
+                as List<
+                  ({
+                    String id,
+                    String farmerId,
+                    String cropType,
+                    String displayLabel,
+                    String acres,
+                  })
+                >;
+        for (final entry in detailed) {
+          final summary = (cropType: entry.displayLabel, acres: entry.acres);
+          _cropsCache[entry.id] = summary;
+          if (entry.farmerId.isNotEmpty) {
+            _cropsByFarmerCache.putIfAbsent(entry.farmerId, () => {})[entry.id] =
+                summary;
+          }
+        }
+      } else {
+        final cropsMap =
+            results[1] as Map<String, ({String cropType, String acres})>;
+        _cropsCache.addAll(cropsMap);
+      }
       _staffCache.addAll(staffMap);
       _catalogsLoaded = true;
     } catch (_) {
@@ -166,6 +191,30 @@ class FarmVisitRepositoryImpl implements FarmVisitRepository {
     await _ensureCatalogsLoaded(accessToken);
     return Map<String, ({String cropType, String acres})>.unmodifiable(
       _cropsCache,
+    );
+  }
+
+  /// Registered farmers for farmer-first visit scheduling.
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerOptions({required String accessToken}) async {
+    await _ensureCatalogsLoaded(accessToken);
+    return Map<
+      String,
+      ({String name, String phone, String? village})
+    >.unmodifiable(_farmersCache);
+  }
+
+  /// Crops owned by [farmerId] for farmer-first visit scheduling.
+  Future<Map<String, ({String cropType, String acres})>>
+  getCropOptionsForFarmer({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    await _ensureCatalogsLoaded(accessToken);
+    final forFarmer = _cropsByFarmerCache[farmerId];
+    if (forFarmer == null) return const {};
+    return Map<String, ({String cropType, String acres})>.unmodifiable(
+      forFarmer,
     );
   }
 

@@ -132,6 +132,8 @@ class _ManagerShellState extends State<ManagerShell>
     with WidgetsBindingObserver {
   String _currentRoute = NavDestination.home.id;
   int _selectedTabIndex = -1; // -1 when on non-tab screen (e.g. Dashboard)
+  final List<String> _routeHistory = [];
+  final PageStorageBucket _pageStorageBucket = PageStorageBucket();
   late final ManagerDashboardController _dashboardController;
   late final SeedPurchaseController _seedPurchaseController;
   late final BookingController _bookingController;
@@ -147,6 +149,7 @@ class _ManagerShellState extends State<ManagerShell>
   late final PushMessagingService _pushMessaging;
   VoidCallback? _previousDashboardChanged;
   bool _resolvingNotificationTap = false;
+  Timer? _sessionKeepAliveTimer;
 
   @override
   void initState() {
@@ -288,6 +291,7 @@ class _ManagerShellState extends State<ManagerShell>
     };
     _notificationController.startPolling();
     _notificationController.startRealtime();
+    _startSessionKeepAlive();
 
     _marketRatesController =
         widget.marketRatesController ??
@@ -410,33 +414,72 @@ class _ManagerShellState extends State<ManagerShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Timers are throttled while backgrounded — refresh immediately and
-      // revive the SSE connection so the badge catches up at once.
-      _notificationController.handleAppResumed();
-      _dashboardController.refreshDashboard();
+      if (widget.apiClient == null) {
+        // Timers are throttled while backgrounded — refresh immediately and
+        // revive the SSE connection so the badge catches up at once.
+        _notificationController.handleAppResumed();
+        _dashboardController.refreshDashboard();
+      } else {
+        unawaited(_handleAppResumed());
+      }
+    }
+  }
+
+  Future<void> _handleAppResumed() async {
+    await widget.apiClient?.ensureFreshSession();
+    if (!mounted) return;
+    // Timers are throttled while backgrounded — refresh immediately and
+    // revive the SSE connection so the badge catches up at once.
+    _notificationController.handleAppResumed();
+    _dashboardController.refreshDashboard();
+  }
+
+  void _startSessionKeepAlive() {
+    if (widget.apiClient == null) return;
+    _sessionKeepAliveTimer?.cancel();
+    _sessionKeepAliveTimer = Timer.periodic(
+      const Duration(minutes: 8),
+      (_) => unawaited(
+        widget.apiClient?.ensureFreshSession(
+          threshold: const Duration(minutes: 3),
+        ),
+      ),
+    );
+  }
+
+  void _pushHistory(String fromRoute) {
+    if (_routeHistory.isEmpty || _routeHistory.last != fromRoute) {
+      _routeHistory.add(fromRoute);
+      if (_routeHistory.length > 30) {
+        _routeHistory.removeAt(0);
+      }
     }
   }
 
   void _onTabSelected(int index) {
+    String nextRoute = _currentRoute;
+    switch (index) {
+      case 0:
+        nextRoute = NavDestination.seedPurchase.id;
+        break;
+      case 1:
+        nextRoute = NavDestination.bookingSlot.id;
+        break;
+      case 2:
+        nextRoute = NavDestination.farmVisits.id;
+        break;
+      case 3:
+        nextRoute = NavDestination.grainSales.id;
+        break;
+      case 4:
+        nextRoute = NavDestination.account.id;
+        break;
+    }
+    if (nextRoute == _currentRoute) return;
     setState(() {
+      _pushHistory(_currentRoute);
       _selectedTabIndex = index;
-      switch (index) {
-        case 0:
-          _currentRoute = NavDestination.seedPurchase.id;
-          break;
-        case 1:
-          _currentRoute = NavDestination.bookingSlot.id;
-          break;
-        case 2:
-          _currentRoute = NavDestination.farmVisits.id;
-          break;
-        case 3:
-          _currentRoute = NavDestination.grainSales.id;
-          break;
-        case 4:
-          _currentRoute = NavDestination.account.id;
-          break;
-      }
+      _currentRoute = nextRoute;
     });
   }
 
@@ -453,7 +496,9 @@ class _ManagerShellState extends State<ManagerShell>
       return;
     }
 
+    if (route == _currentRoute) return;
     setState(() {
+      _pushHistory(_currentRoute);
       _currentRoute = route;
       final tabIdx = destination.managerTabIndex;
       _selectedTabIndex = tabIdx ?? -1;
@@ -463,17 +508,25 @@ class _ManagerShellState extends State<ManagerShell>
     }
   }
 
-  void _backToHome() {
+  void _goBack() {
     setState(() {
-      _currentRoute = NavDestination.home.id;
-      _selectedTabIndex = -1;
+      final previous = _routeHistory.isNotEmpty
+          ? _routeHistory.removeLast()
+          : NavDestination.home.id;
+      _currentRoute = previous;
+      final destination = NavDestination.fromId(previous);
+      _selectedTabIndex = destination.managerTabIndex ?? -1;
     });
-    _dashboardController.refreshDashboard();
+    if (_currentRoute == NavDestination.home.id) {
+      _dashboardController.refreshDashboard();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sessionKeepAliveTimer?.cancel();
+    _sessionKeepAliveTimer = null;
     NotificationTapBridge.pendingNotificationId.removeListener(
       _onPendingNotificationTap,
     );
@@ -527,10 +580,11 @@ class _ManagerShellState extends State<ManagerShell>
       listenable: _notificationController,
       builder: (context, _) {
         return PopScope(
-          canPop: _currentRoute == NavDestination.home.id,
+          canPop:
+              _currentRoute == NavDestination.home.id && _routeHistory.isEmpty,
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop) {
-              _backToHome();
+              _goBack();
             }
           },
           child: AppScaffold(
@@ -544,7 +598,10 @@ class _ManagerShellState extends State<ManagerShell>
             userEmail: user.phone.isNotEmpty ? user.phone : (user.email ?? ''),
             unreadNotifications: _notificationController.unreadCount,
             pendingOrders: 0,
-            body: _buildCurrentScreen(role),
+            body: PageStorage(
+              bucket: _pageStorageBucket,
+              child: _buildCurrentScreen(role),
+            ),
           ),
         );
       },
@@ -564,7 +621,7 @@ class _ManagerShellState extends State<ManagerShell>
     if (_currentRoute == NavDestination.seedPurchase.id) {
       return SeedPurchaseScreen(
         controller: _seedPurchaseController,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
@@ -572,28 +629,28 @@ class _ManagerShellState extends State<ManagerShell>
       return SeedsInventoryScreen(
         controller: _seedsInventoryController,
         isAdmin: false,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
     if (_currentRoute == NavDestination.bookingSlot.id) {
       return BookingSlotScreen(
         controller: _bookingController,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
     if (_currentRoute == NavDestination.farmVisits.id) {
       return FarmVisitScreen(
         controller: _farmVisitsController,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
     if (_currentRoute == NavDestination.grainSales.id) {
       return GrainSaleScreen(
         controller: _grainSalesController,
-        onBack: _backToHome,
+        onBack: _goBack,
         isManagerRole: true,
       );
     }
@@ -601,7 +658,7 @@ class _ManagerShellState extends State<ManagerShell>
     if (_currentRoute == NavDestination.allFarmers.id) {
       return FarmerScreen(
         controller: _farmerController,
-        onBack: _backToHome,
+        onBack: _goBack,
         isManagerRole: true,
       );
     }
@@ -610,21 +667,21 @@ class _ManagerShellState extends State<ManagerShell>
       return WarehouseScreen(
         controller: _warehouseController,
         isAdmin: false,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
     if (_currentRoute == NavDestination.marketRates.id) {
       return MarketRatesScreen(
         controller: _marketRatesController,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
     if (_currentRoute == NavDestination.notifications.id) {
       return NotificationScreen(
         controller: _notificationController,
-        onBack: _backToHome,
+        onBack: _goBack,
       );
     }
 
@@ -632,7 +689,7 @@ class _ManagerShellState extends State<ManagerShell>
       return AccountScreen(
         session: widget.session,
         onLogout: widget.onLogout,
-        onBack: _backToHome,
+        onBack: _goBack,
         apiClient: widget.apiClient,
         authController: widget.authController,
       );
@@ -640,13 +697,13 @@ class _ManagerShellState extends State<ManagerShell>
 
     if (_currentRoute == NavDestination.settings.id) {
       return SettingsScreen(
-        onBack: () => _onNavigate(NavDestination.account.id),
+        onBack: _goBack,
         apiClient: widget.apiClient,
       );
     }
 
     if (_currentRoute == NavDestination.help.id) {
-      return HelpScreen(onBack: () => _onNavigate(NavDestination.account.id));
+      return HelpScreen(onBack: _goBack);
     }
 
     final destination = NavDestination.fromId(_currentRoute);
@@ -655,7 +712,7 @@ class _ManagerShellState extends State<ManagerShell>
       destinationId: destination.id,
       icon: destination.icon,
       role: role,
-      onBackToDashboard: _backToHome,
+      onBackToDashboard: _goBack,
     );
   }
 }

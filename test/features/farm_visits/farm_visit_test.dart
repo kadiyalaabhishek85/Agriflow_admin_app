@@ -1806,5 +1806,115 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'ScheduleVisitSheet with loadFarmers shows Farmer selector first and filters crops by farmer',
+      (tester) async {
+        final requestedFarmerIds = <String>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ScheduleVisitSheet(
+                loadFarmers: () async => {
+                  'f1': (name: 'Ramesh Patel', phone: '9876543210', village: 'Kalluru'),
+                  'f2': (name: 'Suresh Naik', phone: '9123456789', village: 'Mandal'),
+                },
+                loadCropsForFarmer: (farmerId) async {
+                  requestedFarmerIds.add(farmerId);
+                  if (farmerId == 'f1') {
+                    return {'c1': (cropType: 'Cotton', acres: '4.0')};
+                  }
+                  return {'c2': (cropType: 'Maize', acres: '6.0')};
+                },
+                loadCrops: () async => const {},
+                loadStaff: () async => const {},
+                onSubmit:
+                    ({
+                      required cropId,
+                      required visitMonth,
+                      required scheduledDate,
+                      staffId,
+                    }) async => true,
+                isSubmitting: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('schedule_visit_farmer_field')),
+          findsOneWidget,
+        );
+        expect(find.text('Select a farmer first'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('schedule_visit_farmer_field')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Suresh Naik (9123456789)').last);
+        await tester.pumpAndSettle();
+
+        expect(requestedFarmerIds, ['f2']);
+        await tester.tap(find.byKey(const Key('schedule_visit_crop_field')));
+        await tester.pumpAndSettle();
+        expect(find.text('Maize (6.0 ac)'), findsWidgets);
+        expect(find.text('Cotton (4.0 ac)'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'ScheduleVisitSheet farmer picker supports live search by name or phone',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ScheduleVisitSheet(
+                loadFarmers: () async => {
+                  'f1': (
+                    name: 'Ramesh Rao',
+                    phone: '9876543210',
+                    village: 'Kalluru',
+                  ),
+                  'f2': (
+                    name: 'Suresh Naik',
+                    phone: '9123456789',
+                    village: 'Nandyal',
+                  ),
+                },
+                loadCropsForFarmer: (id) async => {
+                  'c2': (cropType: 'Cotton', acres: '3.0'),
+                },
+                loadCrops: () async => {},
+                loadStaff: () async => {},
+                onSubmit:
+                    ({
+                      required cropId,
+                      required visitMonth,
+                      required scheduledDate,
+                      staffId,
+                    }) async => true,
+                isSubmitting: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('schedule_visit_farmer_field')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('schedule_visit_farmer_search')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('schedule_visit_farmer_search')),
+          '91234',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ramesh Rao (9876543210)'), findsNothing);
+        expect(find.text('Suresh Naik (9123456789)'), findsOneWidget);
+      },
+    );
   });
 }

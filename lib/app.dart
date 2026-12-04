@@ -94,6 +94,7 @@ class _AuthRouterState extends State<AuthRouter> {
       _apiClient = ApiClient(
         localDataSource: widget.localDataSource!,
         onSessionExpired: () => _controller.handleSessionExpired(),
+        onSessionUpdated: (session) => _controller.updateSession(session),
       );
     }
   }

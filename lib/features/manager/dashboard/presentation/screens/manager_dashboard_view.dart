@@ -51,6 +51,7 @@ class ManagerDashboardView extends StatelessWidget {
           onRefresh: controller.refreshDashboard,
           color: AppColors.canopy,
           child: SingleChildScrollView(
+            key: const PageStorageKey<String>('manager_dashboard_scroll'),
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(

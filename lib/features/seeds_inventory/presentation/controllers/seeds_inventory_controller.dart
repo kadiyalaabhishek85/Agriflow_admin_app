@@ -187,9 +187,16 @@ class SeedsInventoryController extends ChangeNotifier {
         imageUrl: imageUrl,
       );
 
+      final effectiveCreated =
+          (created.imageUrl == null || created.imageUrl!.trim().isEmpty) &&
+              imageUrl != null &&
+              imageUrl.trim().isNotEmpty
+          ? created.copyWith(imageUrl: imageUrl.trim())
+          : created;
+
       // Prepend newly added item
-      _seeds.insert(0, created);
-      _successMessage = 'Seed "${created.name}" added successfully.';
+      _seeds.insert(0, effectiveCreated);
+      _successMessage = 'Seed "${effectiveCreated.name}" added successfully.';
       return true;
     } on SeedsInventoryForbiddenException {
       _errorMessage =
@@ -248,11 +255,18 @@ class SeedsInventoryController extends ChangeNotifier {
         isActive: isActive,
       );
 
+      final effectiveUpdated =
+          (updated.imageUrl == null || updated.imageUrl!.trim().isEmpty) &&
+              imageUrl != null &&
+              imageUrl.trim().isNotEmpty
+          ? updated.copyWith(imageUrl: imageUrl.trim())
+          : updated;
+
       final index = _seeds.indexWhere((s) => s.id == seedId);
       if (index != -1) {
-        _seeds[index] = updated;
+        _seeds[index] = effectiveUpdated;
       }
-      _successMessage = 'Seed "${updated.name}" updated successfully.';
+      _successMessage = 'Seed "${effectiveUpdated.name}" updated successfully.';
       return true;
     } on SeedsInventoryForbiddenException {
       _errorMessage =

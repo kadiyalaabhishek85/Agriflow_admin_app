@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:agriflow_admin/features/farmers/data/datasources/farmer_remote_data_source.dart';
 import 'package:agriflow_admin/features/farmers/data/repositories/farmer_repository_impl.dart';
 import 'package:agriflow_admin/features/farmers/domain/entities/bank_change_request_item.dart';
+import 'package:agriflow_admin/features/farmers/domain/entities/farmer_detail_extras.dart';
 import 'package:agriflow_admin/features/farmers/domain/entities/farmer_exception.dart';
 import 'package:agriflow_admin/features/farmers/domain/entities/farmer_item.dart';
 import 'package:agriflow_admin/features/farmers/domain/entities/farmer_pagination.dart';
@@ -45,6 +46,15 @@ class _MockFarmerRemoteDataSource implements FarmerRemoteDataSource {
   int getBankRequestsCallCount = 0;
   int reviewBankRequestCallCount = 0;
   int updateProfileCallCount = 0;
+  int getCropsCallCount = 0;
+  int getDocumentsCallCount = 0;
+  int getTransactionsCallCount = 0;
+  int getBankDetailsCallCount = 0;
+  int uploadDocumentCallCount = 0;
+  List<FarmerCropRecord> cropsToReturn = [];
+  List<FarmerDocumentRecord> documentsToReturn = [];
+  List<FarmerTransactionRecord> transactionsToReturn = [];
+  FarmerBankRevealRecord? bankDetailsToReturn;
   String? lastUpdatedName;
   String? lastUpdatedPhone;
   List<FarmerItem> page2Items = [];
@@ -233,6 +243,72 @@ class _MockFarmerRemoteDataSource implements FarmerRemoteDataSource {
   }) async {
     reviewBankRequestCallCount++;
     if (errorToThrow != null) throw errorToThrow!;
+  }
+
+  @override
+  Future<List<FarmerCropRecord>> getFarmerCrops({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    getCropsCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    return cropsToReturn.where((c) => c.farmerId == farmerId).toList();
+  }
+
+  @override
+  Future<List<FarmerDocumentRecord>> getFarmerDocuments({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    getDocumentsCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    return documentsToReturn.where((d) => d.farmerId == farmerId).toList();
+  }
+
+  @override
+  Future<List<FarmerTransactionRecord>> getFarmerTransactions({
+    required String accessToken,
+    required String farmerId,
+    String? search,
+  }) async {
+    getTransactionsCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    return transactionsToReturn.where((t) => t.farmerId == farmerId).toList();
+  }
+
+  @override
+  Future<FarmerBankRevealRecord> getFarmerBankDetails({
+    required String accessToken,
+    required String farmerId,
+  }) async {
+    getBankDetailsCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    return bankDetailsToReturn ?? FarmerBankRevealRecord(farmerId: farmerId);
+  }
+
+  @override
+  Future<FarmerDocumentRecord> uploadFarmerDocument({
+    required String accessToken,
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
+  }) async {
+    uploadDocumentCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    final created = FarmerDocumentRecord(
+      id: 'doc-upload-$uploadDocumentCallCount',
+      farmerId: farmerId,
+      documentType: docType,
+      objectPath: 'farmer-documents/$fileName',
+      url: 'https://example.com/$fileName',
+      contentType: contentType,
+      sizeBytes: fileBytes.length,
+      createdAt: DateTime(2026, 12, 4),
+    );
+    documentsToReturn.insert(0, created);
+    return created;
   }
 }
 
@@ -781,6 +857,8 @@ void main() {
         // Call button
         final callBtn = find.textContaining('Call Ramesh');
         expect(callBtn, findsOneWidget);
+        await tester.ensureVisible(callBtn);
+        await tester.pumpAndSettle();
         await tester.tap(callBtn);
         await tester.pump();
         expect(dialedPhone, '9876543210');
@@ -788,6 +866,8 @@ void main() {
         // Approve button
         final approveBtn = find.text('Approve');
         expect(approveBtn, findsOneWidget);
+        await tester.ensureVisible(approveBtn);
+        await tester.pumpAndSettle();
         await tester.tap(approveBtn);
         await tester.pump();
         expect(approved, isTrue);
@@ -834,6 +914,8 @@ void main() {
 
         final suspendBtn = find.text('Suspend Farmer Account');
         expect(suspendBtn, findsOneWidget);
+        await tester.ensureVisible(suspendBtn);
+        await tester.pumpAndSettle();
         await tester.tap(suspendBtn);
         await tester.pump();
         expect(suspended, isTrue);
@@ -1541,5 +1623,350 @@ void main() {
       );
       expect(btn.onPressed, isNull);
     });
+
+    testWidgets(
+      'FarmerDetailSheet shows Summary first and bottom filters switch Agriculture, Documents, Transactions, and Bank Details',
+      (tester) async {
+        final selectedSections = <FarmerDetailSection>[];
+        final farmer = FarmerItem(
+          id: 'f-10',
+          name: 'Kiran Reddy',
+          phone: '9876543210',
+          status: 'active',
+          createdAt: DateTime(2026, 2, 1),
+          profile: const FarmerProfileItem(
+            id: 'p-10',
+            userId: 'f-10',
+            address: 'Kalluru',
+            acresOfLand: '6.5',
+            bankName: 'SBI',
+            accountNumber: 'XXXX-4321',
+            ifscCode: 'SBIN0001234',
+            bankStatus: 'approved',
+            soilType: 'Black Cotton',
+            irrigationType: 'Drip',
+            primaryCrop: 'Maize',
+          ),
+        );
+
+        final extras = FarmerDetailExtrasState(
+          crops: [
+            FarmerCropRecord(
+              id: 'crop-1',
+              farmerId: 'f-10',
+              cropType: 'Maize',
+              acres: '4.0',
+              sowingDate: '2026-06-15',
+              status: 'active',
+              currentMonth: 2,
+              createdAt: DateTime(2026, 6, 15),
+            ),
+          ],
+          documents: [
+            FarmerDocumentRecord(
+              id: 'doc-1',
+              farmerId: 'f-10',
+              documentType: 'aadhaar',
+              objectPath: 'farmer-documents/aadhaar.pdf',
+              url: 'https://example.com/aadhaar.pdf',
+              contentType: 'application/pdf',
+              sizeBytes: 20480,
+              createdAt: DateTime(2026, 6, 16),
+            ),
+          ],
+          transactions: [
+            FarmerTransactionRecord(
+              id: 'tx-1',
+              referenceType: 'grain_sale',
+              farmerId: 'f-10',
+              amount: '15000.00',
+              direction: 'credit',
+              status: 'paid',
+              description: 'Maize procurement payout',
+              invoiceNumber: 'INV-2026-01',
+              createdAt: DateTime(2026, 7, 1),
+            ),
+          ],
+          bankDetails: const FarmerBankRevealRecord(
+            farmerId: 'f-10',
+            accountHolderName: 'Kiran Reddy',
+            bankName: 'State Bank of India',
+            accountNumber: '123456784321',
+            ifscCode: 'SBIN0001234',
+            branchName: 'Kalluru',
+            upiId: 'kiran@sbi',
+            aadhaarNumber: '1234-5678-9012',
+          ),
+        );
+
+        await tester.pumpWidget(
+          _buildTestApp(
+            mediaSize: const Size(412, 915),
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: farmer,
+                isAdmin: true,
+                detailExtras: extras,
+                onSectionSelected: selectedSections.add,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Summary shown first by default
+        expect(find.text('PHONE'), findsOneWidget);
+        expect(find.text('Call Kiran (9876543210)'), findsOneWidget);
+
+        // Tap Agriculture filter at bottom
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_agriculture')));
+        await tester.pumpAndSettle();
+        expect(find.text('AGRICULTURE PROFILE'), findsOneWidget);
+        expect(find.text('Black Cotton'), findsOneWidget);
+        expect(find.text('4.0 acres · Month 2 · Sown 15 Jun 2026'), findsOneWidget);
+
+        // Tap Documents (Aadhaar) filter at bottom
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_documents')));
+        await tester.pumpAndSettle();
+        expect(find.text('AADHAAR & KYC DETAILS'), findsOneWidget);
+        expect(find.text('1234-5678-9012'), findsOneWidget);
+        expect(find.text('Aadhaar Card'), findsOneWidget);
+
+        // Tap Transactions filter at bottom
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_transactions')));
+        await tester.pumpAndSettle();
+        expect(find.text('TRANSACTION DETAILS'), findsOneWidget);
+        expect(find.text('INV-2026-01'), findsOneWidget);
+        expect(find.text('+₹15000.00'), findsOneWidget);
+
+        // Tap Bank Details filter at bottom
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_bank')));
+        await tester.pumpAndSettle();
+        expect(find.text('BANK DETAILS'), findsOneWidget);
+        expect(find.text('State Bank of India'), findsOneWidget);
+        expect(find.text('123456784321'), findsOneWidget);
+
+        expect(selectedSections, [
+          FarmerDetailSection.agriculture,
+          FarmerDetailSection.documents,
+          FarmerDetailSection.transactions,
+          FarmerDetailSection.bank,
+        ]);
+      },
+    );
+
+    testWidgets(
+      'Admin sees Activate Farmer Account for Suspended Farmer in Detail Sheet and invokes callback',
+      (tester) async {
+        final suspendedFarmer = FarmerItem(
+          id: 'f-susp-1',
+          name: 'Guruji',
+          phone: '9867452310',
+          status: 'suspended',
+          createdAt: DateTime(2026, 2, 1),
+        );
+        bool activated = false;
+
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: suspendedFarmer,
+                isAdmin: true,
+                onActivate: () => activated = true,
+              ),
+            ),
+          ),
+        );
+
+        final activateBtn = find.byKey(const Key('farmer_activate_btn'));
+        expect(activateBtn, findsOneWidget);
+        expect(find.text('Activate Farmer Account'), findsOneWidget);
+        await tester.ensureVisible(activateBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(activateBtn);
+        await tester.pump();
+        expect(activated, isTrue);
+      },
+    );
+
+    testWidgets(
+      'AddFarmerSheet and EditFarmerProfileSheet populate GPS location on tap while keeping manual typing',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: AddFarmerSheet(
+                onFetchLocation: () async => '15.82813, 78.03728',
+                onSubmit:
+                    ({
+                      required name,
+                      required phone,
+                      required password,
+                      email,
+                      address,
+                      acresOfLand,
+                      cropAddress,
+                    }) async => true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final addLocBtn = find.byKey(const Key('add_farmer_location_btn'));
+        await tester.ensureVisible(addLocBtn);
+        await tester.tap(addLocBtn);
+        await tester.pumpAndSettle();
+
+        final locTextFieldFinder = find.descendant(
+          of: find.byKey(const Key('add_farmer_crop_address_field')),
+          matching: find.byType(TextField),
+        );
+        final locField = tester.widget<TextField>(locTextFieldFinder);
+        expect(locField.controller?.text, '15.82813, 78.03728');
+
+        await tester.enterText(
+          locTextFieldFinder,
+          'Kalluru Main Road',
+        );
+        expect(locField.controller?.text, 'Kalluru Main Road');
+
+        final farmer = FarmerItem(
+          id: 'f-gps-1',
+          name: 'Ravi',
+          phone: '9876543210',
+          status: 'active',
+          createdAt: DateTime(2026, 1, 1),
+        );
+
+        await tester.pumpWidget(
+          _buildTestApp(
+            Scaffold(
+              body: EditFarmerProfileSheet(
+                farmer: farmer,
+                isSubmitting: false,
+                onFetchLocation: () async => '17.38504, 78.48667',
+                onSubmit:
+                    ({
+                      required name,
+                      email,
+                      address,
+                      acresOfLand,
+                      soilType,
+                      irrigationType,
+                      primaryCrop,
+                      secondaryCrop,
+                    }) async => true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final editLocBtn = find.byKey(const Key('edit_farmer_location_btn'));
+        await tester.ensureVisible(editLocBtn);
+        await tester.tap(editLocBtn);
+        await tester.pumpAndSettle();
+
+        final editAddressField = tester.widget<TextFormField>(
+          find.byKey(const Key('edit_farmer_address_field')),
+        );
+        expect(editAddressField.controller?.text, '17.38504, 78.48667');
+      },
+    );
+
+    testWidgets(
+      'FarmerDetailSheet fits all 5 bottom filter pills on one line without overflow and shows Admin edit/upload controls',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final farmer = FarmerItem(
+          id: 'f-tab-fit',
+          name: 'Abhi Farmer',
+          phone: '9666088332',
+          status: 'active',
+          createdAt: DateTime(2026, 12, 4),
+          profile: const FarmerProfileItem(
+            id: 'p-fit',
+            userId: 'f-tab-fit',
+            address: 'Kurnool',
+            acresOfLand: '5.0',
+            bankStatus: 'pending',
+          ),
+        );
+
+        final extras = FarmerDetailExtrasState(
+          bankChangeRequests: [
+            BankChangeRequestItem(
+              id: 'bcr-1',
+              farmerId: 'f-tab-fit',
+              bankName: 'HDFC Bank',
+              accountNumber: 'XXXX-9988',
+              ifscCode: 'HDFC0001234',
+              status: 'pending',
+              requestedAt: DateTime(2026, 12, 4),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          _buildTestApp(
+            mediaSize: const Size(320, 720),
+            Scaffold(
+              body: FarmerDetailSheet(
+                farmer: farmer,
+                isAdmin: true,
+                detailExtras: extras,
+                onEdit: () {},
+                onUploadDocument:
+                    ({
+                      required docType,
+                      required fileBytes,
+                      required fileName,
+                      contentType = 'image/jpeg',
+                    }) async => true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final tabRects = FarmerDetailSection.values
+            .map(
+              (s) => tester.getRect(find.byKey(Key('farmer_detail_tab_${s.name}'))),
+            )
+            .toList();
+        for (var i = 1; i < tabRects.length; i++) {
+          expect(
+            (tabRects[i].top - tabRects[0].top).abs(),
+            lessThan(2.0),
+            reason: 'All 5 bottom tabs must sit on the exact same row',
+          );
+          expect(
+            tabRects[i].right,
+            lessThanOrEqualTo(320.0),
+            reason: 'Tab $i must not overflow or get clipped past screen edge',
+          );
+        }
+
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_agriculture')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('farmer_edit_agriculture_btn')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_documents')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('farmer_upload_document_btn')), findsOneWidget);
+        expect(find.byKey(const Key('farmer_edit_documents_btn')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('farmer_detail_tab_bank')));
+        await tester.pumpAndSettle();
+        expect(find.text('SUBMITTED BANK CHANGE REQUESTS'), findsOneWidget);
+        expect(find.text('HDFC Bank'), findsOneWidget);
+      },
+    );
   });
 }

@@ -5,9 +5,17 @@ import '../../../../core/widgets/app_date_picker.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 
 /// Modal bottom sheet for creating a farm visit via POST /api/v1/farm-visits.
-/// Fields: crop (required), visit month 1-6 (required), scheduled date
-/// (required), staff assignment (optional).
+/// Fields: farmer (when provided, selected first to filter crops), crop
+/// (required), visit month 1-6 (required), scheduled date (required), staff
+/// assignment (optional).
 class ScheduleVisitSheet extends StatefulWidget {
+  final Future<Map<String, ({String name, String phone, String? village})>>
+  Function()?
+  loadFarmers;
+  final Future<Map<String, ({String cropType, String acres})>> Function(
+    String farmerId,
+  )?
+  loadCropsForFarmer;
   final Future<Map<String, ({String cropType, String acres})>> Function()
   loadCrops;
   final Future<Map<String, ({String name, String phone})>> Function() loadStaff;
@@ -23,6 +31,8 @@ class ScheduleVisitSheet extends StatefulWidget {
 
   const ScheduleVisitSheet({
     super.key,
+    this.loadFarmers,
+    this.loadCropsForFarmer,
     required this.loadCrops,
     required this.loadStaff,
     required this.onSubmit,
@@ -32,6 +42,13 @@ class ScheduleVisitSheet extends StatefulWidget {
 
   static Future<bool?> show({
     required BuildContext context,
+    Future<Map<String, ({String name, String phone, String? village})>>
+    Function()?
+    loadFarmers,
+    Future<Map<String, ({String cropType, String acres})>> Function(
+      String farmerId,
+    )?
+    loadCropsForFarmer,
     required Future<Map<String, ({String cropType, String acres})>> Function()
     loadCrops,
     required Future<Map<String, ({String name, String phone})>> Function()
@@ -51,6 +68,8 @@ class ScheduleVisitSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => ScheduleVisitSheet(
+        loadFarmers: loadFarmers,
+        loadCropsForFarmer: loadCropsForFarmer,
         loadCrops: loadCrops,
         loadStaff: loadStaff,
         onSubmit: onSubmit,
@@ -65,14 +84,22 @@ class ScheduleVisitSheet extends StatefulWidget {
 }
 
 class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
+  Map<String, ({String name, String phone, String? village})>? _farmers;
   Map<String, ({String cropType, String acres})>? _crops;
   Map<String, ({String name, String phone})>? _staff;
   bool _loadingLookups = true;
+  bool _loadingFarmerCrops = false;
 
+  String? _farmerId;
   String? _cropId;
   int? _month;
   DateTime? _date;
   String? _staffId;
+
+  bool get _usesFarmerFirst =>
+      widget.loadFarmers != null &&
+      widget.loadCropsForFarmer != null &&
+      (_loadingLookups || (_farmers != null && _farmers!.isNotEmpty));
 
   bool _submitting = false;
   String? _localError;
@@ -90,23 +117,81 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
       _localError = null;
     });
     try {
-      final crops = await widget.loadCrops();
-      final staff = await widget.loadStaff();
-      if (!mounted) return;
-      setState(() {
-        _crops = crops;
-        _staff = staff;
-        _loadingLookups = false;
-        if (crops.isEmpty) {
-          _localError =
-              'No crops available. Add a crop before scheduling a visit.';
+      if (_usesFarmerFirst) {
+        final farmers = await widget.loadFarmers!();
+        final staff = await widget.loadStaff();
+        if (farmers.isNotEmpty) {
+          if (!mounted) return;
+          setState(() {
+            _farmers = farmers;
+            _crops = const {};
+            _staff = staff;
+            _loadingLookups = false;
+          });
+          return;
         }
-      });
+        // Fallback if caller did not populate farmer directory (e.g. unit mocks).
+        final fallbackCrops = await widget.loadCrops();
+        if (!mounted) return;
+        setState(() {
+          _farmers = null;
+          _crops = fallbackCrops;
+          _staff = staff;
+          _loadingLookups = false;
+          if (fallbackCrops.isEmpty) {
+            _localError =
+                'No farmers available. Add a farmer before scheduling a visit.';
+          }
+        });
+      } else {
+        final crops = await widget.loadCrops();
+        final staff = await widget.loadStaff();
+        if (!mounted) return;
+        setState(() {
+          _crops = crops;
+          _staff = staff;
+          _loadingLookups = false;
+          if (crops.isEmpty) {
+            _localError =
+                'No crops available. Add a crop before scheduling a visit.';
+          }
+        });
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loadingLookups = false;
         _localError = 'Could not load form options. Close and try again.';
+      });
+    }
+  }
+
+  Future<void> _onFarmerSelected(String? farmerId) async {
+    setState(() {
+      _farmerId = farmerId;
+      _cropId = null;
+      _crops = const {};
+      _localError = null;
+      _loadingFarmerCrops = farmerId != null && farmerId.isNotEmpty;
+    });
+    if (farmerId == null || farmerId.isEmpty) return;
+
+    try {
+      final farmerCrops = await widget.loadCropsForFarmer!(farmerId);
+      if (!mounted || _farmerId != farmerId) return;
+      setState(() {
+        _crops = farmerCrops;
+        _loadingFarmerCrops = false;
+        if (farmerCrops.isEmpty) {
+          _localError =
+              'Selected farmer has no registered crops. Choose another farmer or register a crop first.';
+        }
+      });
+    } catch (_) {
+      if (!mounted || _farmerId != farmerId) return;
+      setState(() {
+        _loadingFarmerCrops = false;
+        _localError = 'Could not load crops for the selected farmer.';
       });
     }
   }
@@ -186,6 +271,187 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
     );
   }
 
+  String _farmerLabel(
+    ({String name, String phone, String? village}) info,
+  ) {
+    return info.phone.isNotEmpty
+        ? '${info.name} (${info.phone})'
+        : info.name;
+  }
+
+  Future<void> _openFarmerPickerSheet(
+    FormFieldState<String> field,
+    Map<String, ({String name, String phone, String? village})> farmers,
+  ) async {
+    var query = '';
+    final entries = farmers.entries.toList()
+      ..sort(
+        (a, b) =>
+            a.value.name.toLowerCase().compareTo(b.value.name.toLowerCase()),
+      );
+
+    final selectedId = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final q = query.trim().toLowerCase();
+            final filtered = q.isEmpty
+                ? entries
+                : entries.where((e) {
+                    return e.value.name.toLowerCase().contains(q) ||
+                        e.value.phone.toLowerCase().contains(q) ||
+                        (e.value.village ?? '').toLowerCase().contains(q);
+                  }).toList();
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: 12,
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SheetDragHandle(),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Select Farmer',
+                            style: AppTypography.titleMedium(
+                              color: AppColors.text,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(sheetCtx).pop(),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const Key('schedule_visit_farmer_search'),
+                        autofocus: false,
+                        decoration: InputDecoration(
+                          hintText: 'Search farmer by name or phone...',
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.textFaint,
+                          ),
+                          filled: true,
+                          fillColor: AppColors.surfaceAlt,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.line),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppColors.line),
+                          ),
+                        ),
+                        onChanged: (value) =>
+                            setModalState(() => query = value),
+                      ),
+                      const SizedBox(height: 10),
+                      Flexible(
+                        child: filtered.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 28,
+                                ),
+                                child: Text(
+                                  'No farmers matching "$query".',
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.bodyMedium(
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                shrinkWrap: true,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) => const Divider(
+                                  height: 1,
+                                  color: AppColors.line,
+                                ),
+                                itemBuilder: (_, index) {
+                                  final entry = filtered[index];
+                                  final info = entry.value;
+                                  final isCurrent = entry.key == _farmerId;
+                                  return ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    title: Text(
+                                      _farmerLabel(info),
+                                      style: AppTypography.bodyMedium(
+                                        color: AppColors.text,
+                                      ).copyWith(
+                                        fontWeight: isCurrent
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle:
+                                        (info.village != null &&
+                                            info.village!.trim().isNotEmpty)
+                                        ? Text(
+                                            info.village!.trim(),
+                                            style: AppTypography.bodySmall(
+                                              color: AppColors.textMuted,
+                                            ),
+                                          )
+                                        : null,
+                                    trailing: isCurrent
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppColors.canopyDeep,
+                                            size: 20,
+                                          )
+                                        : null,
+                                    onTap: () =>
+                                        Navigator.of(sheetCtx).pop(entry.key),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (selectedId == null || !mounted) return;
+    field.didChange(selectedId);
+    await _onFarmerSelected(selectedId);
+  }
+
   String _dateLabel() {
     if (_date == null) return 'Select date';
     return '${_date!.year.toString().padLeft(4, '0')}-${_date!.month.toString().padLeft(2, '0')}-${_date!.day.toString().padLeft(2, '0')}';
@@ -194,9 +460,15 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
   @override
   Widget build(BuildContext context) {
     final busy = _submitting || widget.isSubmitting;
+    final farmers = _farmers;
     final crops = _crops;
     final staff = _staff;
-    final noCrops = !_loadingLookups && (crops?.isEmpty ?? false);
+    final noCrops =
+        !_loadingLookups &&
+        !_loadingFarmerCrops &&
+        (!_usesFarmerFirst
+            ? (crops?.isEmpty ?? false)
+            : (_farmerId != null && (crops?.isEmpty ?? false)));
 
     return Container(
       key: const Key('schedule_visit_sheet'),
@@ -256,6 +528,59 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                   ),
                 )
               else ...[
+                if (_usesFarmerFirst) ...[
+                  Text(
+                    'Farmer *',
+                    style: AppTypography.bodySmall(
+                      color: AppColors.text,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  FormField<String>(
+                    initialValue: _farmerId,
+                    validator: (v) => (v == null || v.isEmpty) && _farmerId == null
+                        ? 'Please select a farmer'
+                        : null,
+                    builder: (field) {
+                      final selectedInfo =
+                          (_farmerId != null && farmers != null)
+                          ? farmers[_farmerId]
+                          : null;
+                      return InkWell(
+                        key: const Key('schedule_visit_farmer_field'),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: (busy || farmers == null || farmers.isEmpty)
+                            ? null
+                            : () => _openFarmerPickerSheet(field, farmers),
+                        child: InputDecorator(
+                          decoration: _decoration(
+                            'Search & select farmer',
+                          ).copyWith(
+                            errorText: field.errorText,
+                            suffixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                          child: Text(
+                            selectedInfo != null
+                                ? _farmerLabel(selectedInfo)
+                                : 'Search & select farmer',
+                            overflow: TextOverflow.ellipsis,
+                            style: selectedInfo != null
+                                ? AppTypography.bodyMedium(
+                                    color: AppColors.text,
+                                  )
+                                : AppTypography.bodyMedium(
+                                    color: AppColors.textFaint,
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 Text(
                   'Crop *',
                   style: AppTypography.bodySmall(
@@ -267,11 +592,19 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                   key: const Key('schedule_visit_crop_field'),
                   initialValue: _cropId,
                   hint: Text(
-                    'Select crop',
+                    _usesFarmerFirst && _farmerId == null
+                        ? 'Select a farmer first'
+                        : (_loadingFarmerCrops
+                              ? 'Loading crops...'
+                              : 'Select crop'),
                     style: AppTypography.bodyMedium(color: AppColors.textFaint),
                   ),
                   isExpanded: true,
-                  decoration: _decoration('Select crop'),
+                  decoration: _decoration(
+                    _usesFarmerFirst && _farmerId == null
+                        ? 'Select a farmer first'
+                        : 'Select crop',
+                  ),
                   items: (crops?.entries ?? const [])
                       .map(
                         (e) => DropdownMenuItem<String>(
@@ -285,7 +618,12 @@ class _ScheduleVisitSheetState extends State<ScheduleVisitSheet> {
                         ),
                       )
                       .toList(),
-                  onChanged: busy ? null : (v) => setState(() => _cropId = v),
+                  onChanged:
+                      busy ||
+                          _loadingFarmerCrops ||
+                          (_usesFarmerFirst && _farmerId == null)
+                      ? null
+                      : (v) => setState(() => _cropId = v),
                   validator: (v) =>
                       v == null || v.isEmpty ? 'Please select a crop' : null,
                 ),

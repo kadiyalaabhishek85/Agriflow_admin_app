@@ -122,6 +122,7 @@ class NotificationScreen extends StatelessWidget {
       color: AppColors.adminNavy,
       onRefresh: () => controller.refresh(),
       child: ListView.separated(
+        key: const PageStorageKey<String>('notifications_list_scroll'),
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: controller.notifications.length,
         separatorBuilder: (context, i) =>

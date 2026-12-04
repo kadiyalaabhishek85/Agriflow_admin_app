@@ -319,7 +319,6 @@ class _LogTransactionSheetState extends State<LogTransactionSheet> {
                             formControlName: 'direction',
                             focusNode: _focusNodes['direction'],
                             isExpanded: true,
-                            readOnly: widget.fixedDirection != null,
                             items: const [
                               DropdownMenuItem(
                                 value: 'credit',

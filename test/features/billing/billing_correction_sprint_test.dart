@@ -373,7 +373,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('billing-filter-failed')));
+      await tester.tap(find.byKey(const ValueKey('billing-filter-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-filter-option-failed')));
       await tester.pumpAndSettle();
 
       expect(find.text('No Transactions Found'), findsOneWidget);
@@ -732,7 +734,9 @@ void main() {
       expect(find.text('SP-20260928-31C4D9F4'), findsOneWidget);
       expect(find.text('SP-20260928-94584D0D'), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('billing-filter-failed')));
+      await tester.tap(find.byKey(const ValueKey('billing-filter-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-filter-option-failed')));
       await tester.pumpAndSettle();
       expect(controller.statusFilter, 'failed');
       expect(find.text('SP-20260928-0000000F'), findsOneWidget);
@@ -759,7 +763,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('billing-filter-completed')));
       await tester.tap(find.byKey(const ValueKey('billing-filter-pending')));
-      await tester.tap(find.byKey(const ValueKey('billing-filter-failed')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-filter-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-filter-option-failed')));
       await tester.pumpAndSettle();
 
       expect(controller.statusFilter, 'failed');
@@ -1070,62 +1077,59 @@ void main() {
           farmerPhone: '+91 90000 00001',
         );
 
-    testWidgets('43. Copy Receipt still works independently', (tester) async {
-      final clipboard = _FakeClipboard()..install(tester);
-
+    testWidgets('43. Preview Invoice opens automatically with verified details', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(body: BillingReceiptSheet(item: item)),
         ),
       );
 
-      await tester.tap(find.text('Copy Receipt'));
+      expect(find.text('Copy Receipt'), findsNothing);
+      await tester.tap(find.text('Preview Invoice'));
       await tester.pumpAndSettle();
 
-      final clip = await Clipboard.getData(Clipboard.kTextPlain);
-      expect(clip, isNotNull);
-      expect(clip!.text, contains('SP-20260928-31C4D9F4'));
-      expect(clip.text, contains('Amount: ₹85'));
-      expect(clip.text, contains('Status: COMPLETED'));
-      expect(
-        clip.text,
-        clipboard.written,
-        reason: 'round trip matches the stored copy',
-      );
-      expect(find.text('Receipt copied to clipboard'), findsOneWidget);
+      expect(find.text('Invoice Preview'), findsOneWidget);
+      expect(find.text('SP-20260928-31C4D9F4'), findsOneWidget);
+      expect(find.text('₹85'), findsOneWidget);
+      expect(find.text('Suresh Kumar'), findsOneWidget);
+      expect(find.text('+91 90000 00001'), findsOneWidget);
+      expect(find.text('REF-COPY-1'), findsOneWidget);
+      expect(find.text('Grain payout'), findsOneWidget);
     });
 
-    testWidgets('44. Download Receipt and Copy Receipt contain consistent data', (
-      tester,
-    ) async {
-      _FakeClipboard().install(tester);
-      final capturing = _CapturingDownloader();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: BillingReceiptSheet(item: item, downloader: capturing),
+    testWidgets(
+      '44. Download Receipt and Preview Invoice display consistent verified data',
+      (tester) async {
+        final capturing = _CapturingDownloader();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: BillingReceiptSheet(item: item, downloader: capturing),
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Copy Receipt'));
-      await tester.pumpAndSettle();
-      final clip = (await Clipboard.getData(Clipboard.kTextPlain))!.text!;
+        await tester.tap(find.text('Preview Invoice'));
+        await tester.pumpAndSettle();
+        expect(find.text('SP-20260928-31C4D9F4'), findsOneWidget);
+        expect(find.text('Suresh Kumar'), findsOneWidget);
 
-      await tester.tap(find.text('Download Receipt'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Download'));
+        await tester.pumpAndSettle();
 
-      final data = capturing.received;
-      expect(data, isNotNull);
-      // Same verified values reach both the clipboard text and the PDF builder.
-      expect(clip, contains(data!.invoiceNumber));
-      expect(clip, contains(data.amount));
-      expect(clip, contains(data.status));
-      expect(clip, contains(data.farmerName));
-      expect(clip, contains(data.referenceId!));
-      expect(clip, contains(data.description!));
-      expect(capturing.calls, 1);
-    });
+        final data = capturing.received;
+        expect(data, isNotNull);
+        expect(data!.invoiceNumber, 'SP-20260928-31C4D9F4');
+        expect(data.amount, '₹85');
+        expect(data.status, 'COMPLETED');
+        expect(data.farmerName, 'Suresh Kumar');
+        expect(data.referenceId, 'REF-COPY-1');
+        expect(data.description, 'Grain payout');
+        expect(capturing.calls, 1);
+      },
+    );
   });
 
   // -------------------------------------------------------------
@@ -1180,7 +1184,7 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.byKey(const ValueKey('billing-filter-failed')),
+            find.byKey(const ValueKey('billing-filter-more')),
             findsOneWidget,
           );
           expect(
@@ -1297,29 +1301,6 @@ class _CapturingDownloader implements ReceiptDownloader {
         message: ReceiptMessages.downloadSuccess,
         location: '/download/capturing.pdf',
       ),
-    );
-  }
-}
-
-/// In-memory Clipboard for widget tests. An unmocked flutter/platform channel
-/// never answers in `flutter test`, so Clipboard calls deadlock without this.
-class _FakeClipboard {
-  String? written;
-
-  void install(WidgetTester tester) {
-    written = null;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          written = (call.arguments as Map)['text'] as String?;
-          return null;
-        }
-        if (call.method == 'Clipboard.getData') {
-          return <String, dynamic>{'text': written ?? ''};
-        }
-        return null;
-      },
     );
   }
 }

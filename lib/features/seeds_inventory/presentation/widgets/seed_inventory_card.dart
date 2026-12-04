@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/status_pill.dart';
+import '../../data/services/seed_image_memory_cache.dart';
 import '../../domain/entities/seed_inventory_item.dart';
 
 /// Card component presenting a seed catalog product with multi-warehouse availability,
@@ -45,8 +46,15 @@ class SeedInventoryCard extends StatelessWidget {
                       ? Image.network(
                           seed.imageUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _buildFallbackThumbnail(),
+                          errorBuilder: (context, error, stackTrace) {
+                            final cached = SeedImageMemoryCache.get(
+                              seed.imageUrl,
+                            );
+                            if (cached != null) {
+                              return Image.memory(cached, fit: BoxFit.cover);
+                            }
+                            return _buildFallbackThumbnail();
+                          },
                         )
                       : _buildFallbackThumbnail(),
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../data/repositories/farm_visit_repository_impl.dart';
 import '../../domain/entities/farm_visit_exception.dart';
 import '../../domain/entities/farm_visit_item.dart';
 import '../../domain/entities/farm_visit_pagination.dart';
@@ -374,6 +375,29 @@ class FarmVisitController extends ChangeNotifier {
 
   /// Crop options for the schedule-visit form.
   Future<Map<String, ({String cropType, String acres})>> getCropOptions() {
+    return repository.getCropOptions(accessToken: accessToken);
+  }
+
+  /// Farmer options for selecting the farmer first in Schedule Visit.
+  Future<Map<String, ({String name, String phone, String? village})>>
+  getFarmerOptions() async {
+    final repo = repository;
+    if (repo is FarmVisitRepositoryImpl) {
+      return repo.getFarmerOptions(accessToken: accessToken);
+    }
+    return const {};
+  }
+
+  /// Crop options belonging to the selected [farmerId].
+  Future<Map<String, ({String cropType, String acres})>>
+  getCropOptionsForFarmer(String farmerId) async {
+    final repo = repository;
+    if (repo is FarmVisitRepositoryImpl) {
+      return repo.getCropOptionsForFarmer(
+        accessToken: accessToken,
+        farmerId: farmerId,
+      );
+    }
     return repository.getCropOptions(accessToken: accessToken);
   }
 

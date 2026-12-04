@@ -797,7 +797,7 @@ void main() {
     });
 
     testWidgets(
-      'BillingReceiptSheet displays verified details and copy button',
+      'BillingReceiptSheet displays verified details and Preview Invoice opens full preview',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -811,7 +811,75 @@ void main() {
         expect(find.text('Payment Records'), findsOneWidget);
         expect(find.text('CREDIT / RECEIVED'), findsOneWidget);
         expect(find.text('INV-2026-001'), findsOneWidget);
-        expect(find.text('Copy Receipt'), findsOneWidget);
+        expect(find.text('Copy Receipt'), findsNothing);
+        expect(find.text('Preview Invoice'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Preview Invoice'));
+        await tester.tap(find.text('Preview Invoice'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Invoice Preview'), findsOneWidget);
+        expect(find.text('OFFICIAL INVOICE RECEIPT'), findsOneWidget);
+        expect(find.text('INV-2026-001'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'LogTransactionSheet direction dropdown remains selectable even when fixedDirection starts as credit',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        String? capturedDirection;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: LogTransactionSheet(
+                fixedDirection: 'credit',
+                farmers: const {
+                  'farmer-1': (
+                    name: 'QA Farmer',
+                    phone: '9144795385',
+                    village: null,
+                  ),
+                },
+                onSubmit:
+                    ({
+                      required farmerId,
+                      required amount,
+                      required direction,
+                      required referenceType,
+                      description,
+                    }) async {
+                      capturedDirection = direction;
+                      return null;
+                    },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Choose farmer account...'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('QA Farmer (9144795385)').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Credit (Inflow)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Debit (Payout)').last);
+        await tester.pumpAndSettle();
+
+        final fields = find.descendant(
+          of: find.byType(LogTransactionSheet),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(fields.at(0), '250');
+        await tester.tap(find.text('Submit Record'));
+        await tester.pumpAndSettle();
+
+        expect(capturedDirection, 'debit');
       },
     );
 

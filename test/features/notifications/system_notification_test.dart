@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart' as http_testing;
@@ -587,5 +588,108 @@ void main() {
       controller.dispose();
       unmappedController.dispose();
     });
+
+    test(
+      'LocalSystemNotificationService routes channel_id agriflow_alerts for seed_purchase and deduplicates repeats',
+      () async {
+        final fakePlugin = _FakeFlutterLocalNotificationsPlugin();
+        final service = LocalSystemNotificationService(plugin: fakePlugin);
+
+        final firstShown = await service.showFromPushData(const {
+          'notification_id': 'notif-seed-push-1',
+          'reference_type': 'seed_purchase',
+          'reference_id': 'purchase-123',
+          'event_type': 'seed_purchase',
+          'channel_id': 'agriflow_alerts',
+          'title': 'New seed purchase',
+          'body': 'Farmer Ravi purchased 50 kg Maize.',
+          'type': 'info',
+        });
+
+        expect(firstShown, isTrue);
+        expect(fakePlugin.shownCalls, hasLength(1));
+        expect(
+          fakePlugin.shownCalls.first.notificationDetails?.android?.channelId,
+          LocalSystemNotificationService.alertsChannelId,
+        );
+        expect(
+          fakePlugin.shownCalls.first.notificationDetails?.android?.playSound,
+          isTrue,
+        );
+        expect(
+          fakePlugin.shownCalls.first.notificationDetails?.android?.enableVibration,
+          isTrue,
+        );
+
+        final secondShown = await service.showFromPushData(const {
+          'notification_id': 'notif-seed-push-1',
+          'reference_type': 'seed_purchase',
+          'reference_id': 'purchase-123',
+          'event_type': 'seed_purchase',
+          'channel_id': 'agriflow_alerts',
+          'title': 'New seed purchase',
+          'body': 'Farmer Ravi purchased 50 kg Maize.',
+          'type': 'info',
+        });
+        expect(secondShown, isFalse);
+        expect(fakePlugin.shownCalls, hasLength(1));
+      },
+    );
   });
+}
+
+class _RecordedShownNotification {
+  final int id;
+  final String? title;
+  final String? body;
+  final NotificationDetails? notificationDetails;
+  final String? payload;
+
+  _RecordedShownNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.notificationDetails,
+    required this.payload,
+  });
+}
+
+class _FakeFlutterLocalNotificationsPlugin extends Fake
+    implements FlutterLocalNotificationsPlugin {
+  final List<_RecordedShownNotification> shownCalls = [];
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+        onDidReceiveBackgroundNotificationResponse,
+  }) async {
+    return true;
+  }
+
+  @override
+  T? resolvePlatformSpecificImplementation<
+      T extends FlutterLocalNotificationsPlatform>() {
+    return null;
+  }
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async {
+    shownCalls.add(
+      _RecordedShownNotification(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: notificationDetails,
+        payload: payload,
+      ),
+    );
+  }
 }

@@ -567,6 +567,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
       onRefresh: () => ctrl.loadSeeds(refresh: true),
       color: AppColors.adminNavy,
       child: ListView.separated(
+        key: const PageStorageKey<String>('seeds_inventory_list_scroll'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         itemCount: items.length,
         separatorBuilder: (_, index) => const SizedBox(height: 12),

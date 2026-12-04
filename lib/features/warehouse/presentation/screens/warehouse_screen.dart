@@ -213,6 +213,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               color: AppColors.canopy,
               onRefresh: () => widget.controller.loadWarehouses(refresh: true),
               child: CustomScrollView(
+                key: const PageStorageKey<String>('warehouse_scroll'),
                 slivers: [
                   // App Bar / Top Navigation Bar
                   SliverToBoxAdapter(

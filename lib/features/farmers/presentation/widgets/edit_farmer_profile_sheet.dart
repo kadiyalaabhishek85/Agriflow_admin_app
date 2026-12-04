@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../domain/entities/farmer_item.dart';
@@ -22,6 +23,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
   })
   onSubmit;
   final String? Function()? errorMessage;
+  final Future<String?> Function()? onFetchLocation;
 
   const EditFarmerProfileSheet({
     super.key,
@@ -29,6 +31,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
     required this.isSubmitting,
     required this.onSubmit,
     this.errorMessage,
+    this.onFetchLocation,
   });
 
   static Future<bool?> show({
@@ -47,6 +50,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
     })
     onSubmit,
     String? Function()? errorMessage,
+    Future<String?> Function()? onFetchLocation,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -57,6 +61,7 @@ class EditFarmerProfileSheet extends StatefulWidget {
         isSubmitting: isSubmitting,
         onSubmit: onSubmit,
         errorMessage: errorMessage,
+        onFetchLocation: onFetchLocation,
       ),
     );
   }
@@ -78,6 +83,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
   late final TextEditingController _secondaryCropController;
 
   bool _submitting = false;
+  bool _fetchingLocation = false;
   String? _localError;
 
   @override
@@ -153,11 +159,63 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     });
   }
 
-  InputDecoration _decoration(String hint) {
+  Future<void> _fillCurrentLocation() async {
+    if (_fetchingLocation) return;
+    setState(() {
+      _fetchingLocation = true;
+      _localError = null;
+    });
+
+    try {
+      String? formatted;
+      if (widget.onFetchLocation != null) {
+        formatted = await widget.onFetchLocation!.call();
+      } else {
+        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          throw Exception('Location services are disabled.');
+        }
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          throw Exception('Location permission denied.');
+        }
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+        formatted =
+            '${position.latitude.toStringAsFixed(5)}, ${position.longitude.toStringAsFixed(5)}';
+      }
+
+      if (!mounted) return;
+      if (formatted != null && formatted.trim().isNotEmpty) {
+        _addressController.text = formatted.trim();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _localError =
+            'Unable to fetch current GPS location. Please type it manually.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _fetchingLocation = false);
+      }
+    }
+  }
+
+  InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
       fillColor: AppColors.surfaceAlt,
       filled: true,
+      suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -184,6 +242,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
     String? Function(String?)? validator,
     TextInputType? keyboardType,
     bool readOnly = false,
+    Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +254,7 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
           controller: controller,
           keyboardType: keyboardType,
           readOnly: readOnly,
-          decoration: _decoration(hint),
+          decoration: _decoration(hint, suffixIcon: suffixIcon),
           validator: validator,
         ),
       ],
@@ -296,6 +355,25 @@ class _EditFarmerProfileSheetState extends State<EditFarmerProfileSheet> {
                 key: const Key('edit_farmer_address_field'),
                 controller: _addressController,
                 hint: 'Address / Village (optional)',
+                suffixIcon: IconButton(
+                  key: const Key('edit_farmer_location_btn'),
+                  tooltip: 'Use current GPS location',
+                  onPressed: _fetchingLocation ? null : _fillCurrentLocation,
+                  icon: _fetchingLocation
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.canopyDeep,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.my_location_rounded,
+                          size: 20,
+                          color: AppColors.canopyDeep,
+                        ),
+                ),
               ),
               const SizedBox(height: 14),
               _field(

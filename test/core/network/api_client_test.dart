@@ -479,5 +479,95 @@ void main() {
         reason: 'Writes/payments must never be auto-resubmitted on timeout',
       );
     });
+
+    test(
+      '401 after another call already saved a newer access token retries without duplicate refresh',
+      () async {
+        final localDataSource = MockAuthLocalDataSource(
+          accessToken: 'stale_token',
+          refreshToken: 'valid_refresh',
+        );
+
+        var resourceCalls = 0;
+        var refreshCalls = 0;
+
+        final fakeClient = FakeHttpClient((request) async {
+          if (request.url.path.contains('/auth/refresh')) {
+            refreshCalls++;
+            return http.Response('{"detail":"Should not refresh"}', 401);
+          }
+
+          resourceCalls++;
+          if (resourceCalls == 1) {
+            // Simulate concurrent request already saving a refreshed token
+            localDataSource.accessToken = 'already_refreshed_token';
+            return http.Response('{"detail":"Unauthorized"}', 401);
+          }
+          expect(
+            request.headers['Authorization'],
+            'Bearer already_refreshed_token',
+          );
+          return http.Response('{"data":"ok"}', 200);
+        });
+
+        final apiClient = ApiClient(
+          baseUrl: 'https://test.agriflow.com',
+          httpClient: fakeClient,
+          localDataSource: localDataSource,
+        );
+
+        final res = await apiClient.get('/notifications');
+        expect(res.statusCode, 200);
+        expect(resourceCalls, 2);
+        expect(refreshCalls, 0);
+      },
+    );
+
+    test('onSessionUpdated fires when refresh succeeds', () async {
+      final localDataSource = MockAuthLocalDataSource(
+        accessToken: 'expired_tok',
+        refreshToken: 'refresh_0',
+      );
+      AuthSession? updatedSession;
+
+      final fakeClient = FakeHttpClient((request) async {
+        if (request.url.path.contains('/auth/refresh')) {
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'access_token': 'fresh_tok',
+                'refresh_token': 'refresh_1',
+                'token_type': 'bearer',
+                'user': {
+                  'id': 'u-1',
+                  'name': 'Admin',
+                  'phone': '9999999999',
+                  'role': 'super_admin',
+                  'status': 'active',
+                },
+              },
+            }),
+            200,
+          );
+        }
+        if (request.headers['Authorization'] == 'Bearer fresh_tok') {
+          return http.Response('{"data":"ok"}', 200);
+        }
+        return http.Response('{"detail":"Unauthorized"}', 401);
+      });
+
+      final apiClient = ApiClient(
+        baseUrl: 'https://test.agriflow.com',
+        httpClient: fakeClient,
+        localDataSource: localDataSource,
+        onSessionUpdated: (s) => updatedSession = s,
+      );
+
+      final res = await apiClient.get('/admin/dashboard');
+      expect(res.statusCode, 200);
+      expect(updatedSession, isNotNull);
+      expect(updatedSession!.accessToken, 'fresh_tok');
+      expect(updatedSession!.refreshToken, 'refresh_1');
+    });
   });
 }

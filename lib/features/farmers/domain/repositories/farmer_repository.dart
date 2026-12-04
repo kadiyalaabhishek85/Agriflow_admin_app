@@ -1,4 +1,5 @@
 import '../entities/bank_change_request_item.dart';
+import '../entities/farmer_detail_extras.dart';
 import '../entities/farmer_item.dart';
 import '../entities/farmer_pagination.dart';
 
@@ -76,4 +77,34 @@ abstract class FarmerRepository {
 
   Future<Map<String, ({String name, String phone, String? village})>>
   getFarmerLookup({required String accessToken});
+
+  Future<List<FarmerCropRecord>> getFarmerCrops({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<List<FarmerDocumentRecord>> getFarmerDocuments({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<List<FarmerTransactionRecord>> getFarmerTransactions({
+    required String accessToken,
+    required String farmerId,
+    String? search,
+  });
+
+  Future<FarmerBankRevealRecord> getFarmerBankDetails({
+    required String accessToken,
+    required String farmerId,
+  });
+
+  Future<FarmerDocumentRecord> uploadFarmerDocument({
+    required String accessToken,
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
+  });
 }

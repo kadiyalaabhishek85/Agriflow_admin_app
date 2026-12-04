@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,7 @@ import 'package:agriflow_admin/features/seeds_inventory/domain/exceptions/seeds_
 import 'package:agriflow_admin/features/seeds_inventory/domain/repositories/seeds_inventory_repository.dart';
 import 'package:agriflow_admin/features/seeds_inventory/data/datasources/fast_api_seeds_inventory_remote_data_source.dart';
 import 'package:agriflow_admin/features/seeds_inventory/data/repositories/seeds_inventory_repository_impl.dart';
+import 'package:agriflow_admin/features/seeds_inventory/data/services/seed_image_memory_cache.dart';
 import 'package:agriflow_admin/features/seeds_inventory/presentation/controllers/seeds_inventory_controller.dart';
 import 'package:agriflow_admin/features/seeds_inventory/presentation/screens/seeds_inventory_screen.dart';
 import 'package:agriflow_admin/features/seeds_inventory/presentation/widgets/seed_inventory_card.dart';
@@ -2372,6 +2374,134 @@ void main() {
           expect((activeChip.dy - lowStockChip.dy).abs(), lessThan(2.0));
           expect((lowStockChip.dy - inactiveChip.dy).abs(), lessThan(2.0));
           expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'AddEditSeedSheet shows bottom validation alert near submit button and populates selectable varieties when Crop Type is Other',
+        (tester) async {
+          tester.view.physicalSize = const Size(412, 860);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
+
+          final existingSeed = SeedInventoryItem.fromJson(const {
+            'id': 'seed-1',
+            'name': 'Existing Sorghum',
+            'crop_type': 'Sorghum',
+            'variety': 'CSH-16',
+            'price_per_kg': 120.0,
+            'stock_kg': 500.0,
+            'is_active': true,
+          });
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: AddEditSeedSheet(
+                  inventorySeeds: [existingSeed],
+                  onAdd:
+                      ({
+                        required name,
+                        required pricePerKg,
+                        required stockKg,
+                        cropType,
+                        variety,
+                        priceGradeA,
+                        priceGradeB,
+                        priceGradeC,
+                        maxOrderQuantityKg,
+                        warehouseIds,
+                        description,
+                        imageUrl,
+                      }) async => true,
+                  onEdit:
+                      ({
+                        required seedId,
+                        name,
+                        cropType,
+                        variety,
+                        pricePerKg,
+                        priceGradeA,
+                        priceGradeB,
+                        priceGradeC,
+                        maxOrderQuantityKg,
+                        stockKg,
+                        warehouseIds,
+                        description,
+                        imageUrl,
+                        isActive,
+                      }) async => true,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Selecting Crop Type = Other still populates selectable varieties plus Other.
+          await tester.tap(find.byKey(const ValueKey('seed-crop-type-dropdown')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Other').last);
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.byKey(const ValueKey('seed-variety-dropdown')));
+          await tester.pumpAndSettle();
+          expect(find.text('CSH-16'), findsWidgets);
+          expect(find.text('Hybrid'), findsWidgets);
+          await tester.tap(find.text('Hybrid').last);
+          await tester.pumpAndSettle();
+
+          // Submitting empty required fields surfaces bottom error alert near submit button.
+          final submitBtn = find.text('Add Seed to Catalog');
+          await tester.ensureVisible(submitBtn);
+          await tester.tap(submitBtn);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('seed_form_error_alert')), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'SeedInventoryCard falls back to SeedImageMemoryCache bytes when remote image fails',
+        (tester) async {
+          const brokenUrl = 'https://example.invalid/uploads/seed-photo.png';
+          final pngBytes = Uint8List.fromList(const [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00,
+            0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
+            0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F,
+            0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00,
+            0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+            0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+          ]);
+          SeedImageMemoryCache.put(brokenUrl, pngBytes);
+
+          final item = SeedInventoryItem(
+            id: 'seed-img-1',
+            name: 'Cotton Seeds Abhi',
+            cropType: 'Cotton',
+            variety: 'cotton',
+            pricePerKg: 70,
+            stockKg: 1000,
+            isActive: true,
+            imageUrl: brokenUrl,
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: SeedInventoryCard(
+                  seed: item,
+                  onEdit: () {},
+                  onDelete: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Cached Image.memory renders inside the thumbnail instead of eco icon.
+          expect(find.byType(Image), findsWidgets);
+          expect(find.byIcon(Icons.eco_outlined), findsNothing);
         },
       );
     });

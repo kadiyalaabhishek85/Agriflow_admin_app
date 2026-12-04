@@ -1071,5 +1071,68 @@ void main() {
         expect(find.byType(BookingCard), findsNWidgets(2));
       },
     );
+
+    testWidgets(
+      'BookingDetailSheet shows farmer contact Call action and More Details expansion',
+      (tester) async {
+        String? dialedPhone;
+        final item = BookingItem.fromJson(const {
+          'id': '20efb017-abcd-4321-8888-111122223333',
+          'farmer_id': '63acc13e-1111-2222-3333-444455556666',
+          'warehouse_id': 'wh-1',
+          'warehouse_slot_id': 'slot-99',
+          'grain_sale_id': 'sale-77',
+          'booking_date': '2026-12-05',
+          'grain_type': 'Cotton (Kapus)',
+          'quantity_kg': 55.0,
+          'status': 'pending',
+        }).copyWithEnrichment(
+          farmerName: 'Developer',
+          farmerPhone: '9999999999',
+          farmerVillage: 'Kalluru Village',
+          warehouseName: 'Central Hub',
+          warehouseAddress: 'NH-44 Warangal',
+          warehouseContact: '9888877777',
+          slotTime: '09:00 - 12:00',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: BookingDetailSheet(
+                item: item,
+                isActionInFlight: false,
+                onApprove: () {},
+                onReject: () {},
+                onCallFarmer: (phone) => dialedPhone = phone,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Developer'), findsOneWidget);
+        expect(find.text('9999999999'), findsOneWidget);
+        expect(find.text('Kalluru Village'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('booking_call_farmer_btn')));
+        await tester.pump();
+        expect(dialedPhone, '9999999999');
+
+        await tester.ensureVisible(
+          find.byKey(const Key('booking_more_details_btn')),
+        );
+        await tester.tap(find.byKey(const Key('booking_more_details_btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Booked By'), findsOneWidget);
+        expect(find.text('Contact Number'), findsOneWidget);
+        expect(find.text('Farmer Address'), findsOneWidget);
+        expect(find.text('Warehouse Contact'), findsOneWidget);
+        expect(find.text('9888877777'), findsOneWidget);
+        expect(find.text('slot-99'), findsOneWidget);
+        expect(find.text('sale-77'), findsOneWidget);
+      },
+    );
   });
 }

@@ -924,5 +924,52 @@ void main() {
         expect(find.byType(AdminDashboardView), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'ManagerShell back navigation returns to previously opened screen before Home',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final session = _createSession(UserRole.manager);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ManagerShell(session: session, onLogout: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Open Warehouse via drawer
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
+        scaffoldState.openDrawer();
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(CustomDrawer),
+            matching: find.text('Warehouse'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(WarehouseScreen), findsOneWidget);
+
+        // Navigate from Warehouse to Grain Sales bottom tab
+        await tester.tap(find.text('Grain Sales').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(GrainSaleScreen), findsOneWidget);
+
+        // Back from Grain Sales returns to Warehouse (not Home!)
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(WarehouseScreen), findsOneWidget);
+
+        // Back from Warehouse returns to Home Dashboard
+        await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(ManagerDashboardView), findsOneWidget);
+      },
+    );
   });
 }

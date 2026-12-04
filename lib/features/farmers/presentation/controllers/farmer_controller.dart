@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../domain/entities/bank_change_request_item.dart';
+import '../../domain/entities/farmer_detail_extras.dart';
 import '../../domain/entities/farmer_exception.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../../domain/entities/farmer_pagination.dart';
@@ -31,6 +32,28 @@ class FarmerController extends ChangeNotifier {
 
   FarmerItem? _selectedFarmer;
   bool _isLoadingDetail = false;
+  int _detailEpoch = 0;
+
+  List<FarmerCropRecord> _selectedFarmerCrops = [];
+  bool _isLoadingCrops = false;
+  String? _cropsError;
+
+  List<FarmerDocumentRecord> _selectedFarmerDocuments = [];
+  bool _isLoadingDocuments = false;
+  String? _documentsError;
+
+  List<FarmerTransactionRecord> _selectedFarmerTransactions = [];
+  bool _isLoadingTransactions = false;
+  String? _transactionsError;
+
+  FarmerBankRevealRecord? _selectedFarmerBankDetails;
+  bool _isLoadingBankDetails = false;
+  String? _bankDetailsError;
+  bool _bankDetailsForbidden = false;
+
+  List<BankChangeRequestItem> _selectedFarmerBankRequests = [];
+  bool _isLoadingSelectedBankRequests = false;
+  bool _isUploadingDocument = false;
 
   // Bank change requests state (Admin)
   List<BankChangeRequestItem> _bankRequests = [];
@@ -84,6 +107,24 @@ class FarmerController extends ChangeNotifier {
 
   FarmerItem? get selectedFarmer => _selectedFarmer;
   bool get isLoadingDetail => _isLoadingDetail;
+  FarmerDetailExtrasState get detailExtras => FarmerDetailExtrasState(
+    crops: _selectedFarmerCrops,
+    isLoadingCrops: _isLoadingCrops,
+    cropsError: _cropsError,
+    documents: _selectedFarmerDocuments,
+    isLoadingDocuments: _isLoadingDocuments,
+    documentsError: _documentsError,
+    transactions: _selectedFarmerTransactions,
+    isLoadingTransactions: _isLoadingTransactions,
+    transactionsError: _transactionsError,
+    bankDetails: _selectedFarmerBankDetails,
+    isLoadingBankDetails: _isLoadingBankDetails,
+    bankDetailsError: _bankDetailsError,
+    bankDetailsForbidden: _bankDetailsForbidden,
+    bankChangeRequests: _selectedFarmerBankRequests,
+    isLoadingBankRequests: _isLoadingSelectedBankRequests,
+  );
+  bool get isUploadingDocument => _isUploadingDocument;
 
   List<BankChangeRequestItem> get bankRequests =>
       List.unmodifiable(_bankRequests);
@@ -257,14 +298,297 @@ class FarmerController extends ChangeNotifier {
     }
   }
 
+  void _resetDetailExtras() {
+    _detailEpoch++;
+    _selectedFarmerCrops = [];
+    _isLoadingCrops = false;
+    _cropsError = null;
+    _selectedFarmerDocuments = [];
+    _isLoadingDocuments = false;
+    _documentsError = null;
+    _selectedFarmerTransactions = [];
+    _isLoadingTransactions = false;
+    _transactionsError = null;
+    _selectedFarmerBankDetails = null;
+    _isLoadingBankDetails = false;
+    _bankDetailsError = null;
+    _bankDetailsForbidden = false;
+    _selectedFarmerBankRequests = [];
+    _isLoadingSelectedBankRequests = false;
+  }
+
   void selectFarmer(FarmerItem farmer) {
+    if (_selectedFarmer?.id != farmer.id) {
+      _resetDetailExtras();
+    }
     _selectedFarmer = farmer;
     notifyListeners();
   }
 
   void clearSelectedFarmer() {
     _selectedFarmer = null;
+    _resetDetailExtras();
     notifyListeners();
+  }
+
+  /// Pre-loads sub-section details in the background when opening the farmer
+  /// detail sheet so farmer-submitted documents, bank requests, crops, and
+  /// transactions display automatically.
+  Future<void> preloadFarmerExtras(
+    FarmerItem farmer, {
+    required bool isAdmin,
+  }) async {
+    final epoch = _detailEpoch;
+    await Future.wait([
+      _loadFarmerCrops(farmer.id, epoch),
+      _loadFarmerDocuments(farmer.id, epoch),
+      _loadFarmerTransactions(farmer, epoch),
+      if (isAdmin) _loadFarmerBankDetails(farmer.id, epoch),
+      if (isAdmin) _loadFarmerBankChangeRequests(farmer, epoch),
+    ]);
+  }
+
+  Future<void> loadFarmerSectionData(
+    FarmerItem farmer,
+    FarmerDetailSection section, {
+    required bool isAdmin,
+  }) async {
+    final epoch = _detailEpoch;
+    final detailFuture = loadFarmerDetail(farmer.id);
+
+    switch (section) {
+      case FarmerDetailSection.summary:
+        await detailFuture;
+        return;
+      case FarmerDetailSection.agriculture:
+        await Future.wait([
+          detailFuture,
+          _loadFarmerCrops(farmer.id, epoch),
+        ]);
+        return;
+      case FarmerDetailSection.documents:
+        await Future.wait([
+          detailFuture,
+          _loadFarmerDocuments(farmer.id, epoch),
+          if (isAdmin && _selectedFarmerBankDetails == null)
+            _loadFarmerBankDetails(farmer.id, epoch),
+        ]);
+        return;
+      case FarmerDetailSection.transactions:
+        await Future.wait([
+          detailFuture,
+          _loadFarmerTransactions(farmer, epoch),
+        ]);
+        return;
+      case FarmerDetailSection.bank:
+        await Future.wait([
+          detailFuture,
+          if (isAdmin) _loadFarmerBankDetails(farmer.id, epoch),
+          if (isAdmin) _loadFarmerBankChangeRequests(farmer, epoch),
+        ]);
+        return;
+    }
+  }
+
+  Future<void> _loadFarmerCrops(String farmerId, int epoch) async {
+    _isLoadingCrops = true;
+    _cropsError = null;
+    notifyListeners();
+    try {
+      final crops = await repository.getFarmerCrops(
+        accessToken: accessToken,
+        farmerId: farmerId,
+      );
+      if (epoch != _detailEpoch) return;
+      _selectedFarmerCrops = crops;
+    } on FarmerException catch (e) {
+      if (epoch != _detailEpoch) return;
+      _cropsError = e.message;
+    } catch (e) {
+      if (epoch != _detailEpoch) return;
+      _cropsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading agriculture details',
+      );
+    } finally {
+      if (epoch == _detailEpoch) {
+        _isLoadingCrops = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _loadFarmerDocuments(String farmerId, int epoch) async {
+    _isLoadingDocuments = true;
+    _documentsError = null;
+    notifyListeners();
+    try {
+      final docs = await repository.getFarmerDocuments(
+        accessToken: accessToken,
+        farmerId: farmerId,
+      );
+      if (epoch != _detailEpoch) return;
+      _selectedFarmerDocuments = docs;
+    } on FarmerException catch (e) {
+      if (epoch != _detailEpoch) return;
+      _documentsError = e.message;
+    } catch (e) {
+      if (epoch != _detailEpoch) return;
+      _documentsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading farmer documents',
+      );
+    } finally {
+      if (epoch == _detailEpoch) {
+        _isLoadingDocuments = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _loadFarmerTransactions(FarmerItem farmer, int epoch) async {
+    _isLoadingTransactions = true;
+    _transactionsError = null;
+    notifyListeners();
+    try {
+      final txns = await repository.getFarmerTransactions(
+        accessToken: accessToken,
+        farmerId: farmer.id,
+        search: farmer.phone.trim().isNotEmpty ? farmer.phone.trim() : null,
+      );
+      if (epoch != _detailEpoch) return;
+      _selectedFarmerTransactions = txns;
+    } on FarmerException catch (e) {
+      if (epoch != _detailEpoch) return;
+      _transactionsError = e.message;
+    } catch (e) {
+      if (epoch != _detailEpoch) return;
+      _transactionsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading farmer transactions',
+      );
+    } finally {
+      if (epoch == _detailEpoch) {
+        _isLoadingTransactions = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _loadFarmerBankDetails(String farmerId, int epoch) async {
+    _isLoadingBankDetails = true;
+    _bankDetailsError = null;
+    _bankDetailsForbidden = false;
+    notifyListeners();
+    try {
+      final reveal = await repository.getFarmerBankDetails(
+        accessToken: accessToken,
+        farmerId: farmerId,
+      );
+      if (epoch != _detailEpoch) return;
+      _selectedFarmerBankDetails = reveal;
+    } on FarmerForbiddenException {
+      if (epoch != _detailEpoch) return;
+      _bankDetailsForbidden = true;
+    } on FarmerException catch (e) {
+      if (epoch != _detailEpoch) return;
+      _bankDetailsError = e.message;
+    } catch (e) {
+      if (epoch != _detailEpoch) return;
+      _bankDetailsError = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Loading bank details',
+      );
+    } finally {
+      if (epoch == _detailEpoch) {
+        _isLoadingBankDetails = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _loadFarmerBankChangeRequests(
+    FarmerItem farmer,
+    int epoch,
+  ) async {
+    _isLoadingSelectedBankRequests = true;
+    notifyListeners();
+    try {
+      final result = await repository.getBankChangeRequests(
+        accessToken: accessToken,
+        page: 1,
+        pageSize: 50,
+        search: farmer.phone.trim().isNotEmpty ? farmer.phone.trim() : null,
+      );
+      if (epoch != _detailEpoch) return;
+      var matches =
+          result.items.where((r) => r.farmerId == farmer.id).toList();
+      if (matches.isEmpty && farmer.phone.trim().isNotEmpty) {
+        final fallback = await repository.getBankChangeRequests(
+          accessToken: accessToken,
+          page: 1,
+          pageSize: 50,
+        );
+        if (epoch != _detailEpoch) return;
+        matches =
+            fallback.items.where((r) => r.farmerId == farmer.id).toList();
+      }
+      _selectedFarmerBankRequests = matches;
+    } catch (_) {
+      // Non-fatal: Bank tab still renders reveal details and profile bank fields.
+    } finally {
+      if (epoch == _detailEpoch) {
+        _isLoadingSelectedBankRequests = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Uploads a KYC/supporting document for [farmerId] via POST /farmers/{id}/documents.
+  Future<bool> uploadFarmerDocument({
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
+  }) async {
+    _isUploadingDocument = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final uploaded = await repository.uploadFarmerDocument(
+        accessToken: accessToken,
+        farmerId: farmerId,
+        docType: docType,
+        fileBytes: fileBytes,
+        fileName: fileName,
+        contentType: contentType,
+      );
+      if (_selectedFarmer?.id == farmerId) {
+        _selectedFarmerDocuments = [
+          uploaded,
+          ..._selectedFarmerDocuments.where((d) => d.id != uploaded.id),
+        ];
+        final epoch = _detailEpoch;
+        await Future.wait([
+          _loadFarmerDocuments(farmerId, epoch),
+          loadFarmerDetail(farmerId),
+        ]);
+      }
+      return true;
+    } on FarmerException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (e) {
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: 'Uploading farmer document',
+      );
+      return false;
+    } finally {
+      _isUploadingDocument = false;
+      notifyListeners();
+    }
   }
 
   /// Approves farmer status to 'active'
@@ -587,6 +911,8 @@ class FarmerController extends ChangeNotifier {
       }
       if (_selectedFarmer?.id == farmerId) {
         _selectedFarmer = updated;
+        final epoch = _detailEpoch;
+        unawaited(_loadFarmerCrops(farmerId, epoch));
       }
       return true;
     } on FarmerException catch (e) {

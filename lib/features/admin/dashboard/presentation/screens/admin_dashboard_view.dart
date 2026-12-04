@@ -17,6 +17,7 @@ class AdminDashboardView extends StatelessWidget {
   final AdminDashboardController controller;
   final void Function(int tabIndex) onTabSelected;
   final void Function(String routeId) onNavigate;
+  final VoidCallback? onPendingPaymentsTap;
 
   const AdminDashboardView({
     super.key,
@@ -24,6 +25,7 @@ class AdminDashboardView extends StatelessWidget {
     required this.controller,
     required this.onTabSelected,
     required this.onNavigate,
+    this.onPendingPaymentsTap,
   });
 
   @override
@@ -84,6 +86,7 @@ class AdminDashboardView extends StatelessWidget {
           onRefresh: controller.refreshDashboard,
           color: AppColors.adminNavy,
           child: SingleChildScrollView(
+            key: const PageStorageKey<String>('admin_dashboard_scroll'),
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(
@@ -320,7 +323,9 @@ class AdminDashboardView extends StatelessWidget {
               icon: Icons.payment_outlined,
               iconColor: AppColors.bad,
               iconBgColor: const Color(0xFFFDF2F2),
-              onTap: () => onNavigate(NavDestination.billing.id),
+              onTap:
+                  onPendingPaymentsTap ??
+                  () => onNavigate(NavDestination.billing.id),
             ),
             DashboardMetricCard(
               label: 'System Managers',

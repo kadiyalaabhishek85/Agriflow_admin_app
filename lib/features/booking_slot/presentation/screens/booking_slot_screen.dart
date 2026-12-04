@@ -534,6 +534,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
       onRefresh: widget.controller.refreshBookings,
       color: AppColors.canopy,
       child: ListView.separated(
+        key: const PageStorageKey<String>('booking_slot_list_scroll'),
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         itemCount: items.length + (widget.controller.isLoadingMore ? 1 : 0),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/status_pill.dart';
@@ -44,31 +43,23 @@ class BillingReceiptSheet extends StatefulWidget {
 
 class _BillingReceiptSheetState extends State<BillingReceiptSheet> {
   bool _isDownloading = false;
-  bool _copied = false;
   String? _statusMessage;
   String? _statusLocation;
   bool _statusIsError = false;
 
   BillingReceiptData get _data => BillingReceiptData.from(widget.item);
 
-  Future<void> _copyReceiptToClipboard() async {
-    try {
-      await Clipboard.setData(ClipboardData(text: _data.toCopyText()));
-      if (!mounted) return;
-      setState(() {
-        _copied = true;
-        _statusIsError = false;
-        _statusMessage = 'Receipt copied to clipboard';
-        _statusLocation = null;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _statusIsError = true;
-        _statusMessage = 'Unable to copy receipt to clipboard.';
-        _statusLocation = null;
-      });
-    }
+  Future<void> _openInvoicePreview() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => _InvoicePreviewPage(
+          item: widget.item,
+          data: _data,
+          onDownload: _downloadReceipt,
+        ),
+      ),
+    );
   }
 
   /// Generates the receipt PDF from verified data and saves it through the
@@ -304,21 +295,19 @@ class _BillingReceiptSheetState extends State<BillingReceiptSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Actions — Copy and Download are both available at all times;
+            // Actions — Preview and Download are both available at all times;
             // Settle appears only for pending transactions.
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _copyReceiptToClipboard,
-                    icon: Icon(
-                      _copied ? Icons.check_rounded : Icons.copy_rounded,
-                      size: 16,
-                    ),
+                    key: const Key('preview_invoice_btn'),
+                    onPressed: _openInvoicePreview,
+                    icon: const Icon(Icons.visibility_rounded, size: 16),
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Copy Receipt',
+                        'Preview Invoice',
                         maxLines: 1,
                         style: GoogleFonts.manrope(fontWeight: FontWeight.w700),
                       ),
@@ -505,6 +494,210 @@ class _ReceiptRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _InvoicePreviewPage extends StatelessWidget {
+  final BillingTransactionItem item;
+  final BillingReceiptData data;
+  final Future<void> Function() onDownload;
+
+  const _InvoicePreviewPage({
+    required this.item,
+    required this.data,
+    required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isCredit = item.isCredit;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppColors.text),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Invoice Preview',
+          style: GoogleFonts.manrope(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: AppColors.text,
+          ),
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              await onDownload();
+            },
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('Download'),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.line),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/images/sri_siva_sai_seeds_logo.png',
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.canopyLight,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.eco_rounded,
+                          color: AppColors.canopy,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sri Siva Sai Seeds',
+                          style: GoogleFonts.manrope(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        Text(
+                          'OFFICIAL INVOICE RECEIPT',
+                          style: GoogleFonts.manrope(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: AppColors.canopyDeep,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  StatusPill.fromStatus(item.status),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: AppColors.line),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isCredit ? AppColors.goodBg : AppColors.badBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.direction.toUpperCase(),
+                          style: GoogleFonts.manrope(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: isCredit ? AppColors.good : AppColors.bad,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          data.invoiceNumber,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      data.amount,
+                      style: GoogleFonts.manrope(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _ReceiptRow(label: 'Date & Time', value: data.dateTime),
+              const Divider(height: 16, color: AppColors.line),
+              _ReceiptRow(label: 'Transaction Type', value: data.category),
+              const Divider(height: 16, color: AppColors.line),
+              _ReceiptRow(label: 'Farmer / Account', value: data.farmerName),
+              if (data.phone != null) ...[
+                const Divider(height: 16, color: AppColors.line),
+                _ReceiptRow(label: 'Phone', value: data.phone!),
+              ],
+              if (data.referenceId != null) ...[
+                const Divider(height: 16, color: AppColors.line),
+                _ReceiptRow(label: 'Reference ID', value: data.referenceId!),
+              ],
+              const Divider(height: 16, color: AppColors.line),
+              _ReceiptRow(label: 'Transaction ID', value: data.transactionId),
+              if (data.description != null) ...[
+                const Divider(height: 16, color: AppColors.line),
+                _ReceiptRow(label: 'Description', value: data.description!),
+              ],
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Text(
+                  'Generated from verified AgriFlow transaction ledger (${data.status}).',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.manrope(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

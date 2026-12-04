@@ -155,6 +155,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   String _currentRoute = NavDestination.home.id;
   int _selectedTabIndex = -1; // -1 when on non-tab screen (e.g. Dashboard)
   final List<String> _routeHistory = [];
+  final PageStorageBucket _pageStorageBucket = PageStorageBucket();
   late final AdminDashboardController _dashboardController;
   late final SeedPurchaseController _seedPurchaseController;
   late final BookingController _bookingController;
@@ -174,6 +175,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   late final PushMessagingService _pushMessaging;
   bool _resolvingNotificationTap = false;
   Timer? _dashboardRefreshTimer;
+  Timer? _sessionKeepAliveTimer;
   VoidCallback? _previousDashboardChangedHandler;
   VoidCallback? _dashboardChangedHandler;
   String? _pendingBankRequestId;
@@ -331,6 +333,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     _notificationController.onDashboardChanged = _dashboardChangedHandler;
     _notificationController.startPolling();
     _notificationController.startRealtime();
+    _startSessionKeepAlive();
     _initMarketRates();
     _initManagersReportsEventLogs();
 
@@ -454,11 +457,37 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Timers are throttled while backgrounded — refresh immediately and
-      // revive the SSE connection so the badge catches up at once.
-      _notificationController.handleAppResumed();
-      _scheduleDashboardRefresh();
+      if (widget.apiClient == null) {
+        // Timers are throttled while backgrounded — refresh immediately and
+        // revive the SSE connection so the badge catches up at once.
+        _notificationController.handleAppResumed();
+        _scheduleDashboardRefresh();
+      } else {
+        unawaited(_handleAppResumed());
+      }
     }
+  }
+
+  Future<void> _handleAppResumed() async {
+    await widget.apiClient?.ensureFreshSession();
+    if (!mounted) return;
+    // Timers are throttled while backgrounded — refresh immediately and
+    // revive the SSE connection so the badge catches up at once.
+    _notificationController.handleAppResumed();
+    _scheduleDashboardRefresh();
+  }
+
+  void _startSessionKeepAlive() {
+    if (widget.apiClient == null) return;
+    _sessionKeepAliveTimer?.cancel();
+    _sessionKeepAliveTimer = Timer.periodic(
+      const Duration(minutes: 8),
+      (_) => unawaited(
+        widget.apiClient?.ensureFreshSession(
+          threshold: const Duration(minutes: 3),
+        ),
+      ),
+    );
   }
 
   void _scheduleDashboardRefresh() {
@@ -555,6 +584,13 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     });
   }
 
+  void _openPendingPayments() {
+    if (_billingController.statusFilter != 'pending') {
+      _billingController.setStatusFilter('pending');
+    }
+    _onNavigate(NavDestination.billing.id);
+  }
+
   void _onNavigate(String route) {
     if (route == _currentRoute) return;
     setState(() {
@@ -587,6 +623,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _dashboardRefreshTimer?.cancel();
     _dashboardRefreshTimer = null;
+    _sessionKeepAliveTimer?.cancel();
+    _sessionKeepAliveTimer = null;
     if (_notificationController.onDashboardChanged ==
         _dashboardChangedHandler) {
       _notificationController.onDashboardChanged =
@@ -673,7 +711,10 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
             userEmail: user.phone.isNotEmpty ? user.phone : (user.email ?? ''),
             unreadNotifications: _notificationController.unreadCount,
             pendingOrders: 0,
-            body: _buildCurrentScreen(role),
+            body: PageStorage(
+              bucket: _pageStorageBucket,
+              child: _buildCurrentScreen(role),
+            ),
           ),
         );
       },
@@ -687,6 +728,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
         controller: _dashboardController,
         onTabSelected: _onTabSelected,
         onNavigate: _onNavigate,
+        onPendingPaymentsTap: _openPendingPayments,
       );
     }
 

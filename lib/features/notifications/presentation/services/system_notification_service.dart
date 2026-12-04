@@ -323,6 +323,8 @@ class LocalSystemNotificationService implements SystemNotificationService {
           channelName,
           description: channelDescription,
           importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
           showBadge: true,
         ),
       );
@@ -381,9 +383,14 @@ class LocalSystemNotificationService implements SystemNotificationService {
                 ? data['body'].toString().trim()
                 : (data['message']?.toString() ?? ''));
 
-      final activeChannelId = isBankRequest ? alertsChannelId : channelId;
-      final activeChannelName = isBankRequest ? alertsChannelName : channelName;
-      final activeChannelDescription = isBankRequest
+      final useAlertsChannel =
+          isBankRequest ||
+          data['channel_id']?.toString().trim() == alertsChannelId;
+      final activeChannelId = useAlertsChannel ? alertsChannelId : channelId;
+      final activeChannelName = useAlertsChannel
+          ? alertsChannelName
+          : channelName;
+      final activeChannelDescription = useAlertsChannel
           ? alertsChannelDescription
           : channelDescription;
 

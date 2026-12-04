@@ -189,6 +189,8 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
   Future<void> _openScheduleSheet() async {
     final created = await ScheduleVisitSheet.show(
       context: context,
+      loadFarmers: widget.controller.getFarmerOptions,
+      loadCropsForFarmer: widget.controller.getCropOptionsForFarmer,
       loadCrops: widget.controller.getCropOptions,
       loadStaff: widget.controller.getStaffOptions,
       isSubmitting: widget.controller.isSubmitting,
@@ -491,6 +493,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
       onRefresh: widget.controller.refreshVisits,
       color: AppColors.canopy,
       child: ListView.separated(
+        key: const PageStorageKey<String>('farm_visits_list_scroll'),
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

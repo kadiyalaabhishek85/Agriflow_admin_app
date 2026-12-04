@@ -111,6 +111,10 @@ class _FarmerScreenState extends State<FarmerScreen> {
     widget.controller.selectFarmer(farmer);
     // Exercise GET /farmers/{farmer_id} so full profile fields load (flutter-03 rec 7)
     widget.controller.loadFarmerDetail(farmer.id);
+    widget.controller.preloadFarmerExtras(
+      farmer,
+      isAdmin: !widget.isManagerRole,
+    );
 
     showModalBottomSheet(
       context: context,
@@ -125,7 +129,38 @@ class _FarmerScreenState extends State<FarmerScreen> {
               farmer: current,
               isAdmin: !widget.isManagerRole,
               isSubmitting: widget.controller.isSubmitting,
+              isLoadingDetail: widget.controller.isLoadingDetail,
+              isUploadingDocument: widget.controller.isUploadingDocument,
+              detailExtras: widget.controller.detailExtras,
               onCallFarmer: widget.onCallFarmer,
+              onSectionSelected: (section) {
+                widget.controller.loadFarmerSectionData(
+                  current,
+                  section,
+                  isAdmin: !widget.isManagerRole,
+                );
+              },
+              onRefreshDetail: () {
+                widget.controller.loadFarmerDetail(current.id);
+                widget.controller.preloadFarmerExtras(
+                  current,
+                  isAdmin: !widget.isManagerRole,
+                );
+              },
+              onUploadDocument: !widget.isManagerRole
+                  ? ({
+                      required String docType,
+                      required List<int> fileBytes,
+                      required String fileName,
+                      String contentType = 'image/jpeg',
+                    }) => widget.controller.uploadFarmerDocument(
+                      farmerId: current.id,
+                      docType: docType,
+                      fileBytes: fileBytes,
+                      fileName: fileName,
+                      contentType: contentType,
+                    )
+                  : null,
               onApprove: () async {
                 final nav = Navigator.of(sheetContext);
                 final messenger = ScaffoldMessenger.of(context);
@@ -188,6 +223,34 @@ class _FarmerScreenState extends State<FarmerScreen> {
                               'Farmer ${current.name} account suspended.',
                             ),
                             backgroundColor: AppColors.warn,
+                          ),
+                        );
+                      } else if (widget.controller.errorMessage != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(widget.controller.errorMessage!),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              onActivate: !widget.isManagerRole
+                  ? () async {
+                      final nav = Navigator.of(sheetContext);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.controller.approveFarmer(
+                        current.id,
+                      );
+                      if (!mounted) return;
+                      if (ok) {
+                        nav.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Farmer ${current.name} activated successfully.',
+                            ),
+                            backgroundColor: AppColors.good,
                           ),
                         );
                       } else if (widget.controller.errorMessage != null) {
@@ -812,6 +875,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
       onRefresh: () => ctrl.refreshFarmers(),
       color: AppColors.canopy,
       child: ListView.builder(
+        key: const PageStorageKey<String>('farmers_list_scroll'),
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
         itemCount: ctrl.farmers.length + (ctrl.isLoadingMore ? 1 : 0),

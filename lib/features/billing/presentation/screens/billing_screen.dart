@@ -146,6 +146,69 @@ class _BillingScreenState extends State<BillingScreen> {
     );
   }
 
+  void _showMoreStatusSheet(BuildContext context, BillingController controller) {
+    const options = <({String key, String label})>[
+      (key: 'all', label: 'All'),
+      (key: 'completed', label: 'Completed (Paid)'),
+      (key: 'pending', label: 'Pending'),
+      (key: 'failed', label: 'Failed'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Filter transactions',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...options.map((opt) {
+                  final selected = controller.statusFilter == opt.key;
+                  return ListTile(
+                    key: ValueKey('billing-filter-option-${opt.key}'),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    title: Text(
+                      opt.label,
+                      style: GoogleFonts.manrope(
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                        color: selected ? AppColors.adminNavyDeep : AppColors.text,
+                      ),
+                    ),
+                    trailing: selected
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.adminNavyDeep,
+                            size: 20,
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      controller.setStatusFilter(opt.key);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showAddBillSheet() async {
     if (widget.controller.farmers.isEmpty) {
       await widget.controller.loadFarmers();
@@ -396,35 +459,52 @@ class _BillingScreenState extends State<BillingScreen> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Wrap status filters instead of shrinking their labels.
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                      // Keep primary status filters + More trigger in a single line.
+                      Row(
                         children: [
-                          _FilterChip(
-                            key: const ValueKey('billing-filter-all'),
-                            label: 'All',
-                            isSelected: controller.statusFilter == 'all',
-                            onTap: () => controller.setStatusFilter('all'),
+                          Expanded(
+                            flex: 6,
+                            child: _FilterChip(
+                              key: const ValueKey('billing-filter-all'),
+                              label: 'All',
+                              isSelected: controller.statusFilter == 'all',
+                              onTap: () => controller.setStatusFilter('all'),
+                            ),
                           ),
-                          _FilterChip(
-                            key: const ValueKey('billing-filter-completed'),
-                            label: 'Completed (Paid)',
-                            isSelected: controller.statusFilter == 'completed',
-                            onTap: () =>
-                                controller.setStatusFilter('completed'),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            flex: 10,
+                            child: _FilterChip(
+                              key: const ValueKey('billing-filter-completed'),
+                              label: 'Completed',
+                              isSelected: controller.statusFilter == 'completed',
+                              onTap: () =>
+                                  controller.setStatusFilter('completed'),
+                            ),
                           ),
-                          _FilterChip(
-                            key: const ValueKey('billing-filter-pending'),
-                            label: 'Pending',
-                            isSelected: controller.statusFilter == 'pending',
-                            onTap: () => controller.setStatusFilter('pending'),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            flex: 8,
+                            child: _FilterChip(
+                              key: const ValueKey('billing-filter-pending'),
+                              label: 'Pending',
+                              isSelected: controller.statusFilter == 'pending',
+                              onTap: () => controller.setStatusFilter('pending'),
+                            ),
                           ),
-                          _FilterChip(
-                            key: const ValueKey('billing-filter-failed'),
-                            label: 'Failed',
-                            isSelected: controller.statusFilter == 'failed',
-                            onTap: () => controller.setStatusFilter('failed'),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            flex: 8,
+                            child: _FilterChip(
+                              key: const ValueKey('billing-filter-more'),
+                              label: controller.statusFilter == 'failed'
+                                  ? 'Failed'
+                                  : 'More',
+                              isSelected: controller.statusFilter == 'failed',
+                              trailingIcon: Icons.keyboard_arrow_down_rounded,
+                              onTap: () =>
+                                  _showMoreStatusSheet(context, controller),
+                            ),
                           ),
                         ],
                       ),
@@ -754,12 +834,14 @@ class _FilterChip extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final IconData? trailingIcon;
 
   const _FilterChip({
     super.key,
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.trailingIcon,
   });
 
   @override
@@ -767,7 +849,7 @@ class _FilterChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
@@ -775,12 +857,31 @@ class _FilterChip extends StatelessWidget {
             color: isSelected ? AppColors.adminNavyDeep : AppColors.line,
           ),
         ),
-        child: Text(
-          label,
-          style: GoogleFonts.manrope(
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? Colors.white : AppColors.textMuted,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  color: isSelected ? Colors.white : AppColors.textMuted,
+                ),
+              ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: 2),
+                Icon(
+                  trailingIcon,
+                  size: 15,
+                  color: isSelected ? Colors.white : AppColors.textMuted,
+                ),
+              ],
+            ],
           ),
         ),
       ),

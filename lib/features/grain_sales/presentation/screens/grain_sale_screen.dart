@@ -687,6 +687,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                         onRefresh: () => controller.refreshSales(),
                         color: AppColors.canopyDeep,
                         child: ListView.separated(
+                          key: const PageStorageKey<String>('grain_sales_list_scroll'),
                           controller: _scrollController,
                           padding: const EdgeInsets.all(16),
                           itemCount:

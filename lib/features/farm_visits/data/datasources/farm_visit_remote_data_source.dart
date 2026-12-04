@@ -486,38 +486,89 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
   Future<Map<String, ({String cropType, String acres})>> getCropLookup({
     required String accessToken,
   }) async {
-    try {
-      final response = await _send(
-        'GET',
-        '/crops',
-        accessToken: accessToken,
-        queryParams: {'page': '1', 'page_size': '100'},
-      );
+    final detailed = await getDetailedCropLookup(accessToken: accessToken);
+    return {
+      for (final entry in detailed)
+        entry.id: (cropType: entry.displayLabel, acres: entry.acres),
+    };
+  }
 
-      if (response.statusCode == 200) {
+  /// Fetches crops including farmerId ownership for farmer-first visit scheduling.
+  Future<
+    List<
+      ({
+        String id,
+        String farmerId,
+        String cropType,
+        String displayLabel,
+        String acres,
+      })
+    >
+  >
+  getDetailedCropLookup({required String accessToken}) async {
+    final results =
+        <
+          ({
+            String id,
+            String farmerId,
+            String cropType,
+            String displayLabel,
+            String acres,
+          })
+        >[];
+    try {
+      int page = 1;
+      int totalPages = 1;
+      do {
+        final response = await _send(
+          'GET',
+          '/crops',
+          accessToken: accessToken,
+          queryParams: {'page': page.toString(), 'page_size': '100'},
+        );
+        if (response.statusCode != 200) break;
+
         final decoded = jsonDecode(response.body);
-        final lookup = <String, ({String cropType, String acres})>{};
         final data = decoded is Map<String, dynamic>
             ? decoded['data']
             : decoded;
+        if (decoded is Map<String, dynamic> &&
+            decoded['pagination'] is Map<String, dynamic>) {
+          totalPages =
+              int.tryParse(
+                decoded['pagination']['total_pages']?.toString() ?? '1',
+              ) ??
+              1;
+        }
+        if (data is! List) break;
 
-        if (data is List) {
-          for (final raw in data) {
-            if (raw is Map<String, dynamic>) {
-              final id = raw['id']?.toString() ?? '';
-              final cropType = raw['crop_type']?.toString() ?? 'Crop';
-              final acres = raw['acres']?.toString() ?? '';
-              if (id.isNotEmpty) {
-                lookup[id] = (cropType: cropType, acres: acres);
-              }
+        for (final raw in data) {
+          if (raw is Map<String, dynamic>) {
+            final id = raw['id']?.toString() ?? '';
+            final farmerId = raw['farmer_id']?.toString() ?? '';
+            final cropType = raw['crop_type']?.toString().trim() ?? 'Crop';
+            final cropName = raw['crop_name']?.toString().trim() ?? '';
+            final displayLabel =
+                cropName.isNotEmpty && cropName.toLowerCase() != cropType.toLowerCase()
+                ? '$cropType - $cropName'
+                : cropType;
+            final acres = raw['acres']?.toString() ?? '';
+            if (id.isNotEmpty) {
+              results.add((
+                id: id,
+                farmerId: farmerId,
+                cropType: cropType,
+                displayLabel: displayLabel,
+                acres: acres,
+              ));
             }
           }
         }
-        return lookup;
-      }
-      return {};
+        page++;
+      } while (page <= totalPages && page <= 10);
+      return results;
     } catch (_) {
-      return {};
+      return results;
     }
   }
 

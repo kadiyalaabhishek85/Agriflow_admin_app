@@ -1,4 +1,5 @@
 import '../../domain/entities/bank_change_request_item.dart';
+import '../../domain/entities/farmer_detail_extras.dart';
 import '../../domain/entities/farmer_exception.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../../domain/entities/farmer_pagination.dart';
@@ -252,4 +253,59 @@ class FarmerRepositoryImpl implements FarmerRepository {
     }
     return _farmersCache;
   }
+
+  @override
+  Future<List<FarmerCropRecord>> getFarmerCrops({
+    required String accessToken,
+    required String farmerId,
+  }) => remoteDataSource.getFarmerCrops(
+    accessToken: accessToken,
+    farmerId: farmerId,
+  );
+
+  @override
+  Future<List<FarmerDocumentRecord>> getFarmerDocuments({
+    required String accessToken,
+    required String farmerId,
+  }) => remoteDataSource.getFarmerDocuments(
+    accessToken: accessToken,
+    farmerId: farmerId,
+  );
+
+  @override
+  Future<List<FarmerTransactionRecord>> getFarmerTransactions({
+    required String accessToken,
+    required String farmerId,
+    String? search,
+  }) => remoteDataSource.getFarmerTransactions(
+    accessToken: accessToken,
+    farmerId: farmerId,
+    search: search,
+  );
+
+  @override
+  Future<FarmerBankRevealRecord> getFarmerBankDetails({
+    required String accessToken,
+    required String farmerId,
+  }) => remoteDataSource.getFarmerBankDetails(
+    accessToken: accessToken,
+    farmerId: farmerId,
+  );
+
+  @override
+  Future<FarmerDocumentRecord> uploadFarmerDocument({
+    required String accessToken,
+    required String farmerId,
+    required String docType,
+    required List<int> fileBytes,
+    required String fileName,
+    String contentType = 'image/jpeg',
+  }) => remoteDataSource.uploadFarmerDocument(
+    accessToken: accessToken,
+    farmerId: farmerId,
+    docType: docType,
+    fileBytes: fileBytes,
+    fileName: fileName,
+    contentType: contentType,
+  );
 }

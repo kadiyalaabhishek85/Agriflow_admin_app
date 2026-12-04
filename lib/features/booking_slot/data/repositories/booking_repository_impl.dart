@@ -1,4 +1,5 @@
 import 'package:agriflow_admin/features/booking_slot/data/datasources/booking_remote_data_source.dart';
+import 'package:agriflow_admin/features/farmers/data/farmer_lookup_service.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_pagination.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/warehouse_item.dart';
@@ -9,10 +10,30 @@ class BookingRepositoryImpl implements BookingRepository {
 
   // In-memory cache for relationship enrichment
   final Map<String, WarehouseItem> _warehousesCache = {};
-  final Map<String, ({String name, String phone})> _farmersCache = {};
+  final Map<String, ({String name, String phone, String? village})>
+  _farmersCache = {};
   bool _catalogsLoaded = false;
 
   BookingRepositoryImpl({required this.remoteDataSource});
+
+  Future<Map<String, ({String name, String phone, String? village})>>
+  _loadFarmerDetails(String accessToken) async {
+    final ds = remoteDataSource;
+    if (ds is BookingRemoteDataSourceImpl) {
+      final token =
+          (await ds.apiClient?.localDataSource.getAccessToken()) ?? accessToken;
+      return FarmerLookupService.fetch(
+        accessToken: token,
+        baseUrl: ds.baseUrl,
+        apiPrefix: BookingRemoteDataSourceImpl.apiPrefix,
+        client: ds.client,
+      );
+    }
+    final basic = await ds.getFarmerLookup(accessToken: accessToken);
+    return basic.map(
+      (id, f) => MapEntry(id, (name: f.name, phone: f.phone, village: null)),
+    );
+  }
 
   Future<void> _ensureCatalogsLoaded(String accessToken) async {
     if (_catalogsLoaded) return;
@@ -20,14 +41,13 @@ class BookingRepositoryImpl implements BookingRepository {
       final warehousesFuture = remoteDataSource.getWarehouses(
         accessToken: accessToken,
       );
-      final farmersFuture = remoteDataSource.getFarmerLookup(
-        accessToken: accessToken,
-      );
+      final farmersFuture = _loadFarmerDetails(accessToken);
 
       final results = await Future.wait([warehousesFuture, farmersFuture]);
       final warehousesList = results[0] as List<WarehouseItem>;
       final farmersMap =
-          results[1] as Map<String, ({String name, String phone})>;
+          results[1]
+              as Map<String, ({String name, String phone, String? village})>;
 
       for (final wh in warehousesList) {
         _warehousesCache[wh.id] = wh;
@@ -42,12 +62,17 @@ class BookingRepositoryImpl implements BookingRepository {
   BookingItem _enrichItem(BookingItem item) {
     final wh = _warehousesCache[item.warehouseId];
     final farmer = _farmersCache[item.farmerId];
+    final whAddress = wh != null && wh.address.trim().isNotEmpty
+        ? wh.address.trim()
+        : wh?.location?.trim();
 
     return item.copyWithEnrichment(
       farmerName: farmer?.name,
       farmerPhone: farmer?.phone,
+      farmerVillage: farmer?.village,
       warehouseName: wh?.name,
-      warehouseAddress: wh?.address,
+      warehouseAddress: whAddress,
+      warehouseContact: wh?.contactNumber,
     );
   }
 
@@ -157,7 +182,9 @@ class BookingRepositoryImpl implements BookingRepository {
     required String accessToken,
   }) async {
     await _ensureCatalogsLoaded(accessToken);
-    return _farmersCache;
+    return _farmersCache.map(
+      (id, f) => MapEntry(id, (name: f.name, phone: f.phone)),
+    );
   }
 
   /// Fetches lightweight (`pageSize: 1`) total counts for each booking status chip.

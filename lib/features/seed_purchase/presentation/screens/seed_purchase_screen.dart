@@ -406,6 +406,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
       onRefresh: widget.controller.refreshPurchases,
       color: AppColors.canopy,
       child: ListView.separated(
+        key: const PageStorageKey<String>('seed_purchase_list_scroll'),
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

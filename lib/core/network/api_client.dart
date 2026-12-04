@@ -44,6 +44,7 @@ class ApiClient {
   final http.Client _httpClient;
   final AuthLocalDataSource localDataSource;
   final void Function()? onSessionExpired;
+  final void Function(AuthSession session)? onSessionUpdated;
 
   // Mutex lock for token refreshing
   Completer<String?>? _refreshCompleter;
@@ -53,6 +54,7 @@ class ApiClient {
     http.Client? httpClient,
     required this.localDataSource,
     this.onSessionExpired,
+    this.onSessionUpdated,
   }) : baseUrl = normalizeBaseUrl(baseUrl ?? defaultBaseUrl),
        _httpClient = httpClient ?? http.Client();
 
@@ -159,6 +161,28 @@ class ApiClient {
     );
   }
 
+  /// Sends a multipart request built freshly per attempt so 401 token refreshes
+  /// never reuse a consumed multipart stream.
+  Future<http.Response> sendMultipart(
+    Future<http.MultipartRequest> Function(String? token) buildRequest, {
+    Duration timeout = const Duration(seconds: 45),
+  }) async {
+    return _sendWithRetry(
+      () async {
+        final token = await localDataSource.getAccessToken();
+        final request = await buildRequest(token);
+        if (token != null && token.isNotEmpty) {
+          request.headers.putIfAbsent('Authorization', () => 'Bearer $token');
+        }
+        request.headers.putIfAbsent('Accept', () => 'application/json');
+        final streamed = await _httpClient.send(request);
+        return http.Response.fromStream(streamed);
+      },
+      timeout: timeout,
+      allowTransientRetry: false,
+    );
+  }
+
   Future<Map<String, String>> _buildHeaders(
     Map<String, String>? customHeaders,
   ) async {
@@ -176,7 +200,10 @@ class ApiClient {
     return headers;
   }
 
-  bool _isAccessTokenExpiring(String? token) {
+  bool _isAccessTokenExpiring(
+    String? token, {
+    Duration leadTime = const Duration(seconds: 60),
+  }) {
     if (token == null) return false;
     final parts = token.split('.');
     if (parts.length != 3) return false;
@@ -192,13 +219,37 @@ class ApiClient {
       final refreshBeforeEpoch =
           DateTime.now()
               .toUtc()
-              .add(const Duration(seconds: 30))
+              .add(leadTime)
               .millisecondsSinceEpoch ~/
           1000;
       return (payload['exp'] as num) <= refreshBeforeEpoch;
     } on FormatException {
       return false;
     }
+  }
+
+  /// Proactively refreshes the stored session when the access token is near
+  /// expiry, avoiding concurrent 401 storms on resume or long active sessions.
+  Future<bool> ensureFreshSession({
+    Duration threshold = const Duration(minutes: 2),
+  }) async {
+    final accessToken = await localDataSource.getAccessToken();
+    final refreshToken = await localDataSource.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+
+    final shouldRefresh =
+        accessToken == null ||
+        accessToken.isEmpty ||
+        _isAccessTokenExpiring(accessToken, leadTime: threshold);
+    if (!shouldRefresh) return true;
+
+    final result = await _refreshTokenWithLock();
+    if (result.isSuccess) return true;
+    if (result.isExpired) {
+      await _handleSessionExpired();
+      return false;
+    }
+    return false;
   }
 
   Future<void> _refreshExpiringAccessToken() async {
@@ -233,6 +284,7 @@ class ApiClient {
   }) async {
     await _refreshExpiringAccessToken();
 
+    final tokenBeforeRequest = await localDataSource.getAccessToken();
     http.Response response;
     var attempts = 0;
     while (true) {
@@ -263,6 +315,30 @@ class ApiClient {
     }
 
     if (response.statusCode == 401) {
+      // If another concurrent call already refreshed and stored a newer access
+      // token while this request was in flight, retry once without burning a
+      // single-use refresh token rotation.
+      final latestStoredToken = await localDataSource.getAccessToken();
+      if (latestStoredToken != null &&
+          latestStoredToken.isNotEmpty &&
+          latestStoredToken != tokenBeforeRequest) {
+        try {
+          return await requestFn().timeout(timeout);
+        } on SocketException catch (_) {
+          throw const AuthException(
+            message:
+                'Unable to connect. Please check your internet connection.',
+            isNetworkError: true,
+          );
+        } on TimeoutException catch (_) {
+          throw const AuthException(
+            message:
+                'The server is taking too long to respond. Please check your connection and try again.',
+            isNetworkError: true,
+          );
+        }
+      }
+
       // 401 received: Attempt silent token refresh
       final refreshResult = await _refreshTokenWithLock();
 
@@ -339,7 +415,7 @@ class ApiClient {
             },
             body: jsonEncode({'refresh_token': currentRefreshToken}),
           )
-          .timeout(const Duration(seconds: 35));
+          .timeout(const Duration(seconds: 45));
 
       if (refreshRes.statusCode >= 200 && refreshRes.statusCode < 300) {
         final decoded = jsonDecode(refreshRes.body);
@@ -348,12 +424,18 @@ class ApiClient {
             : null;
 
         if (data != null) {
-          final newSession = AuthSession.fromJson(data);
+          final parsed = AuthSession.fromJson(data);
+          final existingSession = await localDataSource.getSession();
+          final mergedUser = parsed.user.id.isNotEmpty
+              ? parsed.user
+              : (existingSession?.user ?? parsed.user);
+          final newSession = parsed.copyWith(user: mergedUser);
           final isRemembered = await localDataSource.isRemembered();
           await localDataSource.saveSession(
             newSession,
             rememberMe: isRemembered,
           );
+          onSessionUpdated?.call(newSession);
           _refreshCompleter!.complete(newSession.accessToken);
           return _RefreshOutcome.success(newSession.accessToken);
         }
@@ -364,6 +446,16 @@ class ApiClient {
           refreshRes.statusCode == 403 ||
           refreshRes.statusCode == 422 ||
           refreshRes.statusCode == 400) {
+        final latestRefresh = await localDataSource.getRefreshToken();
+        if (latestRefresh != null &&
+            latestRefresh.isNotEmpty &&
+            latestRefresh != currentRefreshToken) {
+          final latestAccess = await localDataSource.getAccessToken();
+          _refreshCompleter!.complete(latestAccess);
+          if (latestAccess != null && latestAccess.isNotEmpty) {
+            return _RefreshOutcome.success(latestAccess);
+          }
+        }
         _refreshCompleter!.complete(null);
         return const _RefreshOutcome.expired(
           'Refresh token invalid or expired.',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
 import 'package:agriflow_admin/core/utils/app_dates.dart';
@@ -6,12 +7,13 @@ import 'package:agriflow_admin/core/widgets/detail_row.dart';
 import 'package:agriflow_admin/core/widgets/status_pill.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
 
-class BookingDetailSheet extends StatelessWidget {
+class BookingDetailSheet extends StatefulWidget {
   final BookingItem item;
   final bool isActionInFlight;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback? onInspect;
+  final void Function(String phone)? onCallFarmer;
 
   const BookingDetailSheet({
     super.key,
@@ -20,20 +22,62 @@ class BookingDetailSheet extends StatelessWidget {
     required this.onApprove,
     required this.onReject,
     this.onInspect,
+    this.onCallFarmer,
   });
 
   @override
+  State<BookingDetailSheet> createState() => _BookingDetailSheetState();
+}
+
+class _BookingDetailSheetState extends State<BookingDetailSheet> {
+  bool _showMoreDetails = false;
+
+  Future<void> _callPhone(BuildContext context, String rawPhone) async {
+    final trimmed = rawPhone.trim();
+    if (trimmed.isEmpty) return;
+    if (widget.onCallFarmer != null) {
+      widget.onCallFarmer!(trimmed);
+      return;
+    }
+    final clean = trimmed.replaceAll(RegExp(r'[^\d+]'), '');
+    if (clean.isEmpty) return;
+    final uri = Uri(scheme: 'tel', path: clean);
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open phone dialer.'),
+            backgroundColor: AppColors.text,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final item = widget.item;
+    final maxHeight = MediaQuery.of(context).size.height * 0.88;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           // Header Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -98,33 +142,84 @@ class BookingDetailSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.displayName,
-                        style: AppTypography.bodyMedium(
-                          color: AppColors.text,
-                        ).copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      if (item.displayPhone.isNotEmpty)
-                        Text(
-                          item.displayPhone,
-                          style: AppTypography.caption(
-                            color: AppColors.textMuted,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.displayName,
+                            style: AppTypography.bodyMedium(
+                              color: AppColors.text,
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
-                        ),
-                      Text(
-                        'ID: ${item.farmerId.length > 8 ? item.farmerId.substring(0, 8) : item.farmerId}',
-                        style: AppTypography.caption(
-                          color: AppColors.textFaint,
-                        ),
+                          if (item.displayPhone.isNotEmpty)
+                            Text(
+                              item.displayPhone,
+                              style: AppTypography.caption(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          if (item.enrichedFarmerVillage != null &&
+                              item.enrichedFarmerVillage!.trim().isNotEmpty)
+                            Text(
+                              item.enrichedFarmerVillage!.trim(),
+                              style: AppTypography.caption(
+                                color: AppColors.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          Text(
+                            'ID: ${item.farmerId.length > 8 ? item.farmerId.substring(0, 8) : item.farmerId}',
+                            style: AppTypography.caption(
+                              color: AppColors.textFaint,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                StatusPill.fromStatus(item.status),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        StatusPill.fromStatus(item.status),
+                        if (item.displayPhone.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          InkWell(
+                            key: const Key('booking_call_farmer_btn'),
+                            onTap: () => _callPhone(context, item.displayPhone),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.canopy.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.phone_rounded,
+                                    size: 13,
+                                    color: AppColors.canopyDeep,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Call',
+                                    style: AppTypography.caption(
+                                      color: AppColors.canopyDeep,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
               ],
             ),
           ),
@@ -150,11 +245,89 @@ class BookingDetailSheet extends StatelessWidget {
           if (item.notes != null && item.notes!.isNotEmpty)
             DetailRow('Notes', item.notes!),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          InkWell(
+            key: const Key('booking_more_details_btn'),
+            onTap: () => setState(() => _showMoreDetails = !_showMoreDetails),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _showMoreDetails ? 'Hide More Details' : 'More Details',
+                    style: AppTypography.bodySmall(
+                      color: AppColors.adminNavy,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Icon(
+                    _showMoreDetails
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: AppColors.adminNavy,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_showMoreDetails) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DetailRow('Booked By', item.displayName),
+                  DetailRow(
+                    'Contact Number',
+                    item.displayPhone.isNotEmpty
+                        ? item.displayPhone
+                        : 'Not provided',
+                  ),
+                  DetailRow(
+                    'Farmer Address',
+                    (item.enrichedFarmerVillage != null &&
+                            item.enrichedFarmerVillage!.trim().isNotEmpty)
+                        ? item.enrichedFarmerVillage!.trim()
+                        : 'Not provided',
+                  ),
+                  DetailRow('Farmer ID', item.farmerId),
+                  DetailRow('Booking ID', item.id),
+                  if (item.warehouseSlotId != null &&
+                      item.warehouseSlotId!.isNotEmpty)
+                    DetailRow('Slot ID', item.warehouseSlotId!),
+                  if (item.grainSaleId != null &&
+                      item.grainSaleId!.isNotEmpty)
+                    DetailRow('Grain Sale ID', item.grainSaleId!),
+                  if (item.enrichedWarehouseContact != null &&
+                      item.enrichedWarehouseContact!.trim().isNotEmpty)
+                    DetailRow(
+                      'Warehouse Contact',
+                      item.enrichedWarehouseContact!.trim(),
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 20),
 
           // Actions
           if (item.isPending) ...[
-            if (isActionInFlight)
+            if (widget.isActionInFlight)
               const Center(
                 child: CircularProgressIndicator(color: AppColors.canopy),
               )
@@ -163,7 +336,7 @@ class BookingDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onReject,
+                      onPressed: widget.onReject,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.bad,
                         side: const BorderSide(color: Color(0xFFFCA5A5)),
@@ -181,7 +354,7 @@ class BookingDetailSheet extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: onApprove,
+                      onPressed: widget.onApprove,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.canopy,
                         foregroundColor: Colors.white,
@@ -199,8 +372,8 @@ class BookingDetailSheet extends StatelessWidget {
                   ),
                 ],
               ),
-          ] else if (item.isDelivered && onInspect != null) ...[
-            if (isActionInFlight)
+          ] else if (item.isDelivered && widget.onInspect != null) ...[
+            if (widget.isActionInFlight)
               const Center(
                 child: CircularProgressIndicator(color: AppColors.canopy),
               )
@@ -209,7 +382,7 @@ class BookingDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   key: const Key('booking_inspect_btn'),
-                  onPressed: onInspect,
+                  onPressed: widget.onInspect,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.canopy,
                     foregroundColor: Colors.white,
@@ -227,6 +400,8 @@ class BookingDetailSheet extends StatelessWidget {
               ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }
