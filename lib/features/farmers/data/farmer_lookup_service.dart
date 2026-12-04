@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:agriflow_admin/core/network/api_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -61,8 +62,9 @@ class FarmerLookupService {
     required http.Client client,
   }) async {
     try {
+      final normalizedBase = ApiClient.normalizeBaseUrl(baseUrl);
       final uri = Uri.parse(
-        '$baseUrl$apiPrefix/farmers',
+        '$normalizedBase$apiPrefix/farmers',
       ).replace(queryParameters: {'page': '1', 'page_size': '100'});
       final response = await client
           .get(
@@ -72,7 +74,7 @@ class FarmerLookupService {
               'Authorization': 'Bearer $accessToken',
             },
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 25));
       if (response.statusCode != 200) return null;
 
       final decoded = jsonDecode(response.body);

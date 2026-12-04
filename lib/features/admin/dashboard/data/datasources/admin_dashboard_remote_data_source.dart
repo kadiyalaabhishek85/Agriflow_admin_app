@@ -25,7 +25,9 @@ class FastApiAdminDashboardRemoteDataSource
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _get(
@@ -68,7 +70,7 @@ class FastApiAdminDashboardRemoteDataSource
       final dashboardResponse = await _get(
         '/admin/dashboard',
         accessToken: accessToken,
-        timeout: const Duration(seconds: 25),
+        timeout: const Duration(seconds: 35),
       );
 
       final dashboardJson = _parseResponse(dashboardResponse);
@@ -114,7 +116,7 @@ class FastApiAdminDashboardRemoteDataSource
           '/public/market-rates',
           accessToken: accessToken,
           authenticated: false,
-          timeout: const Duration(seconds: 8),
+          timeout: const Duration(seconds: 20),
         );
         if (ratesResponse.statusCode == 200) {
           final ratesJson = jsonDecode(ratesResponse.body);
@@ -188,7 +190,7 @@ class FastApiAdminDashboardRemoteDataSource
               '/admin/reports/monthly',
               accessToken: accessToken,
               queryParams: {'month': m},
-              timeout: const Duration(seconds: 8),
+              timeout: const Duration(seconds: 20),
             );
             if (repRes.statusCode == 401) {
               sawUnauthorized = true;
@@ -264,7 +266,7 @@ class FastApiAdminDashboardRemoteDataSource
         final visitsRes = await _get(
           '/farm-visits',
           accessToken: accessToken,
-          timeout: const Duration(seconds: 10),
+          timeout: const Duration(seconds: 20),
         );
         if (visitsRes.statusCode == 401) {
           throw const AuthException(
@@ -308,7 +310,7 @@ class FastApiAdminDashboardRemoteDataSource
         final whRes = await _get(
           '/warehouses',
           accessToken: accessToken,
-          timeout: const Duration(seconds: 10),
+          timeout: const Duration(seconds: 20),
         );
         if (whRes.statusCode == 401) {
           throw const AuthException(
@@ -360,7 +362,7 @@ class FastApiAdminDashboardRemoteDataSource
           '/admin/audit-logs',
           accessToken: accessToken,
           queryParams: {'page': '1', 'page_size': '5'},
-          timeout: const Duration(seconds: 10),
+          timeout: const Duration(seconds: 20),
         );
         if (auditRes.statusCode == 401) {
           throw const AuthException(

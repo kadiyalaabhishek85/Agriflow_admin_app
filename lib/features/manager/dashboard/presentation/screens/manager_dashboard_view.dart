@@ -264,13 +264,6 @@ class ManagerDashboardView extends StatelessWidget {
         NavDestination.warehouse.id,
       ),
       (
-        'Billing',
-        Icons.receipt_long_outlined,
-        AppColors.canopyDeep,
-        const Color(0xFFF0F8EC),
-        NavDestination.billing.id,
-      ),
-      (
         'Market Rates',
         Icons.trending_up_rounded,
         AppColors.amber,
@@ -294,10 +287,10 @@ class ManagerDashboardView extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           itemCount: tools.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 0.85,
+            crossAxisCount: 3,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.1,
           ),
           itemBuilder: (context, index) {
             final tool = tools[index];

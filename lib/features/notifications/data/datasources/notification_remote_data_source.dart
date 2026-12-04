@@ -60,7 +60,9 @@ class FastApiNotificationRemoteDataSource
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Uri _uri(String path, [Map<String, dynamic>? queryParams]) {
@@ -95,7 +97,7 @@ class FastApiNotificationRemoteDataSource
     String path, {
     Map<String, dynamic>? queryParams,
     required String accessToken,
-    Duration timeout = const Duration(seconds: 12),
+    Duration timeout = const Duration(seconds: 25),
   }) {
     if (apiClient != null) {
       final target = _pathWithQuery(path, queryParams);
@@ -140,7 +142,7 @@ class FastApiNotificationRemoteDataSource
         'order': 'desc',
       },
       accessToken: accessToken,
-      timeout: const Duration(seconds: 12),
+      timeout: const Duration(seconds: 25),
     );
 
     if (response.statusCode == 200) {
@@ -169,7 +171,7 @@ class FastApiNotificationRemoteDataSource
       'GET',
       '/notifications/unread-count',
       accessToken: accessToken,
-      timeout: const Duration(seconds: 10),
+      timeout: const Duration(seconds: 25),
     );
 
     if (response.statusCode == 200) {
@@ -204,7 +206,7 @@ class FastApiNotificationRemoteDataSource
       'PATCH',
       '/notifications/$notificationId/read',
       accessToken: accessToken,
-      timeout: const Duration(seconds: 10),
+      timeout: const Duration(seconds: 25),
     );
 
     if (response.statusCode != 200) {
@@ -220,7 +222,7 @@ class FastApiNotificationRemoteDataSource
       'PATCH',
       '/notifications/read-all',
       accessToken: accessToken,
-      timeout: const Duration(seconds: 10),
+      timeout: const Duration(seconds: 25),
     );
 
     if (response.statusCode != 200) {
@@ -236,7 +238,7 @@ class FastApiNotificationRemoteDataSource
       'POST',
       '/events/ticket',
       accessToken: accessToken,
-      timeout: const Duration(seconds: 10),
+      timeout: const Duration(seconds: 25),
     );
 
     if (response.statusCode == 200) {

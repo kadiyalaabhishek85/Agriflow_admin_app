@@ -397,6 +397,30 @@ void main() {
     );
 
     test(
+      'normalizeBaseUrl prevents duplicate /api/v1 when baseUrl includes /api/v1 or trailing slash',
+      () {
+        final localDataSource = MockAuthLocalDataSource();
+        final c1 = ApiClient(
+          baseUrl: 'https://agriflow-backend-760e.onrender.com/',
+          localDataSource: localDataSource,
+        );
+        expect(
+          c1.buildUri('/admin/dashboard').toString(),
+          'https://agriflow-backend-760e.onrender.com/api/v1/admin/dashboard',
+        );
+
+        final c2 = ApiClient(
+          baseUrl: 'http://10.0.2.2:8000/api/v1/',
+          localDataSource: localDataSource,
+        );
+        expect(
+          c2.buildUri('/api/v1/auth/login').toString(),
+          'http://10.0.2.2:8000/api/v1/auth/login',
+        );
+      },
+    );
+
+    test(
       'GET safely retries once after transient network error and succeeds',
       () async {
         final localDataSource = MockAuthLocalDataSource(

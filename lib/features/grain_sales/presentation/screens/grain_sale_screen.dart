@@ -88,10 +88,14 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
       isSubmitting: widget.controller.isSubmitting,
       errorMessage: () => widget.controller.errorMessage,
       onReview: () async {
+        double? adjustedPricePerKg;
+        double? adjustedTotalAmount;
         final yieldUpdated = await UpdateYieldSheet.show(
           context: context,
           goodMaterialKg: saleItem.goodMaterialKg,
           wastageKg: saleItem.wastageKg,
+          pricePerKg: saleItem.pricePerKg,
+          totalAmount: saleItem.totalAmount,
           isSubmitting: widget.controller.isSubmitting,
           errorMessage: () => widget.controller.errorMessage,
           onSubmit: ({required goodMaterialKg, required wastageKg}) {
@@ -101,12 +105,30 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
               wastageKg: wastageKg,
             );
           },
+          onSubmitWithAmount: ({
+            required goodMaterialKg,
+            required wastageKg,
+            pricePerKg,
+            totalAmount,
+          }) {
+            adjustedPricePerKg = pricePerKg;
+            adjustedTotalAmount = totalAmount;
+            return widget.controller.updateGrainYield(
+              saleId: saleItem.id,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+              pricePerKg: pricePerKg,
+              totalAmount: totalAmount,
+            );
+          },
         );
         if (yieldUpdated != true || !context.mounted) return;
 
         final success = await widget.controller.reviewGrainSale(
           saleId: saleItem.id,
           approve: true,
+          pricePerKg: adjustedPricePerKg,
+          totalAmount: adjustedTotalAmount,
         );
         if (!context.mounted) return;
         if (success) {
@@ -154,6 +176,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
           context: context,
           goodMaterialKg: saleItem.goodMaterialKg,
           wastageKg: saleItem.wastageKg,
+          pricePerKg: saleItem.pricePerKg,
+          totalAmount: saleItem.totalAmount,
           isSubmitting: widget.controller.isSubmitting,
           errorMessage: () => widget.controller.errorMessage,
           onSubmit: ({required goodMaterialKg, required wastageKg}) {
@@ -161,6 +185,20 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
               saleId: saleItem.id,
               goodMaterialKg: goodMaterialKg,
               wastageKg: wastageKg,
+            );
+          },
+          onSubmitWithAmount: ({
+            required goodMaterialKg,
+            required wastageKg,
+            pricePerKg,
+            totalAmount,
+          }) {
+            return widget.controller.updateGrainYield(
+              saleId: saleItem.id,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+              pricePerKg: pricePerKg,
+              totalAmount: totalAmount,
             );
           },
         );
@@ -224,7 +262,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
       key: Key('grain_chip_$filterKey'),
       onTap: () => widget.controller.setFilter(filterKey),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: isActive ? AppColors.adminNavyDeep : AppColors.surface,
           borderRadius: BorderRadius.circular(20),
@@ -239,7 +277,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
               AppTypography.caption(
                 color: isActive ? Colors.white : AppColors.textMuted,
               ).copyWith(
-                fontSize: 10.5,
+                fontSize: 11.5,
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
               ),
         ),
@@ -311,7 +349,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
       key: const Key('grain_show_more_filters'),
       onTap: _showAllFilters,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
@@ -324,12 +362,12 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
               'Show more',
               style: AppTypography.caption(
                 color: AppColors.textMuted,
-              ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+              ).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(width: 3),
+            const SizedBox(width: 4),
             const Icon(
               Icons.expand_more_rounded,
-              size: 14,
+              size: 15,
               color: AppColors.textMuted,
             ),
           ],
@@ -581,31 +619,37 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                           if (constraints.maxWidth >= 480) {
                             visibleFilterCount = 3;
                           }
-                          return SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _buildFilterChip(
-                                  _statusFilters[0].$1,
-                                  _statusFilters[0].$2,
-                                ),
-                                if (visibleFilterCount > 1) ...[
-                                  const SizedBox(width: 2),
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
                                   _buildFilterChip(
-                                    _statusFilters[1].$1,
-                                    _statusFilters[1].$2,
+                                    _statusFilters[0].$1,
+                                    _statusFilters[0].$2,
                                   ),
+                                  if (visibleFilterCount > 1) ...[
+                                    const SizedBox(width: 8),
+                                    _buildFilterChip(
+                                      _statusFilters[1].$1,
+                                      _statusFilters[1].$2,
+                                    ),
+                                  ],
+                                  if (visibleFilterCount > 2) ...[
+                                    const SizedBox(width: 8),
+                                    _buildFilterChip(
+                                      _statusFilters[2].$1,
+                                      _statusFilters[2].$2,
+                                    ),
+                                  ],
+                                  const SizedBox(width: 8),
+                                  _buildMoreFiltersButton(),
                                 ],
-                                if (visibleFilterCount > 2) ...[
-                                  const SizedBox(width: 2),
-                                  _buildFilterChip(
-                                    _statusFilters[2].$1,
-                                    _statusFilters[2].$2,
-                                  ),
-                                ],
-                                const SizedBox(width: 2),
-                                _buildMoreFiltersButton(),
-                              ],
+                              ),
                             ),
                           );
                         },

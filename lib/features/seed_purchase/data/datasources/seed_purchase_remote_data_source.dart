@@ -44,7 +44,9 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(
@@ -55,7 +57,7 @@ class SeedPurchaseRemoteDataSourceImpl implements SeedPurchaseRemoteDataSource {
     Object? body,
   }) async {
     final uri = _uri(path, queryParams);
-    const timeout = Duration(seconds: 25);
+    const timeout = Duration(seconds: 30);
     try {
       final authClient = apiClient;
       if (authClient != null) {

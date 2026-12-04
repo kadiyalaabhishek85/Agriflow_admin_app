@@ -24,6 +24,22 @@ class ApiClient {
   );
   static const String apiPrefix = '/api/v1';
 
+  /// Ensures [raw] has no trailing slash or duplicate `/api/v1` suffix so
+  /// `/api/v1` appears exactly once in every API request.
+  static String normalizeBaseUrl(String raw) {
+    var trimmed = raw.trim();
+    while (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    if (trimmed.toLowerCase().endsWith(apiPrefix)) {
+      trimmed = trimmed.substring(0, trimmed.length - apiPrefix.length);
+      while (trimmed.endsWith('/')) {
+        trimmed = trimmed.substring(0, trimmed.length - 1);
+      }
+    }
+    return trimmed;
+  }
+
   final String baseUrl;
   final http.Client _httpClient;
   final AuthLocalDataSource localDataSource;
@@ -37,11 +53,17 @@ class ApiClient {
     http.Client? httpClient,
     required this.localDataSource,
     this.onSessionExpired,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = normalizeBaseUrl(baseUrl ?? defaultBaseUrl),
        _httpClient = httpClient ?? http.Client();
 
   Uri buildUri(String path, [Map<String, dynamic>? queryParams]) {
-    final base = Uri.parse('$baseUrl$apiPrefix$path');
+    var normalizedPath = path.startsWith('/') ? path : '/$path';
+    if (normalizedPath == apiPrefix) {
+      normalizedPath = '';
+    } else if (normalizedPath.startsWith('$apiPrefix/')) {
+      normalizedPath = normalizedPath.substring(apiPrefix.length);
+    }
+    final base = Uri.parse('$baseUrl$apiPrefix$normalizedPath');
     if (queryParams != null && queryParams.isNotEmpty) {
       final sanitized = <String, dynamic>{};
       queryParams.forEach((key, value) {
@@ -70,7 +92,7 @@ class ApiClient {
   Future<http.Response> get(
     dynamic url, {
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 45),
   }) async {
     final uri = _resolveUri(url);
     return _sendWithRetry(
@@ -85,7 +107,7 @@ class ApiClient {
     dynamic url, {
     Map<String, String>? headers,
     Object? body,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 45),
   }) async {
     final uri = _resolveUri(url);
     return _sendWithRetry(
@@ -104,7 +126,7 @@ class ApiClient {
     dynamic url, {
     Map<String, String>? headers,
     Object? body,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 45),
   }) async {
     final uri = _resolveUri(url);
     return _sendWithRetry(
@@ -123,7 +145,7 @@ class ApiClient {
     dynamic url, {
     Map<String, String>? headers,
     Object? body,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 45),
   }) async {
     final uri = _resolveUri(url);
     return _sendWithRetry(
@@ -307,7 +329,7 @@ class ApiClient {
         return const _RefreshOutcome.expired('No refresh token available.');
       }
 
-      final refreshUri = Uri.parse('$baseUrl$apiPrefix/auth/refresh');
+      final refreshUri = buildUri('/auth/refresh');
       final refreshRes = await _httpClient
           .post(
             refreshUri,
@@ -317,7 +339,7 @@ class ApiClient {
             },
             body: jsonEncode({'refresh_token': currentRefreshToken}),
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 35));
 
       if (refreshRes.statusCode >= 200 && refreshRes.statusCode < 300) {
         final decoded = jsonDecode(refreshRes.body);

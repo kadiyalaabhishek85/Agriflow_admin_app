@@ -24,7 +24,9 @@ class FastApiManagerRemoteDataSource implements ManagerRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(

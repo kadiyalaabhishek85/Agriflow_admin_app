@@ -73,7 +73,9 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(
@@ -84,7 +86,7 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     Object? body,
   }) async {
     final uri = _uri(path, queryParameters);
-    const timeout = Duration(seconds: 15);
+    const timeout = Duration(seconds: 30);
     try {
       final authClient = apiClient;
       if (authClient != null) {
@@ -300,6 +302,26 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     required double badQuantityKg,
     bool approve = true,
     String? rejectionReason,
+  }) => reviewGrainSaleWithAmount(
+    accessToken: accessToken,
+    saleId: saleId,
+    bookingSlotId: bookingSlotId,
+    goodQuantityKg: goodQuantityKg,
+    badQuantityKg: badQuantityKg,
+    approve: approve,
+    rejectionReason: rejectionReason,
+  );
+
+  Future<GrainSaleItem> reviewGrainSaleWithAmount({
+    required String accessToken,
+    required String saleId,
+    String? bookingSlotId,
+    required double goodQuantityKg,
+    required double badQuantityKg,
+    bool approve = true,
+    String? rejectionReason,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
     final payload = <String, dynamic>{
       if (bookingSlotId != null && bookingSlotId.isNotEmpty)
@@ -309,6 +331,8 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
       'approve': approve,
       if (rejectionReason != null && rejectionReason.trim().isNotEmpty)
         'rejection_reason': rejectionReason.trim(),
+      'price_per_kg': ?pricePerKg,
+      'total_amount': ?totalAmount,
     };
 
     final response = await _send(
@@ -360,10 +384,26 @@ class FastApiGrainSaleRemoteDataSource implements GrainSaleRemoteDataSource {
     required String saleId,
     required double goodMaterialKg,
     required double wastageKg,
+  }) => updateGrainYieldWithAmount(
+    accessToken: accessToken,
+    saleId: saleId,
+    goodMaterialKg: goodMaterialKg,
+    wastageKg: wastageKg,
+  );
+
+  Future<GrainSaleItem> updateGrainYieldWithAmount({
+    required String accessToken,
+    required String saleId,
+    required double goodMaterialKg,
+    required double wastageKg,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
     final payload = <String, dynamic>{
       'good_material_kg': goodMaterialKg,
       'wastage_kg': wastageKg,
+      'price_per_kg': ?pricePerKg,
+      'total_amount': ?totalAmount,
     };
 
     final response = await _send(

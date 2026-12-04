@@ -739,7 +739,7 @@ void main() {
     );
 
     testWidgets(
-      'Tapping Billing & Invoices in Manager drawer switches to BillingScreen',
+      'Manager drawer hides Billing & Invoices',
       (tester) async {
         tester.view.physicalSize = const Size(412, 860);
         tester.view.devicePixelRatio = 1.0;
@@ -760,15 +760,14 @@ void main() {
         await tester.pumpAndSettle();
 
         final drawerFinder = find.byType(CustomDrawer);
-        await tester.tap(
+        expect(
           find.descendant(
             of: drawerFinder,
             matching: find.text('Billing & Invoices'),
           ),
+          findsNothing,
         );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(BillingScreen), findsOneWidget);
+        expect(find.byType(BillingScreen), findsNothing);
       },
     );
 

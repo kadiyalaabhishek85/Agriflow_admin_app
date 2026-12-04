@@ -90,7 +90,9 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(
@@ -98,7 +100,7 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
     Uri uri, {
     required String accessToken,
     Object? body,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     try {
       final authClient = apiClient;

@@ -158,10 +158,11 @@ class CustomDrawer extends StatelessWidget {
                     context,
                     destination: NavDestination.bookingSlot,
                   ),
-                  _buildDrawerItem(
-                    context,
-                    destination: NavDestination.billing,
-                  ),
+                  if (role.isAdmin)
+                    _buildDrawerItem(
+                      context,
+                      destination: NavDestination.billing,
+                    ),
                   _buildDrawerItem(
                     context,
                     destination: NavDestination.farmVisits,

@@ -26,13 +26,15 @@ class FastApiManagerDashboardRemoteDataSource
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _get(
     String path, {
     required String accessToken,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 30),
     bool authenticated = true,
   }) async {
     final uri = _uri(path);
@@ -71,11 +73,21 @@ class FastApiManagerDashboardRemoteDataSource
       int visitsScheduled = 0;
       int grainSalesTotal = 0;
       double revenueMtd = 0.0;
+      var successfulSections = 0;
+      Object? lastError;
 
       // 1. Seed Purchases
       try {
         final seedRes = await _get('/seed-purchases', accessToken: accessToken);
+        if (seedRes.statusCode == 401) {
+          throw const AuthException(
+            message: 'Your session has expired. Please log in again.',
+            statusCode: 401,
+            errorCode: 'SESSION_EXPIRED',
+          );
+        }
         if (seedRes.statusCode == 200) {
+          successfulSections++;
           final sJson = jsonDecode(seedRes.body);
           final items = (sJson['data'] is List) ? sJson['data'] as List : [];
           if (sJson['pagination'] != null &&
@@ -96,13 +108,30 @@ class FastApiManagerDashboardRemoteDataSource
                 local.month == today.month &&
                 local.day == today.day;
           }).length;
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${seedRes.statusCode}).',
+            statusCode: seedRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
 
       // 2. Bookings
       try {
         final bookRes = await _get('/bookings', accessToken: accessToken);
+        if (bookRes.statusCode == 401) {
+          throw const AuthException(
+            message: 'Your session has expired. Please log in again.',
+            statusCode: 401,
+            errorCode: 'SESSION_EXPIRED',
+          );
+        }
         if (bookRes.statusCode == 200) {
+          successfulSections++;
           final bJson = jsonDecode(bookRes.body);
           if (bJson['pagination'] != null &&
               bJson['pagination']['total'] != null) {
@@ -110,26 +139,60 @@ class FastApiManagerDashboardRemoteDataSource
           } else if (bJson['data'] is List) {
             bookingsTotal = (bJson['data'] as List).length;
           }
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${bookRes.statusCode}).',
+            statusCode: bookRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
 
       // 3. Farm Visits
       try {
         final visitRes = await _get('/farm-visits', accessToken: accessToken);
+        if (visitRes.statusCode == 401) {
+          throw const AuthException(
+            message: 'Your session has expired. Please log in again.',
+            statusCode: 401,
+            errorCode: 'SESSION_EXPIRED',
+          );
+        }
         if (visitRes.statusCode == 200) {
+          successfulSections++;
           final vJson = jsonDecode(visitRes.body);
           final items = (vJson['data'] is List) ? vJson['data'] as List : [];
           farmVisitsCount = items.length;
           visitsScheduled = items
               .where((v) => v['status'] == 'scheduled')
               .length;
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${visitRes.statusCode}).',
+            statusCode: visitRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
 
       // 4. Grain Sales
       try {
         final saleRes = await _get('/grain-sales', accessToken: accessToken);
+        if (saleRes.statusCode == 401) {
+          throw const AuthException(
+            message: 'Your session has expired. Please log in again.',
+            statusCode: 401,
+            errorCode: 'SESSION_EXPIRED',
+          );
+        }
         if (saleRes.statusCode == 200) {
+          successfulSections++;
           final gJson = jsonDecode(saleRes.body);
           if (gJson['pagination'] != null &&
               gJson['pagination']['total'] != null) {
@@ -137,8 +200,17 @@ class FastApiManagerDashboardRemoteDataSource
           } else if (gJson['data'] is List) {
             grainSalesTotal = (gJson['data'] as List).length;
           }
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${saleRes.statusCode}).',
+            statusCode: saleRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
 
       // 5. Mandi Rates
       List<MandiRateItem> mandiRates = [];
@@ -146,10 +218,11 @@ class FastApiManagerDashboardRemoteDataSource
         final ratesRes = await _get(
           '/public/market-rates',
           accessToken: accessToken,
-          timeout: const Duration(seconds: 10),
+          timeout: const Duration(seconds: 25),
           authenticated: false,
         );
         if (ratesRes.statusCode == 200) {
+          successfulSections++;
           final rJson = jsonDecode(ratesRes.body);
           final list = (rJson is Map && rJson['data'] is List)
               ? rJson['data'] as List
@@ -157,8 +230,17 @@ class FastApiManagerDashboardRemoteDataSource
           mandiRates = list
               .map((i) => MandiRateItem.fromJson(i as Map<String, dynamic>))
               .toList();
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${ratesRes.statusCode}).',
+            statusCode: ratesRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
 
       // 6. Recent Notifications
       List<ManagerNotificationItem> notifications = [];
@@ -166,9 +248,17 @@ class FastApiManagerDashboardRemoteDataSource
         final notifRes = await _get(
           '/notifications',
           accessToken: accessToken,
-          timeout: const Duration(seconds: 10),
+          timeout: const Duration(seconds: 25),
         );
+        if (notifRes.statusCode == 401) {
+          throw const AuthException(
+            message: 'Your session has expired. Please log in again.',
+            statusCode: 401,
+            errorCode: 'SESSION_EXPIRED',
+          );
+        }
         if (notifRes.statusCode == 200) {
+          successfulSections++;
           final nJson = jsonDecode(notifRes.body);
           final list = (nJson['data'] is List) ? nJson['data'] as List : [];
           notifications = list
@@ -177,8 +267,27 @@ class FastApiManagerDashboardRemoteDataSource
                     ManagerNotificationItem.fromJson(i as Map<String, dynamic>),
               )
               .toList();
+        } else {
+          lastError = AuthException(
+            message: 'Dashboard request failed (HTTP ${notifRes.statusCode}).',
+            statusCode: notifRes.statusCode,
+          );
         }
-      } catch (_) {}
+      } on AuthException {
+        rethrow;
+      } catch (e) {
+        lastError = e;
+      }
+
+      if (successfulSections == 0 && lastError != null) {
+        if (lastError is SocketException) throw lastError;
+        if (lastError is TimeoutException) throw lastError;
+        if (lastError is AuthException) throw lastError;
+        throw AuthException(
+          message: 'Unable to load dashboard data. Please try again.',
+          isNetworkError: lastError is http.ClientException,
+        );
+      }
 
       return ManagerDashboardData(
         pendingSeedOrders: pendingSeeds,

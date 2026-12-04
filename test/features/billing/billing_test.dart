@@ -1274,7 +1274,7 @@ void main() {
     });
 
     testWidgets(
-      'ManagerShell routes to BillingScreen when NavDestination.billing is selected',
+      'ManagerShell hides Billing & Invoices in drawer',
       (tester) async {
         final mockDs = _MockBillingRemoteDataSource();
         mockDs.transactionsToReturn = [sampleTransactionCredit];
@@ -1303,14 +1303,8 @@ void main() {
         scaffoldState.openDrawer();
         await tester.pumpAndSettle();
 
-        // Tap "Billing & Invoices" in drawer
-        final billingDrawerItem = find.text('Billing & Invoices');
-        expect(billingDrawerItem, findsOneWidget);
-
-        await tester.tap(billingDrawerItem);
-        await tester.pumpAndSettle();
-
-        expect(find.byType(BillingScreen), findsOneWidget);
+        expect(find.text('Billing & Invoices'), findsNothing);
+        expect(find.byType(BillingScreen), findsNothing);
       },
     );
 

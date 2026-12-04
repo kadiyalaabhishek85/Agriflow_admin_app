@@ -26,7 +26,9 @@ class FastApiReportRemoteDataSource implements ReportRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Uri _uri(String path, [Map<String, String>? query]) =>

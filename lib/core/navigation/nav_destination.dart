@@ -85,6 +85,7 @@ class NavDestination {
     title: 'Billing & Invoices',
     icon: Icons.receipt_long_outlined,
     section: NavSection.operations,
+    adminOnly: true,
   );
 
   static const marketRates = NavDestination(

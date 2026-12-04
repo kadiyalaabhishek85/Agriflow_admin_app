@@ -161,21 +161,53 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
     required double badQuantityKg,
     bool approve = true,
     String? rejectionReason,
+  }) => reviewGrainSaleWithAmount(
+    accessToken: accessToken,
+    saleId: saleId,
+    goodQuantityKg: goodQuantityKg,
+    badQuantityKg: badQuantityKg,
+    approve: approve,
+    rejectionReason: rejectionReason,
+  );
+
+  Future<GrainSaleItem> reviewGrainSaleWithAmount({
+    required String accessToken,
+    required String saleId,
+    required double goodQuantityKg,
+    required double badQuantityKg,
+    bool approve = true,
+    String? rejectionReason,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
     final bookingSlotId = await _resolveBookingSlotId(
       accessToken: accessToken,
       saleId: saleId,
     );
 
-    final item = await remoteDataSource.reviewGrainSale(
-      accessToken: accessToken,
-      saleId: saleId,
-      bookingSlotId: bookingSlotId,
-      goodQuantityKg: goodQuantityKg,
-      badQuantityKg: badQuantityKg,
-      approve: approve,
-      rejectionReason: rejectionReason,
-    );
+    final remote = remoteDataSource;
+    final item = (remote is FastApiGrainSaleRemoteDataSource &&
+            (pricePerKg != null || totalAmount != null))
+        ? await remote.reviewGrainSaleWithAmount(
+            accessToken: accessToken,
+            saleId: saleId,
+            bookingSlotId: bookingSlotId,
+            goodQuantityKg: goodQuantityKg,
+            badQuantityKg: badQuantityKg,
+            approve: approve,
+            rejectionReason: rejectionReason,
+            pricePerKg: pricePerKg,
+            totalAmount: totalAmount,
+          )
+        : await remoteDataSource.reviewGrainSale(
+            accessToken: accessToken,
+            saleId: saleId,
+            bookingSlotId: bookingSlotId,
+            goodQuantityKg: goodQuantityKg,
+            badQuantityKg: badQuantityKg,
+            approve: approve,
+            rejectionReason: rejectionReason,
+          );
 
     final farmer = _farmerCache?[item.farmerId];
     if (farmer != null) {
@@ -217,13 +249,38 @@ class GrainSaleRepositoryImpl implements GrainSaleRepository {
     required String saleId,
     required double goodMaterialKg,
     required double wastageKg,
+  }) => updateGrainYieldWithAmount(
+    accessToken: accessToken,
+    saleId: saleId,
+    goodMaterialKg: goodMaterialKg,
+    wastageKg: wastageKg,
+  );
+
+  Future<GrainSaleItem> updateGrainYieldWithAmount({
+    required String accessToken,
+    required String saleId,
+    required double goodMaterialKg,
+    required double wastageKg,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
-    final item = await remoteDataSource.updateGrainYield(
-      accessToken: accessToken,
-      saleId: saleId,
-      goodMaterialKg: goodMaterialKg,
-      wastageKg: wastageKg,
-    );
+    final remote = remoteDataSource;
+    final item = (remote is FastApiGrainSaleRemoteDataSource &&
+            (pricePerKg != null || totalAmount != null))
+        ? await remote.updateGrainYieldWithAmount(
+            accessToken: accessToken,
+            saleId: saleId,
+            goodMaterialKg: goodMaterialKg,
+            wastageKg: wastageKg,
+            pricePerKg: pricePerKg,
+            totalAmount: totalAmount,
+          )
+        : await remoteDataSource.updateGrainYield(
+            accessToken: accessToken,
+            saleId: saleId,
+            goodMaterialKg: goodMaterialKg,
+            wastageKg: wastageKg,
+          );
 
     final farmer = _farmerCache?[item.farmerId];
     if (farmer != null) {

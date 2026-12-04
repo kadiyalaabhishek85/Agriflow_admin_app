@@ -110,6 +110,24 @@ void main() {
     },
   );
 
+  test(
+    'Manager dashboard surfaces error instead of silent zeros when all requests fail',
+    () async {
+      final client = http_testing.MockClient((request) async {
+        return http.Response('{"detail":"Service unavailable"}', 503);
+      });
+      final dataSource = FastApiManagerDashboardRemoteDataSource(
+        baseUrl: 'https://test.agriflow.com',
+        client: client,
+      );
+
+      await expectLater(
+        () => dataSource.fetchDashboardData(accessToken: 'manager-token'),
+        throwsA(isA<Exception>()),
+      );
+    },
+  );
+
   group('ManagerDashboardData Entity Tests', () {
     test('Constructs correctly with defaults and formats time ago', () {
       final item = ManagerNotificationItem(
@@ -321,7 +339,7 @@ void main() {
         expect(find.text('More Tools'), findsOneWidget);
         expect(find.text('Inventory'), findsOneWidget);
         expect(find.text('Warehouse'), findsOneWidget);
-        expect(find.text('Billing'), findsOneWidget);
+        expect(find.text('Billing'), findsNothing);
 
         // 7. Recent Notifications List
         expect(find.text('Recent Notifications'), findsOneWidget);

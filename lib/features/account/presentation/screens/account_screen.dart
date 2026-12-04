@@ -515,8 +515,11 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       _errorMessage = null;
     });
 
+    final resolvedBaseUrl = ApiClient.normalizeBaseUrl(
+      widget.apiClient?.baseUrl ?? ApiClient.defaultBaseUrl,
+    );
     final uri = Uri.parse(
-      '${ApiClient.defaultBaseUrl}/api/v1/auth/change-password',
+      '$resolvedBaseUrl/api/v1/auth/change-password',
     );
     final body = jsonEncode({
       'current_password': _currentPasswordController.text,
@@ -530,7 +533,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
         response = await authClient.post(
           uri,
           body: body,
-          timeout: const Duration(seconds: 15),
+          timeout: const Duration(seconds: 30),
         );
       } else {
         final client = widget.httpClient ?? http.Client();
@@ -544,7 +547,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
               },
               body: body,
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 30));
       }
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -802,7 +805,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       _errorMessage = null;
     });
 
-    final uri = Uri.parse('${ApiClient.defaultBaseUrl}/api/v1/users/me');
+    final resolvedBaseUrl = ApiClient.normalizeBaseUrl(
+      widget.apiClient?.baseUrl ?? ApiClient.defaultBaseUrl,
+    );
+    final uri = Uri.parse('$resolvedBaseUrl/api/v1/users/me');
     final email = _emailController.text.trim();
     final body = jsonEncode({
       'name': _nameController.text.trim(),
@@ -816,7 +822,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         response = await authClient.patch(
           uri,
           body: body,
-          timeout: const Duration(seconds: 15),
+          timeout: const Duration(seconds: 30),
         );
       } else {
         final client = widget.httpClient ?? http.Client();
@@ -830,7 +836,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               },
               body: body,
             )
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 30));
       }
 
       if (response.statusCode >= 200 && response.statusCode < 300) {

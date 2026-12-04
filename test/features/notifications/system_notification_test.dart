@@ -219,17 +219,16 @@ void main() {
     });
 
     test(
-      'no mapped destination is admin-only (role safety for both roles)',
+      'role safety for mapped destinations (billing is admin-only; others shared)',
       () {
-        const types = [
+        const sharedTypes = [
           'seed_purchase',
           'booking_slot',
           'farm_visit',
           'grain_sale',
-          'transaction',
           'bank_change_request',
         ];
-        for (final type in types) {
+        for (final type in sharedTypes) {
           final route = NotificationDestinationResolver.routeFor(type)!;
           expect(
             NavDestination.fromId(route).adminOnly,
@@ -249,6 +248,23 @@ void main() {
             route,
           );
         }
+
+        // Billing & Invoices was removed from Managers: Admins route to
+        // billing while Managers safely fall back to Notifications.
+        final txRoute = NotificationDestinationResolver.routeFor('transaction')!;
+        expect(NavDestination.fromId(txRoute).adminOnly, isTrue);
+        final txItem = NotificationItem.fromJson({
+          ..._seedItemJson,
+          'reference_type': 'transaction',
+        });
+        expect(
+          NotificationDestinationResolver.resolveRoute(txItem, isAdmin: true),
+          txRoute,
+        );
+        expect(
+          NotificationDestinationResolver.resolveRoute(txItem, isAdmin: false),
+          NavDestination.notifications.id,
+        );
       },
     );
   });

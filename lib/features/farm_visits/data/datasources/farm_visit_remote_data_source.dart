@@ -86,7 +86,9 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
     http.Client? client,
     this.apiClient,
     this.allowManagerDirectoryLookup = true,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(
@@ -95,7 +97,7 @@ class FarmVisitRemoteDataSourceImpl implements FarmVisitRemoteDataSource {
     required String accessToken,
     Map<String, dynamic>? queryParams,
     Object? body,
-    Duration timeout = const Duration(seconds: 25),
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     final uri = _uri(path, queryParams);
     try {

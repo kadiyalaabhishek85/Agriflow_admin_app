@@ -51,7 +51,6 @@ import 'package:agriflow_admin/features/warehouse/presentation/screens/warehouse
 import 'package:agriflow_admin/features/billing/data/datasources/fast_api_billing_remote_data_source.dart';
 import 'package:agriflow_admin/features/billing/data/repositories/billing_repository_impl.dart';
 import 'package:agriflow_admin/features/billing/presentation/controllers/billing_controller.dart';
-import 'package:agriflow_admin/features/billing/presentation/screens/billing_screen.dart';
 
 import 'package:agriflow_admin/features/market_rates/data/datasources/fast_api_market_rates_remote_data_source.dart';
 import 'package:agriflow_admin/features/market_rates/data/repositories/market_rates_repository_impl.dart';
@@ -612,14 +611,6 @@ class _ManagerShellState extends State<ManagerShell>
         controller: _warehouseController,
         isAdmin: false,
         onBack: _backToHome,
-      );
-    }
-
-    if (_currentRoute == NavDestination.billing.id) {
-      return BillingScreen(
-        controller: _billingController,
-        onBack: _backToHome,
-        isManagerRole: true,
       );
     }
 

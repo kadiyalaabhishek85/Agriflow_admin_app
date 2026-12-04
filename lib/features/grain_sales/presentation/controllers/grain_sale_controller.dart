@@ -331,6 +331,8 @@ class GrainSaleController extends ChangeNotifier {
     double? badQuantityKg,
     bool approve = true,
     String? rejectionReason,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
@@ -347,14 +349,27 @@ class GrainSaleController extends ChangeNotifier {
           badQuantityKg ??
           (double.tryParse(existingItem?.wastageKg ?? '0') ?? 0.0);
 
-      final updated = await repository.reviewGrainSale(
-        accessToken: accessToken,
-        saleId: saleId,
-        goodQuantityKg: goodQty,
-        badQuantityKg: badQty,
-        approve: approve,
-        rejectionReason: rejectionReason,
-      );
+      final repo = repository;
+      final updated = (repo is GrainSaleRepositoryImpl &&
+              (pricePerKg != null || totalAmount != null))
+          ? await repo.reviewGrainSaleWithAmount(
+              accessToken: accessToken,
+              saleId: saleId,
+              goodQuantityKg: goodQty,
+              badQuantityKg: badQty,
+              approve: approve,
+              rejectionReason: rejectionReason,
+              pricePerKg: pricePerKg,
+              totalAmount: totalAmount,
+            )
+          : await repository.reviewGrainSale(
+              accessToken: accessToken,
+              saleId: saleId,
+              goodQuantityKg: goodQty,
+              badQuantityKg: badQty,
+              approve: approve,
+              rejectionReason: rejectionReason,
+            );
 
       final oldStatus = existingItem?.status.toLowerCase();
       if (existingIndex != -1) {
@@ -442,23 +457,36 @@ class GrainSaleController extends ChangeNotifier {
     }
   }
 
-  /// Corrects yield quantities via PATCH /{id}/yield.
+  /// Corrects yield quantities and optionally price/payout amount via PATCH /{id}/yield.
   Future<bool> updateGrainYield({
     required String saleId,
     required double goodMaterialKg,
     required double wastageKg,
+    double? pricePerKg,
+    double? totalAmount,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final updated = await repository.updateGrainYield(
-        accessToken: accessToken,
-        saleId: saleId,
-        goodMaterialKg: goodMaterialKg,
-        wastageKg: wastageKg,
-      );
+      final repo = repository;
+      final updated = (repo is GrainSaleRepositoryImpl &&
+              (pricePerKg != null || totalAmount != null))
+          ? await repo.updateGrainYieldWithAmount(
+              accessToken: accessToken,
+              saleId: saleId,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+              pricePerKg: pricePerKg,
+              totalAmount: totalAmount,
+            )
+          : await repository.updateGrainYield(
+              accessToken: accessToken,
+              saleId: saleId,
+              goodMaterialKg: goodMaterialKg,
+              wastageKg: wastageKg,
+            );
 
       final index = _sales.indexWhere((s) => s.id == saleId);
       final oldStatus = index != -1 ? _sales[index].status.toLowerCase() : null;

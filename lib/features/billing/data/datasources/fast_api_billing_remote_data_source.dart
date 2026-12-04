@@ -24,7 +24,9 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Future<http.Response> _send(
@@ -33,7 +35,7 @@ class FastApiBillingRemoteDataSource implements BillingRemoteDataSource {
     required String accessToken,
     Map<String, dynamic>? queryParameters,
     Object? body,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 30),
   }) async {
     final uri = _uri(path, queryParameters);
     try {

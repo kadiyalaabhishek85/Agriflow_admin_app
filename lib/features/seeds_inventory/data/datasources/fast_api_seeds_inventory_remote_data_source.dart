@@ -100,7 +100,9 @@ class FastApiSeedsInventoryRemoteDataSource
     String? baseUrl,
     http.Client? client,
     this.apiClient,
-  }) : baseUrl = baseUrl ?? defaultBaseUrl,
+  }) : baseUrl = ApiClient.normalizeBaseUrl(
+         baseUrl ?? apiClient?.baseUrl ?? defaultBaseUrl,
+       ),
        client = client ?? http.Client();
 
   Uri _uri(String path) => Uri.parse('$baseUrl$apiPrefix$path');
@@ -118,7 +120,7 @@ class FastApiSeedsInventoryRemoteDataSource
     String path, {
     required String accessToken,
     Object? body,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 30),
     required String timeoutMessage,
   }) async {
     try {

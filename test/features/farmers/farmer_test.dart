@@ -840,11 +840,16 @@ void main() {
       },
     );
 
-    testWidgets('AddFarmerSheet validates required fields', (tester) async {
+    testWidgets('AddFarmerSheet validates required fields including address, land size, and farm location', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+
+      var submitCalls = 0;
+      String? capturedAddress;
+      double? capturedAcres;
+      String? capturedCropAddress;
 
       await tester.pumpWidget(
         _buildTestApp(
@@ -859,18 +864,50 @@ void main() {
                     String? address,
                     double? acresOfLand,
                     String? cropAddress,
-                  }) async => true,
+                  }) async {
+                    submitCalls++;
+                    capturedAddress = address;
+                    capturedAcres = acresOfLand;
+                    capturedCropAddress = cropAddress;
+                    return true;
+                  },
             ),
           ),
         ),
       );
 
       expect(find.text('REGISTER NEW FARMER'), findsOneWidget);
+      expect(find.text('Village / Address *'), findsOneWidget);
+      expect(find.text('Land Size (Acres) *'), findsOneWidget);
+      expect(find.text('Farm Location *'), findsOneWidget);
 
       await tester.tap(find.text('Register Farmer'));
       await tester.pump();
 
       expect(find.text('Please enter farmer full name'), findsOneWidget);
+      expect(find.text('Please enter village or address'), findsOneWidget);
+      expect(find.text('Please enter land size in acres'), findsOneWidget);
+      expect(find.text('Please enter farm location'), findsOneWidget);
+      expect(submitCalls, 0);
+
+      // Fill Name and Phone only -> still must not save while address/acres/location are blank
+      await tester.enterText(find.byType(TextField).at(0), 'Ramulu Naik');
+      await tester.enterText(find.byType(TextField).at(1), '9876543210');
+      await tester.tap(find.text('Register Farmer'));
+      await tester.pump();
+      expect(submitCalls, 0);
+
+      // Fill Village/Address, Land Size, and Farm Location -> saves cleanly
+      await tester.enterText(find.byType(TextField).at(4), 'Mothkur Village');
+      await tester.enterText(find.byType(TextField).at(5), '4.5');
+      await tester.enterText(find.byType(TextField).at(6), 'North Plot');
+      await tester.tap(find.text('Register Farmer'));
+      await tester.pumpAndSettle();
+
+      expect(submitCalls, 1);
+      expect(capturedAddress, 'Mothkur Village');
+      expect(capturedAcres, 4.5);
+      expect(capturedCropAddress, 'North Plot');
     });
 
     testWidgets('FarmerScreen renders Admin view with bank requests icon', (

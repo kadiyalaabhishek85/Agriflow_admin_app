@@ -29,7 +29,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
   final http.Client client;
 
   FastApiAuthRemoteDataSource({String? baseUrl, http.Client? client})
-    : baseUrl = baseUrl ?? defaultBaseUrl,
+    : baseUrl = ApiClient.normalizeBaseUrl(baseUrl ?? defaultBaseUrl),
       client = client ?? http.Client();
 
   Uri _uri(String path) => Uri.parse('$baseUrl$apiPrefix$path');
@@ -57,7 +57,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
             headers: _headers(),
             body: jsonEncode({'phone': phone.trim(), 'password': password}),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 45));
 
       final json = _parseResponse(response, isLogin: true);
       final data = json['data'] as Map<String, dynamic>? ?? json;
@@ -81,7 +81,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
     try {
       final response = await client
           .get(_uri('/users/me'), headers: _headers(token: accessToken))
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 30));
 
       final json = _parseResponse(response);
       final data = json['data'] as Map<String, dynamic>? ?? json;
@@ -108,7 +108,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
             headers: _headers(),
             body: jsonEncode({'refresh_token': refreshToken}),
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 30));
 
       final json = _parseResponse(response);
       final data = json['data'] as Map<String, dynamic>? ?? json;
@@ -156,7 +156,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
             headers: _headers(),
             body: jsonEncode({'phone': phone.trim()}),
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 30));
 
       _parseResponse(response);
     } on SocketException catch (_) {
@@ -184,7 +184,7 @@ class FastApiAuthRemoteDataSource implements AuthRemoteDataSource {
               'new_password': newPassword,
             }),
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 30));
 
       _parseResponse(response);
     } on SocketException catch (_) {

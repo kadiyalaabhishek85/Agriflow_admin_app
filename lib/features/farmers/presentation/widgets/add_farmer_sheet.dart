@@ -40,7 +40,9 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
   String? _nameError;
   String? _phoneError;
   String? _passwordError;
+  String? _addressError;
   String? _acresError;
+  String? _cropAddressError;
   String? _submitError;
   bool _isSubmitting = false;
 
@@ -62,7 +64,9 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
       _nameError = null;
       _phoneError = null;
       _passwordError = null;
+      _addressError = null;
       _acresError = null;
+      _cropAddressError = null;
       _submitError = null;
 
       final name = _nameController.text.trim();
@@ -89,13 +93,28 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
         valid = false;
       }
 
+      final address = _addressController.text.trim();
+      if (address.isEmpty) {
+        _addressError = 'Please enter village or address';
+        valid = false;
+      }
+
       final acresText = _acresController.text.trim();
-      if (acresText.isNotEmpty) {
+      if (acresText.isEmpty) {
+        _acresError = 'Please enter land size in acres';
+        valid = false;
+      } else {
         final acres = double.tryParse(acresText);
-        if (acres == null || acres < 0) {
-          _acresError = 'Please enter valid acres (number >= 0)';
+        if (acres == null || acres <= 0) {
+          _acresError = 'Please enter valid acres (> 0)';
           valid = false;
         }
+      }
+
+      final cropAddress = _cropAddressController.text.trim();
+      if (cropAddress.isEmpty) {
+        _cropAddressError = 'Please enter farm location';
+        valid = false;
       }
     });
 
@@ -291,9 +310,10 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
 
                   // Address
                   AppTextField(
-                    label: 'Village / Address (Optional)',
+                    label: 'Village / Address *',
                     hint: 'Village or Town name',
                     controller: _addressController,
+                    errorText: _addressError,
                     prefixIcon: const Icon(
                       Icons.location_on_outlined,
                       size: 18,
@@ -304,10 +324,11 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
 
                   // Land size & Crop address
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: AppTextField(
-                          label: 'Land Size (Acres)',
+                          label: 'Land Size (Acres) *',
                           hint: 'e.g. 5.5',
                           controller: _acresController,
                           errorText: _acresError,
@@ -324,9 +345,10 @@ class _AddFarmerSheetState extends State<AddFarmerSheet> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: AppTextField(
-                          label: 'Farm Location',
+                          label: 'Farm Location *',
                           hint: 'Plot / Sector',
                           controller: _cropAddressController,
+                          errorText: _cropAddressError,
                           prefixIcon: const Icon(
                             Icons.pin_drop_outlined,
                             size: 18,
