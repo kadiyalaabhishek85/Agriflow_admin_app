@@ -51,7 +51,12 @@ class SeedInventoryCard extends StatelessWidget {
                               seed.imageUrl,
                             );
                             if (cached != null) {
-                              return Image.memory(cached, fit: BoxFit.cover);
+                              return Image.memory(
+                                cached,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    _buildFallbackThumbnail(),
+                              );
                             }
                             return _buildFallbackThumbnail();
                           },

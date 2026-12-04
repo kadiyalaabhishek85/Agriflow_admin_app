@@ -1353,28 +1353,34 @@ class _FarmerDetailSheetState extends State<FarmerDetailSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    icon,
-                    size: 12,
-                    color: onTap != null
-                        ? AppColors.canopyDeep
-                        : AppColors.textFaint,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: 12,
                       color: onTap != null
                           ? AppColors.canopyDeep
                           : AppColors.textFaint,
-                      letterSpacing: 0.5,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: onTap != null
+                              ? AppColors.canopyDeep
+                              : AppColors.textFaint,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (actionIcon != null)
                 Icon(actionIcon, size: 12, color: AppColors.canopyDeep),
