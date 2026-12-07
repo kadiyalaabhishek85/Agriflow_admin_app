@@ -100,9 +100,18 @@ class FastApiReportRemoteDataSource implements ReportRemoteDataSource {
   Future<MonthlyReport> getMonthlyReport({
     required String accessToken,
     required String month,
+    String? startDate,
+    String? endDate,
   }) {
     return _guard(() async {
-      final uri = _uri('/admin/reports/monthly', {'month': month});
+      final query = <String, String>{'month': month};
+      if (startDate != null && startDate.isNotEmpty) {
+        query['start_date'] = startDate;
+      }
+      if (endDate != null && endDate.isNotEmpty) {
+        query['end_date'] = endDate;
+      }
+      final uri = _uri('/admin/reports/monthly', query);
       final http.Response response;
       try {
         final authClient = apiClient;

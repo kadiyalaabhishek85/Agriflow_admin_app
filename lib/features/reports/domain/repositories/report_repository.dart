@@ -10,5 +10,7 @@ abstract class ReportRepository {
   Future<MonthlyReport> getMonthlyReport({
     required String accessToken,
     required String month,
+    String? startDate,
+    String? endDate,
   });
 }

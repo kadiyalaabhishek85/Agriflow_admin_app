@@ -45,14 +45,20 @@ class _MockReportRemoteDataSource implements ReportRemoteDataSource {
   Exception? errorToThrow;
   int callCount = 0;
   String? lastMonth;
+  String? lastStartDate;
+  String? lastEndDate;
 
   @override
   Future<MonthlyReport> getMonthlyReport({
     required String accessToken,
     required String month,
+    String? startDate,
+    String? endDate,
   }) async {
     callCount++;
     lastMonth = month;
+    lastStartDate = startDate;
+    lastEndDate = endDate;
     if (errorToThrow != null) throw errorToThrow!;
 
     return MonthlyReport(
@@ -538,28 +544,41 @@ void main() {
       expect(find.text('₹1,25,000'), findsOneWidget);
     });
 
-    testWidgets('Tapping custom date selector opens date picker and loads chosen month', (tester) async {
+    testWidgets('Custom start and end date range updates Period label, query params, and export label', (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
-        _buildTestApp(ReportScreen(controller: controller, onBack: () {})),
+        _buildTestApp(
+          ReportScreen(
+            controller: controller,
+            onBack: () {},
+            exporter: _FakeReportExporter(),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('report_custom_date_btn')));
       await tester.pumpAndSettle();
 
-      // DatePicker dialog appears; pick a day (e.g. 15) and confirm OK.
-      await tester.tap(find.text('15'));
-      await tester.tap(find.text('OK'));
+      // DateRangePicker opens asking for starting and ending dates.
+      expect(find.text('Select Start & End Date'), findsOneWidget);
+      await tester.tap(find.text('Apply'));
       await tester.pumpAndSettle();
 
-      expect(mockDs.callCount, greaterThanOrEqualTo(1));
-      await controller.setCustomDate(DateTime(2025, 3, 15));
-      expect(controller.month, '2025-03');
-      expect(controller.monthLabel, 'Mar 2025');
+      await controller.setDateRange(DateTime(2026, 12, 4), DateTime(2026, 12, 31));
+      await tester.pumpAndSettle();
+
+      expect(mockDs.lastStartDate, '2026-12-04');
+      expect(mockDs.lastEndDate, '2026-12-31');
+      expect(controller.monthLabel, '04 Dec 2026 – 31 Dec 2026');
+      expect(find.text('Period: 04 Dec 2026 – 31 Dec 2026'), findsOneWidget);
+      expect(
+        find.text('Export 04 Dec 2026 – 31 Dec 2026 summary metrics as PDF or CSV.'),
+        findsOneWidget,
+      );
     });
   });
 }

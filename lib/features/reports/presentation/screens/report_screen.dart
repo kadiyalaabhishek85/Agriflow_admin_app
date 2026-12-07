@@ -181,19 +181,25 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> _pickCustomDate(ReportController ctrl) async {
     if (ctrl.isLoading) return;
-    final picked = await showDatePicker(
+    final base = ctrl.selectedDate;
+    final initialStart =
+        ctrl.customStartDate ?? DateTime(base.year, base.month, 1);
+    final initialEnd =
+        ctrl.customEndDate ?? DateTime(base.year, base.month + 1, 0);
+    final picked = await showDateRangePicker(
       context: context,
-      initialDate: ctrl.selectedDate,
+      initialDateRange: DateTimeRange(start: initialStart, end: initialEnd),
       firstDate: DateTime(2020, 1, 1),
       lastDate: DateTime(2035, 12, 31),
-      helpText: 'Select Report Month / Date',
+      helpText: 'Select Start & End Date',
+      saveText: 'Apply',
     );
     if (picked == null || !mounted) return;
     setState(() {
       _exportStatusMessage = null;
       _exportLocation = null;
     });
-    await ctrl.setCustomDate(picked);
+    await ctrl.setDateRange(picked.start, picked.end);
   }
 
   Widget _buildMonthNavigator(ReportController ctrl) {
@@ -232,27 +238,35 @@ class _ReportScreenState extends State<ReportScreen> {
                 borderRadius: BorderRadius.circular(8),
                 onTap: ctrl.isLoading ? null : () => _pickCustomDate(ctrl),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        ctrl.monthLabel,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.text,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          ctrl.monthLabel,
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.calendar_month_outlined,
-                        size: 16,
-                        color: AppColors.canopyDeep,
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 16,
+                          color: AppColors.canopyDeep,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -369,7 +383,7 @@ class _ReportScreenState extends State<ReportScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
         children: [
-          _buildReportIdentity(report, ctrl.monthLabel),
+          _buildReportIdentity(report, ctrl.periodLabelFor(report)),
           const SizedBox(height: 12),
           _buildStatCard(
             keyName: 'report_seed_purchases',
@@ -538,7 +552,7 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildReportIdentity(MonthlyReport report, String monthLabel) {
+  Widget _buildReportIdentity(MonthlyReport report, String periodText) {
     return Container(
       key: const Key('report_preview_header'),
       padding: const EdgeInsets.all(14),
@@ -583,7 +597,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Period: $monthLabel (${report.month})',
+                  periodText,
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

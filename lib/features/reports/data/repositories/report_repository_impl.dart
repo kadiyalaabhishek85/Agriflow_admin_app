@@ -12,10 +12,14 @@ class ReportRepositoryImpl implements ReportRepository {
   Future<MonthlyReport> getMonthlyReport({
     required String accessToken,
     required String month,
+    String? startDate,
+    String? endDate,
   }) {
     return remoteDataSource.getMonthlyReport(
       accessToken: accessToken,
       month: month,
+      startDate: startDate,
+      endDate: endDate,
     );
   }
 }
