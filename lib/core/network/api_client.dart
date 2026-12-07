@@ -48,6 +48,8 @@ class ApiClient {
 
   // Mutex lock for token refreshing
   Completer<String?>? _refreshCompleter;
+  DateTime? _lastRefreshNetworkErrorAt;
+  static const Duration _refreshNetworkCooldown = Duration(seconds: 15);
 
   ApiClient({
     String? baseUrl,
@@ -301,6 +303,15 @@ class ApiClient {
           message: 'Unable to connect. Please check your internet connection.',
           isNetworkError: true,
         );
+      } on http.ClientException catch (_) {
+        if (allowTransientRetry && attempts == 1) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          continue;
+        }
+        throw const AuthException(
+          message: 'Unable to connect. Please check your internet connection.',
+          isNetworkError: true,
+        );
       } on TimeoutException catch (_) {
         if (allowTransientRetry && attempts == 1) {
           await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -330,6 +341,12 @@ class ApiClient {
                 'Unable to connect. Please check your internet connection.',
             isNetworkError: true,
           );
+        } on http.ClientException catch (_) {
+          throw const AuthException(
+            message:
+                'Unable to connect. Please check your internet connection.',
+            isNetworkError: true,
+          );
         } on TimeoutException catch (_) {
           throw const AuthException(
             message:
@@ -347,6 +364,12 @@ class ApiClient {
         try {
           return await requestFn().timeout(timeout);
         } on SocketException catch (_) {
+          throw const AuthException(
+            message:
+                'Unable to connect. Please check your internet connection.',
+            isNetworkError: true,
+          );
+        } on http.ClientException catch (_) {
           throw const AuthException(
             message:
                 'Unable to connect. Please check your internet connection.',
@@ -396,6 +419,14 @@ class ApiClient {
       );
     }
 
+    if (_lastRefreshNetworkErrorAt != null &&
+        DateTime.now().difference(_lastRefreshNetworkErrorAt!) <
+            _refreshNetworkCooldown) {
+      return const _RefreshOutcome.networkError(
+        'Network unavailable during recent token refresh.',
+      );
+    }
+
     _refreshCompleter = Completer<String?>();
 
     try {
@@ -435,6 +466,7 @@ class ApiClient {
             newSession,
             rememberMe: isRemembered,
           );
+          _lastRefreshNetworkErrorAt = null;
           onSessionUpdated?.call(newSession);
           _refreshCompleter!.complete(newSession.accessToken);
           return _RefreshOutcome.success(newSession.accessToken);
@@ -469,16 +501,25 @@ class ApiClient {
         refreshRes.statusCode,
       );
     } on SocketException catch (_) {
+      _lastRefreshNetworkErrorAt = DateTime.now();
+      _refreshCompleter?.complete(null);
+      return const _RefreshOutcome.networkError(
+        'No internet connection during token refresh.',
+      );
+    } on http.ClientException catch (_) {
+      _lastRefreshNetworkErrorAt = DateTime.now();
       _refreshCompleter?.complete(null);
       return const _RefreshOutcome.networkError(
         'No internet connection during token refresh.',
       );
     } on TimeoutException catch (_) {
+      _lastRefreshNetworkErrorAt = DateTime.now();
       _refreshCompleter?.complete(null);
       return const _RefreshOutcome.networkError(
         'Token refresh request timed out.',
       );
     } catch (_) {
+      _lastRefreshNetworkErrorAt = DateTime.now();
       _refreshCompleter?.complete(null);
       return const _RefreshOutcome.networkError(
         'Unexpected error during token refresh.',

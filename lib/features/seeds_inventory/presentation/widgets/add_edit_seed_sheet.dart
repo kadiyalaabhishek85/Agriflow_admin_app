@@ -1086,25 +1086,23 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                       ),
                     );
 
-                    if (previewBytes != null) {
+                    final bytes =
+                        previewBytes ?? SeedImageMemoryCache.get(imageUrl);
+                    if (bytes != null) {
                       return Image.memory(
-                        previewBytes,
+                        bytes,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => buildUnavailable(),
                       );
+                    }
+                    if (!SeedImageMemoryCache.shouldAttemptNetwork(imageUrl)) {
+                      return buildUnavailable();
                     }
                     return Image.network(
                       imageUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
-                        final cached = SeedImageMemoryCache.get(imageUrl);
-                        if (cached != null) {
-                          return Image.memory(
-                            cached,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => buildUnavailable(),
-                          );
-                        }
+                        SeedImageMemoryCache.markFailed(imageUrl);
                         return buildUnavailable();
                       },
                     );

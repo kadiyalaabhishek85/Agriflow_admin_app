@@ -40,28 +40,31 @@ class SeedInventoryCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   color: AppColors.surfaceAlt,
-                  child:
-                      (seed.imageUrl != null &&
-                          seed.imageUrl!.trim().isNotEmpty)
-                      ? Image.network(
+                  child: Builder(
+                    builder: (_) {
+                      final cached = SeedImageMemoryCache.get(seed.imageUrl);
+                      if (cached != null) {
+                        return Image.memory(
+                          cached,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _buildFallbackThumbnail(),
+                        );
+                      }
+                      if (SeedImageMemoryCache.shouldAttemptNetwork(
+                        seed.imageUrl,
+                      )) {
+                        return Image.network(
                           seed.imageUrl!,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
-                            final cached = SeedImageMemoryCache.get(
-                              seed.imageUrl,
-                            );
-                            if (cached != null) {
-                              return Image.memory(
-                                cached,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    _buildFallbackThumbnail(),
-                              );
-                            }
+                            SeedImageMemoryCache.markFailed(seed.imageUrl);
                             return _buildFallbackThumbnail();
                           },
-                        )
-                      : _buildFallbackThumbnail(),
+                        );
+                      }
+                      return _buildFallbackThumbnail();
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
