@@ -139,9 +139,13 @@ class NotificationDestinationResolver {
     'seed_purchase': 'seed-purchase',
     'booking_slot': 'booking-slot',
     'farm_visit': 'farm-visits',
+    'crop': 'farm-visits',
     'grain_sale': 'grain-sales',
     'transaction': 'billing',
     'bank_change_request': 'all-farmers',
+    'user': 'all-farmers',
+    'farmer': 'all-farmers',
+    'warehouse': 'warehouse',
   };
 
   static String? routeFor(String? referenceType) {
@@ -150,7 +154,24 @@ class NotificationDestinationResolver {
   }
 
   static String resolveRoute(NotificationItem item, {required bool isAdmin}) {
-    final route = routeFor(item.referenceType);
+    return resolveReferenceType(item.referenceType, isAdmin: isAdmin);
+  }
+
+  static String resolveTargetRoute(
+    NotificationTapTarget target, {
+    required bool isAdmin,
+  }) {
+    return resolveReferenceType(
+      target.referenceType ?? target.eventType,
+      isAdmin: isAdmin,
+    );
+  }
+
+  static String resolveReferenceType(
+    String? referenceType, {
+    required bool isAdmin,
+  }) {
+    final route = routeFor(referenceType);
     if (route == null) return NavDestination.notifications.id;
     final destination = NavDestination.fromId(route);
     if (destination.adminOnly && !isAdmin) {

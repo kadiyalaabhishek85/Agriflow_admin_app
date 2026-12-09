@@ -471,12 +471,17 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
         return;
       }
 
-      final route = item == null
-          ? NavDestination.notifications.id
-          : NotificationDestinationResolver.resolveRoute(
+      final route = item != null
+          ? NotificationDestinationResolver.resolveRoute(
               item,
               isAdmin: widget.session.role.isAdmin,
-            );
+            )
+          : (target != null
+                ? NotificationDestinationResolver.resolveTargetRoute(
+                    target,
+                    isAdmin: widget.session.role.isAdmin,
+                  )
+                : NavDestination.notifications.id);
       if (mounted) _onNavigate(route);
       NotificationTapBridge.clear();
     } finally {
