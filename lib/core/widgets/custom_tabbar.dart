@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import '../localization/locale_controller.dart';
 import '../models/user_role.dart';
 
 class TabItemData {
@@ -132,7 +133,7 @@ class CustomTabbar extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      tab.label,
+                      _localizedTabLabel(context, tab),
                       style: GoogleFonts.manrope(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -163,5 +164,23 @@ class CustomTabbar extends StatelessWidget {
         }),
       ),
     );
+  }
+
+  String _localizedTabLabel(BuildContext context, TabItemData tab) {
+    final l10n = context.l10n;
+    switch (tab.id) {
+      case 'seed-purchase':
+        return l10n.navSeedPurchases;
+      case 'booking-slot':
+        return l10n.navBookingSlots;
+      case 'farm-visits':
+        return l10n.navFarmVisits;
+      case 'grain-sales':
+        return l10n.navGrainSales;
+      case 'account':
+        return l10n.navAccount;
+      default:
+        return tab.label;
+    }
   }
 }

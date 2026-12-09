@@ -194,6 +194,31 @@ class ManagerController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      String normalizePhone(String p) {
+        final digits = p.replaceAll(RegExp(r'\D'), '');
+        return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+      }
+
+      final targetPhone = normalizePhone(phone);
+      var phoneExists = _managers.any(
+        (m) => normalizePhone(m.phone) == targetPhone,
+      );
+      if (!phoneExists && targetPhone.isNotEmpty) {
+        final existing = await repository.getManagers(
+          accessToken: accessToken,
+          search: targetPhone,
+          page: 1,
+          pageSize: 20,
+        );
+        phoneExists = existing.items.any(
+          (m) => normalizePhone(m.phone) == targetPhone,
+        );
+      }
+      if (phoneExists) {
+        _errorMessage = 'A manager with this phone number already exists.';
+        return false;
+      }
+
       final created = await repository.createManager(
         accessToken: accessToken,
         name: name.trim(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
 
 enum NavSection { overview, operations, administration, account }
 
@@ -188,7 +189,6 @@ class NavDestination {
     managers,
     allFarmers,
     credits,
-    cacheManagement,
     notifications,
     account,
     settings,
@@ -197,5 +197,48 @@ class NavDestination {
 
   static NavDestination fromId(String id) {
     return allDestinations.firstWhere((d) => d.id == id, orElse: () => home);
+  }
+
+  String localizedTitle(AppLocalizations l10n) {
+    switch (id) {
+      case 'home':
+        return l10n.navDashboard;
+      case 'seed-purchase':
+        return l10n.navSeedPurchases;
+      case 'booking-slot':
+        return l10n.navBookingSlots;
+      case 'farm-visits':
+        return l10n.navFarmVisits;
+      case 'grain-sales':
+        return l10n.navGrainSales;
+      case 'seeds-inventory':
+        return l10n.navSeedsInventory;
+      case 'warehouse':
+        return l10n.navWarehouse;
+      case 'billing':
+        return l10n.navBillingInvoices;
+      case 'market-rates':
+        return l10n.navMarketRates;
+      case 'reports':
+        return l10n.navReports;
+      case 'event-logs':
+        return l10n.navEventLogs;
+      case 'managers':
+        return l10n.navManagers;
+      case 'all-farmers':
+        return l10n.navFarmers;
+      case 'credits':
+        return l10n.navCredits;
+      case 'notifications':
+        return l10n.navNotifications;
+      case 'account':
+        return l10n.navAccount;
+      case 'settings':
+        return l10n.navSettings;
+      case 'help':
+        return l10n.navHelp;
+      default:
+        return title;
+    }
   }
 }

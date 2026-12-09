@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
 import 'package:agriflow_admin/features/booking_slot/presentation/controllers/booking_controller.dart';
 import 'package:agriflow_admin/features/booking_slot/presentation/widgets/booking_card.dart';
@@ -242,6 +243,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
   }
 
   Widget _buildHeader() {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -260,11 +262,11 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Farmer delivery bookings',
+                  l10n.farmerDeliveryBookings,
                   style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 Text(
-                  'Booking Slots',
+                  l10n.bookingSlotsTitle,
                   style: AppTypography.titleLarge(
                     color: AppColors.text,
                   ).copyWith(fontWeight: FontWeight.w700, fontSize: 20),
@@ -289,7 +291,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
           widget.controller.setSearch(val);
         },
         decoration: InputDecoration(
-          hintText: 'Search by farmer or grain...',
+          hintText: context.l10n.bookingSearchHint,
           hintStyle: AppTypography.bodySmall(color: AppColors.textMuted),
           prefixIcon: const Icon(
             Icons.search_rounded,
@@ -335,14 +337,15 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
   }
 
   Widget _buildFilterChips() {
+    final l10n = context.l10n;
     final filters = [
-      ('all', 'All'),
-      ('pending', 'Pending'),
-      ('confirmed', 'Confirmed'),
-      ('delivered', 'Delivered'),
-      ('inspected', 'Inspected'),
-      ('completed', 'Completed'),
-      ('cancelled', 'Cancelled'),
+      ('all', l10n.statusAll),
+      ('pending', l10n.statusPending),
+      ('confirmed', l10n.statusConfirmed),
+      ('delivered', l10n.statusDelivered),
+      ('inspected', l10n.statusInspected),
+      ('completed', l10n.statusCompleted),
+      ('cancelled', l10n.statusCancelled),
     ];
 
     final active = widget.controller.activeFilter;
@@ -365,8 +368,10 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
               label: Text(
                 active != 'all' &&
                         filters.skip(3).any((filter) => filter.$1 == active)
-                    ? 'More · ${filters.firstWhere((filter) => filter.$1 == active).$2}'
-                    : 'More',
+                    ? l10n.moreWithFilter(
+                        filters.firstWhere((filter) => filter.$1 == active).$2,
+                      )
+                    : l10n.moreLabel,
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
@@ -492,7 +497,8 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
     if (widget.controller.isError) {
       return DashboardErrorView(
         message:
-            widget.controller.errorMessage ?? 'Failed to load booking slots',
+            widget.controller.errorMessage ??
+            context.l10n.failedToLoadBookingSlots,
         onRetry: widget.controller.loadBookings,
       );
     }
@@ -513,14 +519,14 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'No bookings found',
+                context.l10n.noBookingsFound,
                 style: AppTypography.titleSmall(color: AppColors.text),
               ),
               const SizedBox(height: 4),
               Text(
                 widget.controller.selectedDate != null
-                    ? 'No bookings scheduled for the selected date.'
-                    : 'Farmer delivery bookings will appear here.',
+                    ? context.l10n.noBookingsForDate
+                    : context.l10n.bookingsWillAppearHere,
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall(color: AppColors.textMuted),
               ),

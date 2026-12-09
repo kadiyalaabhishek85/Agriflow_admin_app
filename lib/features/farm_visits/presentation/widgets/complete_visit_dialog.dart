@@ -246,6 +246,11 @@ class _CompleteVisitDialogState extends State<CompleteVisitDialog> {
       reportText = '$reportText\n[Field Photo]: $_uploadedPhotoUrl';
     }
 
+    final gps = _capturedPhoto?.gpsCoordinates;
+    if (gps != null) {
+      reportText = '$reportText\n[Visit Location]: ${gps.displayCoords}';
+    }
+
     final success = await widget.onConfirm(
       verifiedAcres: _acresController.text.trim(),
       report: reportText,

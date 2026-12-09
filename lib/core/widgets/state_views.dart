@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_typography.dart';
+import '../localization/locale_controller.dart';
 
 /// Clean empty state widget matching .empty-state from HTML
 class EmptyStateView extends StatelessWidget {
@@ -196,7 +197,7 @@ class AppErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Unable to load content',
+              context.l10n.unableToLoadContent,
               style: AppTypography.titleMedium(color: AppColors.text),
             ),
             const SizedBox(height: 4),
@@ -210,7 +211,7 @@ class AppErrorView extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try again'),
+                label: Text(context.l10n.tryAgain),
               ),
             ],
           ],

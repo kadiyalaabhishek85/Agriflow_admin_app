@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../domain/entities/manager_item.dart';
 import '../controllers/manager_controller.dart';
@@ -219,24 +220,24 @@ class _ManagerScreenState extends State<ManagerScreen> {
         children: [
           SquircleIconButton.back(onTap: widget.onBack),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'MANAGERS ADMIN',
-                  style: TextStyle(
+                  context.l10n.managersAdmin,
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
                     color: AppColors.textFaint,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Managers',
-                  style: TextStyle(
+                  context.l10n.navManagers,
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
@@ -269,7 +270,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
         children: [
           Expanded(
             child: _buildCounterCard(
-              label: 'ACTIVE',
+              label: context.l10n.statusActive.toUpperCase(),
               count: ctrl.activeCount,
               color: AppColors.good,
               bgColor: const Color(0xFFE5F6EA),
@@ -279,7 +280,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: _buildCounterCard(
-              label: 'SUSPENDED',
+              label: context.l10n.statusSuspended.toUpperCase(),
               count: ctrl.suspendedCount,
               color: AppColors.warn,
               bgColor: AppColors.warnBg.withValues(alpha: 0.5),
@@ -361,7 +362,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
             ctrl.setSearchQuery(val);
           },
           decoration: InputDecoration(
-            hintText: 'Search by name or phone...',
+            hintText: context.l10n.searchByNameOrPhone,
             hintStyle: const TextStyle(
               fontSize: 13,
               color: AppColors.textFaint,
@@ -409,9 +410,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
         itemBuilder: (context, index) {
           final filter = filters[index];
           final isSelected = ctrl.statusFilter == filter;
-          final title = filter == 'all'
-              ? 'All'
-              : filter[0].toUpperCase() + filter.substring(1);
+          final title = translateApiStatus(context.l10n, filter);
 
           return ChoiceChip(
             key: Key('manager_chip_$filter'),
@@ -507,7 +506,7 @@ class _ManagerScreenState extends State<ManagerScreen> {
                 key: const Key('manager_retry_btn'),
                 onPressed: () => ctrl.loadManagers(),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
+                label: Text(context.l10n.tryAgain),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopy,
                   foregroundColor: Colors.white,
@@ -525,24 +524,24 @@ class _ManagerScreenState extends State<ManagerScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.manage_accounts_outlined,
                 size: 48,
                 color: AppColors.textFaint,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
-                'No managers found',
-                style: TextStyle(
+                context.l10n.noManagersFound,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.text,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Try a different name or phone number.',
+                context.l10n.tryDifferentNameOrPhone,
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],

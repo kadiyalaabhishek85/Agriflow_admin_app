@@ -658,6 +658,31 @@ class FarmerController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      String normalizePhone(String p) {
+        final digits = p.replaceAll(RegExp(r'\D'), '');
+        return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+      }
+
+      final targetPhone = normalizePhone(phone);
+      var phoneExists = _farmers.any(
+        (f) => normalizePhone(f.phone) == targetPhone,
+      );
+      if (!phoneExists && targetPhone.isNotEmpty) {
+        final existing = await repository.getFarmers(
+          accessToken: accessToken,
+          search: targetPhone,
+          page: 1,
+          pageSize: 20,
+        );
+        phoneExists = existing.items.any(
+          (f) => normalizePhone(f.phone) == targetPhone,
+        );
+      }
+      if (phoneExists) {
+        _errorMessage = 'A farmer with this phone number already exists.';
+        return null;
+      }
+
       final created = await repository.createFarmer(
         accessToken: accessToken,
         name: name,

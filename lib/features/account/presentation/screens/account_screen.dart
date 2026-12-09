@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/error_sanitizer.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -84,6 +85,73 @@ class _AccountScreenState extends State<AccountScreen> {
         accessToken: widget.session.accessToken,
         httpClient: widget.httpClient,
         apiClient: widget.apiClient,
+      ),
+    );
+  }
+
+  void _showLanguageSheet() {
+    final localeController = LocaleScope.maybeOf(context);
+    if (localeController == null) return;
+    final l10n = context.l10n;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Center(child: SheetDragHandle()),
+            const SizedBox(height: 12),
+            Text(
+              l10n.languageTitle,
+              style: AppTypography.titleMedium(color: AppColors.adminNavyDeep),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.languageSubtitle,
+              style: AppTypography.bodySmall(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 12),
+            ...AppLanguage.values.map((lang) {
+              final selected = localeController.currentLanguage == lang;
+              return ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: selected ? AppColors.adminNavy : AppColors.textMuted,
+                ),
+                title: Text(
+                  lang.nativeLabel,
+                  style: AppTypography.titleSmall(
+                    color: selected ? AppColors.adminNavy : AppColors.text,
+                  ),
+                ),
+                onTap: () async {
+                  await localeController.setLocale(
+                    lang,
+                    apiClient: widget.apiClient,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (!mounted) return;
+                  AppToast.show(
+                    context,
+                    context.l10n.languageUpdated(lang.nativeLabel),
+                  );
+                },
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -277,13 +345,20 @@ class _AccountScreenState extends State<AccountScreen> {
               children: [
                 _buildMenuRow(
                   icon: Icons.person_outline_rounded,
-                  title: 'Edit profile details',
+                  title: context.l10n.editProfile,
                   onTap: _showEditProfileSheet,
                 ),
                 const Divider(height: 1, color: AppColors.line),
                 _buildMenuRow(
+                  icon: Icons.language_rounded,
+                  title:
+                      '${context.l10n.languageTitle} · ${(LocaleScope.maybeOf(context)?.currentLanguage ?? AppLanguage.en).nativeLabel}',
+                  onTap: _showLanguageSheet,
+                ),
+                const Divider(height: 1, color: AppColors.line),
+                _buildMenuRow(
                   icon: Icons.settings_outlined,
-                  title: 'Settings & preferences',
+                  title: context.l10n.settingsPreferences,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) =>
@@ -294,7 +369,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 const Divider(height: 1, color: AppColors.line),
                 _buildMenuRow(
                   icon: Icons.help_outline_rounded,
-                  title: 'Help & support',
+                  title: context.l10n.helpSupportRow,
                   onTap: () => Navigator.of(
                     context,
                   ).push(MaterialPageRoute(builder: (_) => const HelpScreen())),

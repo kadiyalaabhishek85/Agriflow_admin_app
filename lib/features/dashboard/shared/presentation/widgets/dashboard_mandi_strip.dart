@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 
 class MandiRateItem {
   final String cropType;
@@ -65,11 +66,15 @@ class DashboardMandiStrip extends StatelessWidget {
             ),
             if (updatedAt != null && updatedAt!.isNotEmpty) ...[
               const SizedBox(width: 8),
-              Text(
-                'Updated $updatedAt',
-                style: AppTypography.caption(
-                  color: AppColors.textMuted,
-                ).copyWith(fontWeight: FontWeight.w600),
+              Flexible(
+                child: Text(
+                  context.l10n.updatedAt(updatedAt!),
+                  style: AppTypography.caption(
+                    color: AppColors.textMuted,
+                  ).copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
             if (onViewAll != null) ...[
@@ -86,7 +91,7 @@ class DashboardMandiStrip extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'View all',
+                        context.l10n.viewAll,
                         style: AppTypography.caption(
                           color: AppColors.adminNavy,
                         ).copyWith(fontWeight: FontWeight.w700),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../domain/entities/warehouse_item.dart';
@@ -228,13 +229,13 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Storage locations',
+                                  context.l10n.storageLocations,
                                   style: AppTypography.eyebrow(
                                     color: AppColors.adminNavy,
                                   ),
                                 ),
                                 Text(
-                                  'Warehouses',
+                                  context.l10n.warehousesTitle,
                                   style:
                                       AppTypography.displayMedium(
                                         color: AppColors.text,
@@ -282,8 +283,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                           controller: _searchController,
                           onChanged: widget.controller.setSearchQuery,
                           decoration: InputDecoration(
-                            hintText:
-                                'Search warehouse by name, city, location...',
+                            hintText: context.l10n.warehouseSearchHint,
                             hintStyle: AppTypography.bodySmall(
                               color: AppColors.textFaint,
                             ),
@@ -331,7 +331,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               SizedBox(
                                 width: cardWidth,
                                 child: _buildMetricCard(
-                                  'Facilities',
+                                  context.l10n.facilities,
                                   '${widget.controller.totalWarehousesCount}',
                                   AppColors.text,
                                   Icons.warehouse_outlined,
@@ -340,7 +340,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               SizedBox(
                                 width: cardWidth,
                                 child: _buildMetricCard(
-                                  'Total Capacity',
+                                  context.l10n.totalCapacity,
                                   '${widget.controller.totalCapacityQtl.toStringAsFixed(1)} Qtl',
                                   AppColors.canopyDeep,
                                   Icons.inventory_2_outlined,
@@ -349,7 +349,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               SizedBox(
                                 width: cardWidth,
                                 child: _buildMetricCard(
-                                  'Current Load',
+                                  context.l10n.currentLoad,
                                   '${widget.controller.totalLoadQtl.toStringAsFixed(1)} Qtl',
                                   AppColors.amber,
                                   Icons.local_shipping_outlined,
@@ -358,7 +358,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               SizedBox(
                                 width: cardWidth,
                                 child: _buildMetricCard(
-                                  'Avg Occupancy',
+                                  context.l10n.avgOccupancy,
                                   '${widget.controller.averageOccupancyPercent.toStringAsFixed(1)}%',
                                   widget.controller.averageOccupancyPercent >
                                           80.0
@@ -470,7 +470,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'No Warehouses Found',
+                                context.l10n.noWarehousesFound,
                                 style: AppTypography.titleMedium(
                                   color: AppColors.text,
                                 ).copyWith(fontWeight: FontWeight.w800),
@@ -478,8 +478,10 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 _searchController.text.isNotEmpty
-                                    ? 'No warehouses match "${_searchController.text}".'
-                                    : 'No warehouse facilities are currently registered on file.',
+                                    ? context.l10n.noWarehousesMatch(
+                                        _searchController.text,
+                                      )
+                                    : context.l10n.noWarehousesRegistered,
                                 textAlign: TextAlign.center,
                                 style: AppTypography.bodySmall(
                                   color: AppColors.textMuted,
@@ -502,7 +504,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                                     ),
                                   ),
                                   icon: const Icon(Icons.add, size: 18),
-                                  label: const Text('Add Warehouse'),
+                                  label: Text(context.l10n.addWarehouse),
                                   onPressed: _openAddWarehouseSheet,
                                 ),
                               ],
@@ -603,11 +605,12 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
   }
 
   Widget _buildWarehouseFilters() {
+    final l10n = context.l10n;
     final filters = [
-      ('all', 'All Locations (${widget.controller.totalWarehousesCount})'),
-      ('active', 'Active (${widget.controller.activeWarehousesCount})'),
-      ('inactive', 'Inactive (${widget.controller.inactiveWarehousesCount})'),
-      ('near_full', 'Near/Over Full (${widget.controller.nearFullCount})'),
+      ('all', '${l10n.allLocations} (${widget.controller.totalWarehousesCount})'),
+      ('active', '${l10n.statusActive} (${widget.controller.activeWarehousesCount})'),
+      ('inactive', '${l10n.statusInactive} (${widget.controller.inactiveWarehousesCount})'),
+      ('near_full', '${l10n.nearOverFull} (${widget.controller.nearFullCount})'),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -618,7 +621,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
             children: [
               _buildFilterChip(
                 filters[0].$1,
-                'All (${widget.controller.totalWarehousesCount})',
+                '${l10n.statusAll} (${widget.controller.totalWarehousesCount})',
               ),
               if (visibleFilterCount > 1) ...[
                 const SizedBox(width: 4),
@@ -629,7 +632,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
                 key: const ValueKey('warehouse-filter-more'),
                 onPressed: () => _showAllWarehouseFilters(filters),
                 icon: const Icon(Icons.tune_rounded, size: 16),
-                label: const Text('More'),
+                label: Text(l10n.moreLabel),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.text,
                   side: const BorderSide(color: AppColors.line),

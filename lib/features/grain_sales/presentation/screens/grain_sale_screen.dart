@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../dashboard/shared/presentation/widgets/dashboard_state_views.dart';
 import '../../domain/entities/grain_sale_item.dart';
 import '../controllers/grain_sale_controller.dart';
@@ -359,7 +360,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Show more',
+              context.l10n.showMore,
               style: AppTypography.caption(
                 color: AppColors.textMuted,
               ).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
@@ -498,7 +499,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                               children: [
                                 if (!widget.isManagerRole) ...[
                                   Text(
-                                    'PROCUREMENT DESK',
+                                    context.l10n.procurementDesk,
                                     style: AppTypography.eyebrow(
                                       color: AppColors.canopyDeep,
                                     ),
@@ -507,8 +508,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                                 ],
                                 Text(
                                   widget.isManagerRole
-                                      ? 'Crop Procurement'
-                                      : 'Grain Sales',
+                                      ? context.l10n.cropProcurement
+                                      : context.l10n.navGrainSales,
                                   style: AppTypography.titleLarge(
                                     color: AppColors.text,
                                   ),
@@ -522,7 +523,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                           ElevatedButton.icon(
                             onPressed: () => _openLogCropSheet(context),
                             icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('Log Crop'),
+                            label: Text(context.l10n.logCrop),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.canopyDeep,
                               foregroundColor: Colors.white,
@@ -545,7 +546,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Log and manage crops received from farmers',
+                              context.l10n.logManageCrops,
                               style: AppTypography.bodySmall(
                                 color: AppColors.textMuted,
                               ),
@@ -567,7 +568,7 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                           controller.setSearchQuery(val);
                         },
                         decoration: InputDecoration(
-                          hintText: 'Search farmer or grain type...',
+                          hintText: context.l10n.grainSearchHint,
                           prefixIcon: const Icon(
                             Icons.search_rounded,
                             color: AppColors.textMuted,
@@ -629,20 +630,29 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   _buildFilterChip(
-                                    _statusFilters[0].$1,
+                                    translateApiStatus(
+                                      context.l10n,
+                                      _statusFilters[0].$2,
+                                    ),
                                     _statusFilters[0].$2,
                                   ),
                                   if (visibleFilterCount > 1) ...[
                                     const SizedBox(width: 8),
                                     _buildFilterChip(
-                                      _statusFilters[1].$1,
+                                      translateApiStatus(
+                                        context.l10n,
+                                        _statusFilters[1].$2,
+                                      ),
                                       _statusFilters[1].$2,
                                     ),
                                   ],
                                   if (visibleFilterCount > 2) ...[
                                     const SizedBox(width: 8),
                                     _buildFilterChip(
-                                      _statusFilters[2].$1,
+                                      translateApiStatus(
+                                        context.l10n,
+                                        _statusFilters[2].$2,
+                                      ),
                                       _statusFilters[2].$2,
                                     ),
                                   ],
@@ -676,9 +686,8 @@ class _GrainSaleScreenState extends State<GrainSaleScreen> {
 
                       if (controller.sales.isEmpty) {
                         return DashboardEmptyView(
-                          title: 'No Grain Sales Found',
-                          message:
-                              'No procurement records match the current filter or search.',
+                          title: context.l10n.noGrainSalesFound,
+                          message: context.l10n.noGrainSalesMatch,
                           onRefresh: () => controller.refreshSales(),
                         );
                       }

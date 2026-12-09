@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
 import 'package:agriflow_admin/core/network/api_client.dart';
@@ -315,6 +316,12 @@ class _ManagerShellState extends State<ManagerShell>
         if (mounted) _onPendingNotificationTap();
       });
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    LocaleScope.maybeOf(context)?.attachApiClient(widget.apiClient);
   }
 
   Future<void> _initSystemNotifications() async {

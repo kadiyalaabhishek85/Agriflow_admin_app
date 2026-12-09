@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import '../localization/locale_controller.dart';
 import '../models/user_role.dart';
 import '../navigation/nav_destination.dart';
 
@@ -28,6 +29,7 @@ class CustomDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Drawer(
       backgroundColor: AppColors.background,
       elevation: 16,
@@ -93,7 +95,7 @@ class CustomDrawer extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        role.displayLabel,
+                        role.isAdmin ? l10n.roleSuperAdmin : l10n.roleManager,
                         style: GoogleFonts.manrope(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
@@ -136,11 +138,11 @@ class CustomDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSectionHeader('Overview'),
+                  _buildSectionHeader(l10n.sectionOverview),
                   _buildDrawerItem(context, destination: NavDestination.home),
                   const SizedBox(height: 8),
 
-                  _buildSectionHeader('Operations'),
+                  _buildSectionHeader(l10n.sectionOperations),
                   _buildDrawerItem(
                     context,
                     destination: NavDestination.seedPurchase,
@@ -196,7 +198,7 @@ class CustomDrawer extends StatelessWidget {
 
                   // Administration section only for Admin
                   if (role.isAdmin) ...[
-                    _buildSectionHeader('Administration'),
+                    _buildSectionHeader(l10n.sectionAdministration),
                     _buildDrawerItem(
                       context,
                       destination: NavDestination.managers,
@@ -212,7 +214,7 @@ class CustomDrawer extends StatelessWidget {
                     const SizedBox(height: 8),
                   ],
 
-                  _buildSectionHeader('Account'),
+                  _buildSectionHeader(l10n.sectionAccount),
                   if (!role.isAdmin)
                     _buildDrawerItem(
                       context,
@@ -262,7 +264,7 @@ class CustomDrawer extends StatelessWidget {
                   color: AppColors.bad,
                 ),
                 label: Text(
-                  'Log out',
+                  l10n.logout,
                   style: GoogleFonts.manrope(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -343,7 +345,9 @@ class CustomDrawer extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    destination.title,
+                    destination.localizedTitle(context.l10n),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
                       fontSize: 13.5,
                       fontWeight: isSelected

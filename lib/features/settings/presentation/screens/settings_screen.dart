@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/error_sanitizer.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../data/notification_preferences.dart';
 
@@ -134,6 +136,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeController = LocaleScope.maybeOf(context);
+    final currentLang = localeController?.currentLanguage ?? AppLanguage.en;
     final values = _values;
     return Scaffold(
       body: SingleChildScrollView(
@@ -147,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Settings',
+                    l10n.settingsTitle,
                     style: AppTypography.titleLarge(
                       color: AppColors.adminNavyDeep,
                     ),
@@ -156,6 +161,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             const SizedBox(height: 20),
+
+            AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.language_rounded, size: 20, color: AppColors.adminNavy),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.languageTitle,
+                              style: AppTypography.titleSmall(color: AppColors.text),
+                            ),
+                            Text(
+                              l10n.languageSubtitle,
+                              style: AppTypography.bodySmall(color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: AppLanguage.values.map((lang) {
+                      final selected = lang == currentLang;
+                      return ChoiceChip(
+                        label: Text(lang.nativeLabel),
+                        selected: selected,
+                        selectedColor: AppColors.adminNavy.withValues(alpha: 0.14),
+                        labelStyle: AppTypography.bodySmall(
+                          color: selected ? AppColors.adminNavy : AppColors.text,
+                        ),
+                        onSelected: (_) async {
+                          await localeController?.setLocale(
+                            lang,
+                            apiClient: widget.apiClient,
+                          );
+                          if (!context.mounted) return;
+                          AppToast.show(
+                            context,
+                            context.l10n.languageUpdated(lang.nativeLabel),
+                          );
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
             if (values == null)
               const Center(
@@ -170,7 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     _ToggleRow(
-                      label: 'Push notifications',
+                      label: l10n.pushNotifications,
                       value: values[NotificationPreferences.pushKey]!,
                       onChanged: (v) =>
                           _onToggle(NotificationPreferences.pushKey, v),
@@ -182,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       endIndent: 14,
                     ),
                     _ToggleRow(
-                      label: 'Email alerts',
+                      label: l10n.emailAlerts,
                       value: values[NotificationPreferences.emailKey]!,
                       onChanged: (v) =>
                           _onToggle(NotificationPreferences.emailKey, v),
@@ -194,7 +257,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       endIndent: 14,
                     ),
                     _ToggleRow(
-                      label: 'SMS alerts for low seed stock',
+                      label: l10n.smsLowStockAlerts,
                       value: values[NotificationPreferences.smsKey]!,
                       onChanged:
                           _smsLoaded &&
@@ -229,7 +292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 16),
 
               _LegalRow(
-                label: 'Terms of service',
+                label: l10n.termsOfService,
                 onTap: () => _openLegal(
                   'Terms of Service',
                   'This Admin console is for authorized personnel of Sri Siva Sai Seeds '
@@ -239,7 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 12),
               _LegalRow(
-                label: 'Privacy policy',
+                label: l10n.privacyPolicy,
                 onTap: () => _openLegal(
                   'Privacy Policy',
                   'Farmer and transaction data accessed through this console is '

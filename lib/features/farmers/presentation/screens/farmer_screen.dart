@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../domain/entities/farmer_item.dart';
 import '../controllers/farmer_controller.dart';
@@ -468,9 +469,10 @@ class _FarmerScreenState extends State<FarmerScreen> {
   }
 
   Widget _buildHeader(FarmerController ctrl) {
+    final l10n = context.l10n;
     final eyebrow = widget.isManagerRole
-        ? 'FARMER DIRECTORY'
-        : 'GLOBAL FARMER DIRECTORY';
+        ? l10n.farmerDirectory
+        : l10n.globalFarmerDirectory;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -493,9 +495,9 @@ class _FarmerScreenState extends State<FarmerScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'All Farmers',
-                  style: TextStyle(
+                Text(
+                  context.l10n.allFarmersTitle,
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
@@ -544,16 +546,17 @@ class _FarmerScreenState extends State<FarmerScreen> {
             const SizedBox(width: 8),
           ],
 
-          // Add Farmer Action Button
-          SquircleIconButton(
-            icon: const Icon(
-              Icons.person_add_alt_1_rounded,
-              size: 18,
-              color: AppColors.canopy,
+          // Add Farmer Action Button (Admin only)
+          if (!widget.isManagerRole)
+            SquircleIconButton(
+              icon: const Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 18,
+                color: AppColors.canopy,
+              ),
+              size: 38,
+              onTap: _openAddFarmerSheet,
             ),
-            size: 38,
-            onTap: _openAddFarmerSheet,
-          ),
         ],
       ),
     );
@@ -566,7 +569,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
         children: [
           Expanded(
             child: _buildCounterCard(
-              label: 'ACTIVE',
+              label: context.l10n.statusActive.toUpperCase(),
               count: ctrl.activeCount,
               color: AppColors.good,
               bgColor: const Color(0xFFE5F6EA),
@@ -575,7 +578,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: _buildCounterCard(
-              label: 'PENDING',
+              label: context.l10n.statusPending.toUpperCase(),
               count: ctrl.pendingCount,
               color: AppColors.warn,
               bgColor: AppColors.warnBg.withValues(alpha: 0.5),
@@ -660,7 +663,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
             ctrl.setSearchQuery(val);
           },
           decoration: InputDecoration(
-            hintText: 'Search by name or phone...',
+            hintText: context.l10n.searchByNameOrPhone,
             hintStyle: const TextStyle(
               fontSize: 13,
               color: AppColors.textFaint,
@@ -732,9 +735,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final title = filter == 'all'
-        ? 'All'
-        : filter[0].toUpperCase() + filter.substring(1);
+    final title = translateApiStatus(context.l10n, filter);
 
     return Material(
       color: isSelected ? AppColors.adminNavyDeep : AppColors.surface,
@@ -829,7 +830,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
               ElevatedButton.icon(
                 onPressed: () => ctrl.loadFarmers(),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
+                label: Text(context.l10n.tryAgain),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopy,
                   foregroundColor: Colors.white,
@@ -847,22 +848,22 @@ class _FarmerScreenState extends State<FarmerScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.people_outline_rounded,
                 size: 48,
                 color: AppColors.textFaint,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
-                'No farmers found',
-                style: TextStyle(
+                context.l10n.noFarmersFound,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.text,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 'Try a different name or phone number.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),

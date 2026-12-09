@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 
@@ -47,8 +48,8 @@ class HelpScreen extends StatelessWidget {
 
     if (!launched && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open the phone dialer.'),
+        SnackBar(
+          content: Text(context.l10n.couldNotOpenDialer),
           backgroundColor: AppColors.text,
         ),
       );
@@ -57,6 +58,17 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final questions = [
+      l10n.faqApproveSeedQ,
+      l10n.faqCreateVisitQ,
+      l10n.faqMarkPaidQ,
+    ];
+    final answers = [
+      l10n.faqApproveSeedA,
+      l10n.faqCreateVisitA,
+      l10n.faqMarkPaidA,
+    ];
     return Scaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -69,7 +81,7 @@ class HelpScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Help & Support',
+                    l10n.navHelp,
                     style: AppTypography.titleLarge(
                       color: AppColors.adminNavyDeep,
                     ),
@@ -85,7 +97,7 @@ class HelpScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Contact Support',
+                    l10n.contactSupport,
                     style: AppTypography.titleSmall(color: AppColors.text),
                   ),
                   const SizedBox(height: 8),
@@ -98,7 +110,7 @@ class HelpScreen extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Text(
-                          'Call us at $supportPhone for any assistance.',
+                          l10n.callUsAt(supportPhone),
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ).copyWith(decoration: TextDecoration.underline),
@@ -117,11 +129,11 @@ class HelpScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Frequently asked',
+                    l10n.frequentlyAsked,
                     style: AppTypography.titleSmall(color: AppColors.text),
                   ),
                   const SizedBox(height: 8),
-                  for (var index = 0; index < faqQuestions.length; index++)
+                  for (var index = 0; index < questions.length; index++)
                     Material(
                       color: Colors.transparent,
                       child: ExpansionTile(
@@ -134,14 +146,14 @@ class HelpScreen extends StatelessWidget {
                           12,
                         ),
                         title: Text(
-                          faqQuestions[index],
+                          questions[index],
                           style: AppTypography.bodySmall(color: AppColors.text),
                         ),
                         children: [
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              faqAnswers[index],
+                              answers[index],
                               style: AppTypography.bodySmall(
                                 color: AppColors.textMuted,
                               ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../domain/entities/audit_log_item.dart';
 import '../controllers/event_log_controller.dart';
@@ -113,9 +114,9 @@ class _EventLogScreenState extends State<EventLogScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'AUDIT TRAIL',
-                  style: TextStyle(
+                Text(
+                  context.l10n.auditTrail,
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
@@ -125,8 +126,8 @@ class _EventLogScreenState extends State<EventLogScreen> {
                 const SizedBox(height: 2),
                 Text(
                   ctrl.totalRecords > 0
-                      ? 'Event Logs · ${ctrl.totalRecords}'
-                      : 'Event Logs',
+                      ? context.l10n.eventLogsCount(ctrl.totalRecords)
+                      : context.l10n.navEventLogs,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -138,7 +139,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
           ),
           SquircleIconButton(
             key: const Key('event_log_refresh_btn'),
-            tooltip: 'Refresh event logs',
+            tooltip: context.l10n.refreshEventLogs,
             onTap: ctrl.isLoading ? null : () => ctrl.loadLogs(),
             icon: Icon(
               Icons.refresh_rounded,
@@ -153,11 +154,12 @@ class _EventLogScreenState extends State<EventLogScreen> {
   }
 
   Widget _buildRoleFilterRow(EventLogController ctrl) {
-    const roles = <(String value, String label)>[
-      ('all', 'All Events'),
-      ('super_admin', 'Admin'),
-      ('manager', 'Manager'),
-      ('farmer', 'Farmer'),
+    final l10n = context.l10n;
+    final roles = <(String value, String label)>[
+      ('all', l10n.allEvents),
+      ('super_admin', l10n.roleAdmin),
+      ('manager', l10n.roleManager),
+      ('farmer', l10n.roleFarmer),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
@@ -197,7 +199,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
             ctrl.setSearchQuery(val);
           },
           decoration: InputDecoration(
-            hintText: 'Search action, entity or details...',
+            hintText: context.l10n.searchActionEntityDetails,
             hintStyle: const TextStyle(
               fontSize: 13,
               color: AppColors.textFaint,
@@ -298,7 +300,7 @@ class _EventLogScreenState extends State<EventLogScreen> {
                 key: const Key('event_log_retry_btn'),
                 onPressed: () => ctrl.loadLogs(refresh: true),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
+                label: Text(context.l10n.tryAgain),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.canopy,
                   foregroundColor: Colors.white,
@@ -316,22 +318,22 @@ class _EventLogScreenState extends State<EventLogScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(
+            children: [
+              const Icon(
                 Icons.history_toggle_off_rounded,
                 size: 48,
                 color: AppColors.textFaint,
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
-                'No events found',
-                style: TextStyle(
+                context.l10n.noEventsFound,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.text,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 'Try a different action or entity name.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),

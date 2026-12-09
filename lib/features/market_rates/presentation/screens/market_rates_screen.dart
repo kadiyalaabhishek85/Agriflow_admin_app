@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../controllers/market_rates_controller.dart';
 import '../../domain/entities/market_rate_group.dart';
@@ -152,7 +153,7 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Live mandi prices',
+                                  context.l10n.liveMandiPrices,
                                   style: GoogleFonts.manrope(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -162,7 +163,7 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
-                                  'Market Rates',
+                                  context.l10n.navMarketRates,
                                   style: GoogleFonts.manrope(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
@@ -183,7 +184,7 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                                   : _openSetRateSheet,
                               icon: const Icon(Icons.add_rounded, size: 16),
                               label: Text(
-                                'Set Rate',
+                                context.l10n.setRate,
                                 style: GoogleFonts.manrope(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
@@ -235,7 +236,7 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                           controller: _searchController,
                           onChanged: controller.setSearchQuery,
                           decoration: InputDecoration(
-                            hintText: 'Search by crop type...',
+                            hintText: context.l10n.searchByCropType,
                             hintStyle: GoogleFonts.manrope(
                               fontSize: 13,
                               color: AppColors.textFaint,
@@ -290,14 +291,13 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                   ),
                 )
               else if (controller.rates.isEmpty)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32),
+                    padding: const EdgeInsets.symmetric(vertical: 32),
                     child: EmptyStateView(
-                      title: 'No Market Rates Configured',
-                      description:
-                          'Rates set by Admins will appear here grouped by crop and grade.',
-                      icon: Icon(
+                      title: context.l10n.noMarketRatesConfigured,
+                      description: context.l10n.noMarketRatesDesc,
+                      icon: const Icon(
                         Icons.trending_up_rounded,
                         size: 28,
                         color: AppColors.textFaint,
@@ -310,10 +310,11 @@ class _MarketRatesScreenState extends State<MarketRatesScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: EmptyStateView(
-                      title: 'No Matching Crops',
-                      description:
-                          'No crops match \u201c${controller.searchQuery}\u201d. Clear the search to see all rates.',
-                      icon: Icon(
+                      title: context.l10n.noMatchingCrops,
+                      description: context.l10n.noMatchingCropsDesc(
+                        controller.searchQuery,
+                      ),
+                      icon: const Icon(
                         Icons.search_off_rounded,
                         size: 28,
                         color: AppColors.textFaint,

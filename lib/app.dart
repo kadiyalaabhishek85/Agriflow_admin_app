@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_typography.dart';
+import 'core/localization/locale_controller.dart';
 import 'core/models/user_role.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/app_localizations.dart';
 
 import 'core/widgets/app_card.dart';
 import 'core/widgets/app_scaffold.dart';
@@ -25,8 +27,9 @@ import 'features/manager/presentation/manager_shell.dart';
 import 'features/notifications/presentation/services/fcm_push_service.dart';
 import 'features/notifications/presentation/services/system_notification_service.dart';
 
-class AgriFlowApp extends StatelessWidget {
+class AgriFlowApp extends StatefulWidget {
   final AuthController? authController;
+  final LocaleController? localeController;
   final bool showcaseMode;
 
   /// Token storage used to build the authenticated `ApiClient` so
@@ -38,6 +41,7 @@ class AgriFlowApp extends StatelessWidget {
   const AgriFlowApp({
     super.key,
     this.authController,
+    this.localeController,
     this.showcaseMode = false,
     this.localDataSource,
     this.systemNotifications,
@@ -45,19 +49,53 @@ class AgriFlowApp extends StatelessWidget {
   });
 
   @override
+  State<AgriFlowApp> createState() => _AgriFlowAppState();
+}
+
+class _AgriFlowAppState extends State<AgriFlowApp> {
+  late final LocaleController _localeController;
+  late final bool _ownsLocaleController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsLocaleController = widget.localeController == null;
+    _localeController = widget.localeController ?? (LocaleController()..load());
+  }
+
+  @override
+  void dispose() {
+    if (_ownsLocaleController) {
+      _localeController.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Sri Siva Sai Seeds — Admin & Manager',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: showcaseMode
-          ? const FoundationShowcaseScreen()
-          : AuthRouter(
-              authController: authController,
-              localDataSource: localDataSource,
-              systemNotifications: systemNotifications,
-              pushMessaging: pushMessaging,
-            ),
+    return LocaleScope(
+      controller: _localeController,
+      child: AnimatedBuilder(
+        animation: _localeController,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'Sri Siva Sai Seeds — Admin & Manager',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            locale: _localeController.locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: widget.showcaseMode
+                ? const FoundationShowcaseScreen()
+                : AuthRouter(
+                    authController: widget.authController,
+                    localDataSource: widget.localDataSource,
+                    systemNotifications: widget.systemNotifications,
+                    pushMessaging: widget.pushMessaging,
+                  ),
+          );
+        },
+      ),
     );
   }
 }

@@ -163,25 +163,139 @@ class FarmVisitCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.calendar_today_outlined,
-                        size: 13,
-                        color: AppColors.canopy,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 13,
+                            color: AppColors.canopy,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatDate(item.scheduledDate),
+                            style: AppTypography.bodySmall(
+                              color: AppColors.canopyDeep,
+                            ).copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _formatDate(item.scheduledDate),
-                        style: AppTypography.bodySmall(
-                          color: AppColors.canopyDeep,
-                        ).copyWith(fontWeight: FontWeight.w800),
-                      ),
+                      if (!item.isCompleted && item.rescheduledDate != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Rescheduled: ${_formatDate(item.rescheduledDate)}',
+                            style: AppTypography.caption(
+                              color: AppColors.amber,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
                     ],
                   ),
                 ],
               ),
+              if (item.isCompleted &&
+                  (item.fieldPhotoUrl != null || item.visitLocation != null)) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (item.fieldPhotoUrl != null && !item.hasExpiredFieldPhoto)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          item.fieldPhotoUrl!,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 44,
+                            height: 44,
+                            color: AppColors.surfaceAlt,
+                            child: const Icon(
+                              Icons.image_outlined,
+                              size: 18,
+                              color: AppColors.textFaint,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (item.fieldPhotoUrl != null && !item.hasExpiredFieldPhoto)
+                      const SizedBox(width: 10),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (item.fieldPhotoUrl != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 12,
+                                    color: Color(0xFF1D4ED8),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Field Photo',
+                                    style: AppTypography.caption(
+                                      color: const Color(0xFF1D4ED8),
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (item.visitLocation != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.my_location_rounded,
+                                    size: 12,
+                                    color: AppColors.canopyDeep,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      item.visitLocation!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption(
+                                        color: AppColors.canopyDeep,
+                                      ).copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

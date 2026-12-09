@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import '../localization/locale_controller.dart';
 
 enum PillType {
   good,
@@ -44,12 +45,14 @@ class StatusPill extends StatelessWidget {
   final String label;
   final PillType type;
   final Widget? icon;
+  final String? rawStatus;
 
   const StatusPill({
     super.key,
     required this.label,
     required this.type,
     this.icon,
+    this.rawStatus,
   });
 
   /// Factory constructor that automatically detects the status string and maps to
@@ -102,11 +105,17 @@ class StatusPill extends StatelessWidget {
         break;
     }
 
-    return StatusPill(label: display, type: resolvedType);
+    return StatusPill(
+      label: display,
+      type: resolvedType,
+      rawStatus: customLabel == null ? status : null,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLabel =
+        rawStatus != null ? translateApiStatus(context.l10n, rawStatus) : label;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
@@ -120,7 +129,7 @@ class StatusPill extends StatelessWidget {
           if (icon != null) ...[icon!, const SizedBox(width: 5)],
           Flexible(
             child: Text(
-              label,
+              effectiveLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.manrope(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
 import 'package:agriflow_admin/core/widgets/status_pill.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_session.dart';
@@ -43,7 +44,7 @@ class AdminDashboardView extends StatelessWidget {
           return DashboardErrorView(
             message:
                 state.errorMessage ??
-                'Unable to connect to the AgriFlow server.',
+                context.l10n.unableToConnect,
             isNetworkError: state.isNetworkError,
             onRetry: controller.retry,
           );
@@ -73,11 +74,12 @@ class AdminDashboardView extends StatelessWidget {
             data.pendingFarmerApprovals > 0 ||
             data.pendingPayments > 0 ||
             data.pendingGrainSales > 0;
+        final l10n = context.l10n;
         final systemStatus = hasIncompleteData
-            ? 'Data Incomplete'
+            ? l10n.dataIncomplete
             : hasPendingWork
-            ? 'Needs Attention'
-            : 'All Systems Operational';
+            ? l10n.needsAttention
+            : l10n.allSystemsOperational;
         final systemStatusType = hasIncompleteData || hasPendingWork
             ? PillType.warn
             : PillType.good;
@@ -93,7 +95,7 @@ class AdminDashboardView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top Greeting Header matching HTML
-                _buildHeader(),
+                _buildHeader(context),
                 const SizedBox(height: 18),
 
                 if (data.sectionWarnings.isNotEmpty) ...[
@@ -104,19 +106,23 @@ class AdminDashboardView extends StatelessWidget {
                 // Summary Strip matching HTML
                 DashboardSummaryStrip(
                   primaryAmount: '₹${data.revenueMtd.toStringAsFixed(0)}',
-                  primaryLabel: "MTD Seed Revenue",
-                  secondarySubtitle:
-                      '${data.procurementMtdKg.toStringAsFixed(0)} kg procured · ${data.activeBookings} active bookings · ${data.pendingGrainSales} pending sales',
+                  primaryLabel: l10n.mtdSeedRevenue,
+                  secondarySubtitle: l10n.summaryProcuredBookingsPending(
+                    data.procurementMtdKg.toStringAsFixed(0),
+                    data.activeBookings,
+                    data.pendingGrainSales,
+                  ),
                   onTap: () => onTabSelected(1),
                 ),
                 const SizedBox(height: 20),
 
                 // Primary Operational KPI Cards (2x2 Grid)
-                _buildOperationalGrid(data),
+                _buildOperationalGrid(context, data),
                 const SizedBox(height: 24),
 
                 // System Overview (Super Admin Oversight)
                 _buildSystemOverview(
+                  context,
                   data,
                   status: systemStatus,
                   statusType: systemStatusType,
@@ -125,30 +131,31 @@ class AdminDashboardView extends StatelessWidget {
 
                 // Monthly Financial Trend Chart
                 DashboardChartCard(
-                  title: 'Monthly Revenue Trend',
-                  subtitle: '6-Month Trend',
+                  title: l10n.monthlyRevenueTrend,
+                  subtitle: l10n.sixMonthTrend,
                   points: data.monthlyPoints,
                 ),
                 const SizedBox(height: 24),
 
                 // Quick Actions
-                _buildQuickActions(),
+                _buildQuickActions(context),
                 const SizedBox(height: 24),
 
                 // More Tools (Operational & Admin Portal)
-                _buildMoreTools(),
+                _buildMoreTools(context),
                 const SizedBox(height: 24),
 
                 // Today's Mandi Prices
                 DashboardMandiStrip(
+                  title: l10n.liveMandiRates,
                   rates: data.mandiRates,
-                  updatedAt: 'Live',
+                  updatedAt: l10n.live,
                   onViewAll: () => onNavigate(NavDestination.marketRates.id),
                 ),
                 const SizedBox(height: 24),
 
                 // Recent Audit Activity
-                _buildRecentActivity(data.recentAuditLogs),
+                _buildRecentActivity(context, data.recentAuditLogs),
                 const SizedBox(height: 32),
               ],
             ),
@@ -158,16 +165,17 @@ class AdminDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final l10n = context.l10n;
     final name = session.user.name.isNotEmpty
         ? session.user.name
-        : 'Super Admin';
+        : l10n.roleSuperAdmin;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good Morning'
+        ? l10n.goodMorning
         : hour < 17
-        ? 'Good Afternoon'
-        : 'Good Evening';
+        ? l10n.goodAfternoon
+        : l10n.goodEvening;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -177,7 +185,7 @@ class AdminDashboardView extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Sri Siva Sai Seeds · Administration',
+                l10n.adminEyebrow,
                 style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -190,7 +198,7 @@ class AdminDashboardView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'SUPER ADMIN',
+                l10n.superAdminBadge,
                 style: AppTypography.caption(color: AppColors.adminNavy)
                     .copyWith(
                       fontWeight: FontWeight.w800,
@@ -210,14 +218,15 @@ class AdminDashboardView extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          "Here's what's happening across your operations today.",
+          l10n.operationsSubtitle,
           style: AppTypography.bodySmall(color: AppColors.textMuted),
         ),
       ],
     );
   }
 
-  Widget _buildOperationalGrid(AdminDashboardData data) {
+  Widget _buildOperationalGrid(BuildContext context, AdminDashboardData data) {
+    final l10n = context.l10n;
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -227,49 +236,46 @@ class AdminDashboardView extends StatelessWidget {
       childAspectRatio: 0.96,
       children: [
         DashboardMetricCard(
-          label: 'Total Seed Stock',
+          label: l10n.totalSeedStock,
           value: '${(data.totalSeedStockKg / 100).toStringAsFixed(1)} Qtl',
           icon: Icons.shopping_cart_outlined,
           iconColor: const Color(0xFF0369A1),
           iconBgColor: const Color(0xFFECF5FD),
-          deltaText:
-              '▲ ${(data.totalSeedStockKg / 1000).toStringAsFixed(1)} T total',
+          deltaText: l10n.tonsTotal((data.totalSeedStockKg / 1000).toStringAsFixed(1)),
           deltaColor: AppColors.canopyDeep,
           onTap: () => onNavigate(NavDestination.seedsInventory.id),
         ),
         DashboardMetricCard(
-          label: 'Active Bookings',
+          label: l10n.activeBookings,
           value: '${data.activeBookings}',
           icon: Icons.calendar_today_outlined,
           iconColor: AppColors.canopyDeep,
           iconBgColor: const Color(0xFFF0F8EC),
-          deltaText:
-              'Inv: ${(data.warehouseInventoryKg / 100).toStringAsFixed(0)} Qtl',
+          deltaText: l10n.invQtl((data.warehouseInventoryKg / 100).toStringAsFixed(0)),
           deltaColor: AppColors.textMuted,
           onTap: () => onTabSelected(1),
         ),
         DashboardMetricCard(
-          label: 'Warehouse Stock',
+          label: l10n.warehouseStock,
           value: '${(data.warehouseInventoryKg / 100).toStringAsFixed(0)} Qtl',
           icon: Icons.warehouse_outlined,
           iconColor: const Color(0xFF6B4C9A),
           iconBgColor: const Color(0xFFF4F2F7),
           deltaText: data.warehousesFetchFailed
-              ? 'Hub count unavailable'
-              : '${data.activeWarehouses} warehouses',
+              ? l10n.hubCountUnavailable
+              : l10n.warehousesCount(data.activeWarehouses),
           deltaColor: data.warehousesFetchFailed
               ? AppColors.bad
               : AppColors.textMuted,
           onTap: () => onNavigate(NavDestination.warehouse.id),
         ),
         DashboardMetricCard(
-          label: 'Pending Sales',
+          label: l10n.pendingSales,
           value: '${data.pendingGrainSales}',
           icon: Icons.storefront_outlined,
           iconColor: const Color(0xFF6B4C9A),
           iconBgColor: const Color(0xFFF4F2F7),
-          deltaText:
-              'Procured: ${(data.procurementMtdKg / 100).toStringAsFixed(0)} Qtl',
+          deltaText: l10n.procuredQtl((data.procurementMtdKg / 100).toStringAsFixed(0)),
           deltaColor: AppColors.canopyDeep,
           onTap: () => onTabSelected(3),
         ),
@@ -278,10 +284,12 @@ class AdminDashboardView extends StatelessWidget {
   }
 
   Widget _buildSystemOverview(
+    BuildContext context,
     AdminDashboardData data, {
     required String status,
     required PillType statusType,
   }) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -292,7 +300,7 @@ class AdminDashboardView extends StatelessWidget {
           runSpacing: 4,
           children: [
             Text(
-              'System Overview',
+              l10n.systemOverview,
               style: AppTypography.titleSmall().copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -310,7 +318,7 @@ class AdminDashboardView extends StatelessWidget {
           childAspectRatio: 1.02,
           children: [
             DashboardMetricCard(
-              label: 'Total Farmers',
+              label: l10n.totalFarmers,
               value: '${data.totalFarmers}',
               icon: Icons.people_outline_rounded,
               iconColor: const Color(0xFF0369A1),
@@ -318,7 +326,7 @@ class AdminDashboardView extends StatelessWidget {
               onTap: () => onNavigate(NavDestination.allFarmers.id),
             ),
             DashboardMetricCard(
-              label: 'Pending Payments',
+              label: l10n.pendingPayments,
               value: '${data.pendingPayments}',
               icon: Icons.payment_outlined,
               iconColor: AppColors.bad,
@@ -328,7 +336,7 @@ class AdminDashboardView extends StatelessWidget {
                   () => onNavigate(NavDestination.billing.id),
             ),
             DashboardMetricCard(
-              label: 'System Managers',
+              label: l10n.systemManagers,
               value: '${data.totalManagers}',
               icon: Icons.shield_outlined,
               iconColor: AppColors.amber,
@@ -336,7 +344,7 @@ class AdminDashboardView extends StatelessWidget {
               onTap: () => onNavigate(NavDestination.managers.id),
             ),
             DashboardMetricCard(
-              label: 'Farm Visits Recorded',
+              label: l10n.farmVisitsRecorded,
               value: data.visitsFetchFailed ? '—' : '${data.totalVisits}',
               icon: Icons.pin_drop_outlined,
               iconColor: AppColors.canopyDeep,
@@ -349,12 +357,13 @@ class AdminDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickActions() {
+  Widget _buildQuickActions(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Quick Actions',
+          l10n.quickActions,
           style: AppTypography.titleSmall().copyWith(
             fontWeight: FontWeight.w800,
           ),
@@ -364,7 +373,7 @@ class AdminDashboardView extends StatelessWidget {
           children: [
             Expanded(
               child: _buildActionTile(
-                title: 'Seed Purchase',
+                title: l10n.navSeedPurchases,
                 icon: Icons.shopping_cart_outlined,
                 iconColor: const Color(0xFF0369A1),
                 bgColor: const Color(0xFFECF5FD),
@@ -374,7 +383,7 @@ class AdminDashboardView extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _buildActionTile(
-                title: 'Booking Slot',
+                title: l10n.navBookingSlots,
                 icon: Icons.calendar_today_outlined,
                 iconColor: AppColors.canopyDeep,
                 bgColor: const Color(0xFFF0F8EC),
@@ -384,7 +393,7 @@ class AdminDashboardView extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _buildActionTile(
-                title: 'Farm Visit',
+                title: l10n.farmVisitSingular,
                 icon: Icons.location_on_outlined,
                 iconColor: AppColors.amber,
                 bgColor: const Color(0xFFFDF5EC),
@@ -394,7 +403,7 @@ class AdminDashboardView extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _buildActionTile(
-                title: 'Grain Sale',
+                title: l10n.grainSaleSingular,
                 icon: Icons.storefront_outlined,
                 iconColor: const Color(0xFF6B4C9A),
                 bgColor: const Color(0xFFF4F2F7),
@@ -446,77 +455,71 @@ class AdminDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildMoreTools() {
+  Widget _buildMoreTools(BuildContext context) {
+    final l10n = context.l10n;
     final tools = [
       (
-        'Inventory',
+        l10n.navSeedsInventory,
         Icons.inventory_2_outlined,
         const Color(0xFF0369A1),
         const Color(0xFFECF5FD),
         NavDestination.seedsInventory.id,
       ),
       (
-        'Warehouse',
+        l10n.navWarehouse,
         Icons.warehouse_outlined,
         const Color(0xFF6B4C9A),
         const Color(0xFFF4F2F7),
         NavDestination.warehouse.id,
       ),
       (
-        'Billing',
+        l10n.navBillingInvoices,
         Icons.receipt_long_outlined,
         AppColors.canopyDeep,
         const Color(0xFFF0F8EC),
         NavDestination.billing.id,
       ),
       (
-        'Market Rates',
+        l10n.navMarketRates,
         Icons.trending_up_rounded,
         AppColors.amber,
         const Color(0xFFFDF5EC),
         NavDestination.marketRates.id,
       ),
       (
-        'Reports',
+        l10n.navReports,
         Icons.bar_chart_rounded,
         const Color(0xFF0369A1),
         const Color(0xFFECF5FD),
         NavDestination.reports.id,
       ),
       (
-        'Event Logs',
+        l10n.navEventLogs,
         Icons.fact_check_outlined,
         const Color(0xFF6B4C9A),
         const Color(0xFFF4F2F7),
         NavDestination.eventLogs.id,
       ),
       (
-        'Managers',
+        l10n.navManagers,
         Icons.badge_outlined,
         AppColors.amber,
         const Color(0xFFFDF3E5),
         NavDestination.managers.id,
       ),
       (
-        'All Farmers',
+        l10n.navFarmers,
         Icons.people_outline_rounded,
         AppColors.canopyDeep,
         const Color(0xFFF0F8EC),
         NavDestination.allFarmers.id,
       ),
       (
-        'Credits',
+        l10n.navCredits,
         Icons.credit_card_outlined,
         const Color(0xFF0369A1),
         const Color(0xFFECF5FD),
         NavDestination.credits.id,
-      ),
-      (
-        'Cache',
-        Icons.storage_rounded,
-        const Color(0xFF6B4C9A),
-        const Color(0xFFF4F2F7),
-        NavDestination.cacheManagement.id,
       ),
     ];
 
@@ -524,7 +527,7 @@ class AdminDashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'More Tools',
+          l10n.moreTools,
           style: AppTypography.titleSmall().copyWith(
             fontWeight: FontWeight.w800,
           ),
@@ -555,10 +558,11 @@ class AdminDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentActivity(List<AdminAuditItem> auditLogs) {
+  Widget _buildRecentActivity(BuildContext context, List<AdminAuditItem> auditLogs) {
     if (auditLogs.isEmpty) {
       return const SizedBox.shrink();
     }
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -568,7 +572,7 @@ class AdminDashboardView extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Recent Activity',
+                l10n.recentActivity,
                 style: AppTypography.titleSmall().copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -581,7 +585,7 @@ class AdminDashboardView extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'View all',
+                    l10n.viewAll,
                     style: AppTypography.caption(
                       color: AppColors.adminNavy,
                     ).copyWith(fontWeight: FontWeight.w700),

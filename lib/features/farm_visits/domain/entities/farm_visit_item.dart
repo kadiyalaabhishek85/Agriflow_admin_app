@@ -12,10 +12,12 @@ class FarmVisitItem {
   final String? staffId;
   final int visitMonth;
   final String? scheduledDate; // YYYY-MM-DD
+  final String? rescheduledDate; // YYYY-MM-DD (tracked after reschedule)
   final String? actualDate; // YYYY-MM-DD
   final String status; // scheduled | pending_review | completed | cancelled
   final String? verifiedAcres;
   final String? report;
+  final String? imageUrl;
 
   // -------------------------------------------------------------
   // Enriched Display Fields (resolved via relationship lookups)
@@ -34,10 +36,12 @@ class FarmVisitItem {
     this.staffId,
     required this.visitMonth,
     this.scheduledDate,
+    this.rescheduledDate,
     this.actualDate,
     required this.status,
     this.verifiedAcres,
     this.report,
+    this.imageUrl,
     this.enrichedFarmerName,
     this.enrichedFarmerPhone,
     this.enrichedFarmerVillage,
@@ -61,6 +65,7 @@ class FarmVisitItem {
       status: (json['status'] ?? 'scheduled').toString().toLowerCase(),
       verifiedAcres: json['verified_acres']?.toString(),
       report: json['report']?.toString(),
+      imageUrl: json['image_url']?.toString(),
     );
   }
 
@@ -72,6 +77,7 @@ class FarmVisitItem {
     String? cropName,
     String? cropAcres,
     String? staffName,
+    String? rescheduledDate,
   }) {
     return FarmVisitItem(
       id: id,
@@ -80,10 +86,12 @@ class FarmVisitItem {
       staffId: staffId,
       visitMonth: visitMonth,
       scheduledDate: scheduledDate,
+      rescheduledDate: rescheduledDate ?? this.rescheduledDate,
       actualDate: actualDate,
       status: status,
       verifiedAcres: verifiedAcres,
       report: report,
+      imageUrl: imageUrl,
       enrichedFarmerName: farmerName ?? enrichedFarmerName,
       enrichedFarmerPhone: farmerPhone ?? enrichedFarmerPhone,
       enrichedFarmerVillage: farmerVillage ?? enrichedFarmerVillage,
@@ -142,8 +150,11 @@ class FarmVisitItem {
   /// Whether this visit is cancelled
   bool get isCancelled => status == 'cancelled';
 
-  /// Extracts the field photo URL from report string if present
+  /// Extracts the field photo URL from `imageUrl` or report string if present
   String? get fieldPhotoUrl {
+    if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
+      return imageUrl!.trim();
+    }
     if (report == null || report!.trim().isEmpty) return null;
     final photoRegex = RegExp(
       r'\[Field Photo\]:\s*(https?://[^\s]+)',
@@ -193,14 +204,33 @@ class FarmVisitItem {
     );
   }
 
-  /// Cleaned report text excluding the internal [Field Photo]: ... marker
+  /// Extracts the captured GPS visit location from report string if present
+  String? get visitLocation {
+    if (report == null || report!.trim().isEmpty) return null;
+    final locationRegex = RegExp(
+      r'\[Visit Location\]:\s*([^\r\n]+)',
+      caseSensitive: false,
+    );
+    final match = locationRegex.firstMatch(report!);
+    final value = match?.group(1)?.trim();
+    return (value != null && value.isNotEmpty) ? value : null;
+  }
+
+  /// Cleaned report text excluding internal [Field Photo] and [Visit Location] markers
   String? get cleanReportNotes {
     if (report == null || report!.trim().isEmpty) return null;
     final photoRegex = RegExp(
       r'\[Field Photo\]:\s*https?://[^\s]+',
       caseSensitive: false,
     );
-    final cleaned = report!.replaceAll(photoRegex, '').trim();
+    final locationRegex = RegExp(
+      r'\[Visit Location\]:\s*[^\r\n]+',
+      caseSensitive: false,
+    );
+    final cleaned = report!
+        .replaceAll(photoRegex, '')
+        .replaceAll(locationRegex, '')
+        .trim();
     if (cleaned.isEmpty) return null;
     final standaloneUrlRegex = RegExp(
       r'^https?://[^\s]+$',

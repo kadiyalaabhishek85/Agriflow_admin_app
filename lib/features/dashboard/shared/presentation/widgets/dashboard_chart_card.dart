@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 
 class MonthlyChartPoint {
   final String label;
@@ -77,7 +78,7 @@ class DashboardChartCard extends StatelessWidget {
               height: 180,
               child: Center(
                 child: Text(
-                  'No historical report data available',
+                  context.l10n.noHistoricalReportData,
                   style: AppTypography.bodySmall(color: AppColors.textMuted),
                 ),
               ),

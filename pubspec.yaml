@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -73,6 +75,7 @@ flutter:
   # The following line ensures that the Material Icons font is
   # included with the application so that icons can be displayed.
   uses-material-design: true
+  generate: true
 
   # Unicode font (OFL) for the Billing receipt PDF — required to render
   # the ₹ (U+20B9) currency glyph, which the PDF standard fonts lack.

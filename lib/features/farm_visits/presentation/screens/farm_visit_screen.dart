@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../domain/entities/farm_visit_item.dart';
 import '../controllers/farm_visit_controller.dart';
 import '../widgets/complete_visit_dialog.dart';
@@ -283,12 +284,12 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Field team schedule',
+                  context.l10n.fieldTeamSchedule,
                   style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Farm Visits',
+                  context.l10n.navFarmVisits,
                   style: AppTypography.displayMedium(
                     color: AppColors.text,
                   ).copyWith(fontWeight: FontWeight.w800),
@@ -298,7 +299,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
           ),
           IconButton(
             key: const Key('farm_visit_reminders_btn'),
-            tooltip: 'Send visit reminders',
+            tooltip: context.l10n.sendVisitReminders,
             onPressed: _sendReminders,
             icon: const Icon(
               Icons.notifications_active_outlined,
@@ -308,7 +309,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
           ),
           IconButton(
             key: const Key('farm_visit_create_btn'),
-            tooltip: 'Schedule a visit',
+            tooltip: context.l10n.scheduleAVisit,
             onPressed: _openScheduleSheet,
             icon: const Icon(
               Icons.add_task_outlined,
@@ -341,7 +342,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
           textInputAction: TextInputAction.search,
           style: AppTypography.bodyMedium(color: AppColors.text),
           decoration: InputDecoration(
-            hintText: 'Search by farmer, crop or phone...',
+            hintText: context.l10n.visitSearchHint,
             hintStyle: AppTypography.bodyMedium(color: AppColors.textFaint),
             prefixIcon: const Icon(
               Icons.search,
@@ -391,7 +392,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                         widget.controller.activeFilter == filter.value;
 
                     return ChoiceChip(
-                      label: Text(filter.label),
+                      label: Text(translateApiStatus(context.l10n, filter.value)),
                       selected: isSelected,
                       onSelected: (selected) {
                         if (selected) {
@@ -445,7 +446,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
     if (widget.controller.isError) {
       return DashboardErrorView(
         message:
-            widget.controller.errorMessage ?? 'Unable to load farm visits.',
+            widget.controller.errorMessage ?? context.l10n.unableToLoadVisits,
         onRetry: widget.controller.loadVisits,
       );
     }
@@ -471,14 +472,14 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No visits here',
+                    context.l10n.noVisitsHere,
                     style: AppTypography.titleMedium(
                       color: AppColors.text,
                     ).copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'No farm visits match this filter.',
+                    context.l10n.noVisitsMatchFilter,
                     style: AppTypography.bodySmall(color: AppColors.textMuted),
                   ),
                 ],

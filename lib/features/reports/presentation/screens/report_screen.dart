@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../data/services/platform_report_exporter.dart';
 import '../../domain/entities/monthly_report.dart';
@@ -129,24 +130,24 @@ class _ReportScreenState extends State<ReportScreen> {
             onTap: widget.onBack,
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'MONTHLY REPORTS',
-                  style: TextStyle(
+                  context.l10n.monthlyReportsEyebrow,
+                  style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
                     color: AppColors.textFaint,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Reports',
-                  style: TextStyle(
+                  context.l10n.reportsTitle,
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
@@ -157,7 +158,7 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           SquircleIconButton(
             key: const Key('report_refresh_btn'),
-            tooltip: 'Refresh live data',
+            tooltip: context.l10n.refreshLiveData,
             onTap: ctrl.isLoading
                 ? null
                 : () {

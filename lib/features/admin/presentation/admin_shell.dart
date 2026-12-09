@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
 import 'package:agriflow_admin/core/network/api_client.dart';
@@ -350,6 +351,12 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    LocaleScope.maybeOf(context)?.attachApiClient(widget.apiClient);
+  }
+
   Future<void> _initSystemNotifications() async {
     await _systemNotifications.initialize();
     if (!mounted) return;
@@ -471,12 +478,17 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
         return;
       }
 
-      final route = item == null
-          ? NavDestination.notifications.id
-          : NotificationDestinationResolver.resolveRoute(
+      final route = item != null
+          ? NotificationDestinationResolver.resolveRoute(
               item,
               isAdmin: widget.session.role.isAdmin,
-            );
+            )
+          : (target != null
+                ? NotificationDestinationResolver.resolveTargetRoute(
+                    target,
+                    isAdmin: widget.session.role.isAdmin,
+                  )
+                : NavDestination.notifications.id);
       if (mounted) _onNavigate(route);
       NotificationTapBridge.clear();
     } finally {

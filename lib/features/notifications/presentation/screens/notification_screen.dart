@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/navigation/nav_destination.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -41,15 +42,17 @@ class NotificationScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Notifications',
+                          context.l10n.notificationsTitle,
                           style: AppTypography.titleLarge(
                             color: AppColors.adminNavyDeep,
                           ),
                         ),
                         Text(
                           controller.hasUnread
-                              ? '${controller.unreadCount} unread'
-                              : 'All caught up',
+                              ? context.l10n.unreadCountLabel(
+                                  controller.unreadCount,
+                                )
+                              : context.l10n.allCaughtUp,
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ),
@@ -62,7 +65,7 @@ class NotificationScreen extends StatelessWidget {
                       onPressed: () => controller.markAllRead(),
                       icon: const Icon(Icons.done_all_rounded, size: 16),
                       label: Text(
-                        'Mark all read',
+                        context.l10n.markAllRead,
                         style: GoogleFonts.manrope(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -108,12 +111,11 @@ class NotificationScreen extends StatelessWidget {
     }
 
     if (controller.notifications.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(32),
+      return Padding(
+        padding: const EdgeInsets.all(32),
         child: EmptyStateView(
-          title: 'No notifications',
-          description:
-              'You\'re all caught up! New notifications will appear here when business events occur.',
+          title: context.l10n.noNotifications,
+          description: context.l10n.noNotificationsDesc,
         ),
       );
     }
@@ -155,7 +157,7 @@ class NotificationScreen extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => controller.refresh(),
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),

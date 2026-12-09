@@ -254,7 +254,18 @@ class FarmVisitController extends ChangeNotifier {
 
       final index = _visits.indexWhere((v) => v.id == visitId);
       if (index != -1) {
-        _visits[index] = updated;
+        final old = _visits[index];
+        _visits[index] = updated.copyWithEnrichment(
+          farmerName: old.enrichedFarmerName,
+          farmerPhone: old.enrichedFarmerPhone,
+          farmerVillage: old.enrichedFarmerVillage,
+          cropName: old.enrichedCropName,
+          cropAcres: old.enrichedCropAcres,
+          staffName: old.enrichedStaffName,
+          rescheduledDate: (scheduledDate != null && scheduledDate.isNotEmpty)
+              ? scheduledDate
+              : old.rescheduledDate,
+        );
       }
       return true;
     } on FarmVisitException catch (e) {
@@ -297,7 +308,16 @@ class FarmVisitController extends ChangeNotifier {
 
       final index = _visits.indexWhere((v) => v.id == visitId);
       if (index != -1) {
-        _visits[index] = updated;
+        final old = _visits[index];
+        _visits[index] = updated.copyWithEnrichment(
+          farmerName: old.enrichedFarmerName,
+          farmerPhone: old.enrichedFarmerPhone,
+          farmerVillage: old.enrichedFarmerVillage,
+          cropName: old.enrichedCropName,
+          cropAcres: old.enrichedCropAcres,
+          staffName: old.enrichedStaffName,
+          rescheduledDate: old.rescheduledDate,
+        );
       }
       return true;
     } on FarmVisitException catch (e) {

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/app_date_picker.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/billing_transaction_item.dart';
@@ -399,7 +400,7 @@ class _BillingScreenState extends State<BillingScreen> {
                           onChanged: _onSearchChanged,
                           onSubmitted: controller.setSearchQuery,
                           decoration: InputDecoration(
-                            hintText: 'Search by invoice #, memo, farmer ID...',
+                            hintText: context.l10n.billingSearchHint,
                             hintStyle: GoogleFonts.manrope(
                               fontSize: 13,
                               color: AppColors.textFaint,
@@ -418,7 +419,7 @@ class _BillingScreenState extends State<BillingScreen> {
                                         key: const Key(
                                           'billing_search_submit_btn',
                                         ),
-                                        tooltip: 'Search transactions',
+                                        tooltip: context.l10n.searchTransactions,
                                         icon: const Icon(
                                           Icons.search_rounded,
                                           size: 18,
@@ -435,7 +436,7 @@ class _BillingScreenState extends State<BillingScreen> {
                                         key: const Key(
                                           'billing_search_clear_btn',
                                         ),
-                                        tooltip: 'Clear search',
+                                        tooltip: context.l10n.clearSearch,
                                         icon: const Icon(
                                           Icons.clear_rounded,
                                           size: 18,
@@ -466,7 +467,7 @@ class _BillingScreenState extends State<BillingScreen> {
                             flex: 6,
                             child: _FilterChip(
                               key: const ValueKey('billing-filter-all'),
-                              label: 'All',
+                              label: context.l10n.statusAll,
                               isSelected: controller.statusFilter == 'all',
                               onTap: () => controller.setStatusFilter('all'),
                             ),
@@ -476,7 +477,7 @@ class _BillingScreenState extends State<BillingScreen> {
                             flex: 10,
                             child: _FilterChip(
                               key: const ValueKey('billing-filter-completed'),
-                              label: 'Completed',
+                              label: context.l10n.statusCompleted,
                               isSelected: controller.statusFilter == 'completed',
                               onTap: () =>
                                   controller.setStatusFilter('completed'),

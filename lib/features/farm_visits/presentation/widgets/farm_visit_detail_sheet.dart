@@ -258,6 +258,26 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (item.rescheduledDate != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Rescheduled Date',
+                          style: AppTypography.bodySmall(
+                            color: AppColors.textMuted,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          _formatDate(item.rescheduledDate),
+                          style: AppTypography.bodyMedium(
+                            color: AppColors.amber,
+                          ).copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -363,8 +383,14 @@ class FarmVisitDetailSheet extends StatelessWidget {
     final cleanNotes = item.cleanReportNotes;
     final photoUrl = item.fieldPhotoUrl;
     final photoExpired = item.hasExpiredFieldPhoto;
+    final visitLocation = item.visitLocation;
 
-    if (cleanNotes == null && photoUrl == null) return const SizedBox.shrink();
+    if (cleanNotes == null &&
+        photoUrl == null &&
+        !photoExpired &&
+        visitLocation == null) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,6 +506,43 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       },
                     ),
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (visitLocation != null && visitLocation.isNotEmpty) ...[
+          Text(
+            'Visit Location',
+            style: AppTypography.titleSmall(
+              color: AppColors.text,
+            ).copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFCDEBD6)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.my_location_rounded,
+                  size: 16,
+                  color: AppColors.canopyDeep,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    visitLocation,
+                    style: AppTypography.bodySmall(
+                      color: AppColors.canopyDeep,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
               ],
             ),
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/dashboard_state_views.dart';
 import 'package:agriflow_admin/features/seed_purchase/domain/entities/seed_purchase_item.dart';
 import 'package:agriflow_admin/features/seed_purchase/presentation/controllers/seed_purchase_controller.dart';
@@ -238,6 +239,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   }
 
   Widget _buildHeader() {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -256,11 +258,11 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Manage requests',
+                  l10n.manageRequests,
                   style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 ),
                 Text(
-                  'Seed Purchase Requests',
+                  l10n.seedPurchaseRequestsTitle,
                   style: AppTypography.titleLarge(
                     color: AppColors.text,
                   ).copyWith(fontWeight: FontWeight.w700, fontSize: 20),
@@ -285,7 +287,7 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
           widget.controller.setSearch(val);
         },
         decoration: InputDecoration(
-          hintText: 'Search by farmer, seed or invoice...',
+          hintText: context.l10n.seedPurchaseSearchHint,
           hintStyle: AppTypography.bodySmall(color: AppColors.textMuted),
           prefixIcon: const Icon(
             Icons.search_rounded,
@@ -331,11 +333,12 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
   }
 
   Widget _buildFilterChips() {
+    final l10n = context.l10n;
     final filters = [
-      ('all', 'All'),
-      ('pending', 'Pending'),
-      ('paid', 'Paid'),
-      ('failed', 'Failed'),
+      ('all', l10n.statusAll),
+      ('pending', l10n.statusPending),
+      ('paid', l10n.statusPaid),
+      ('failed', l10n.statusFailed),
     ];
 
     final active = widget.controller.activeFilter;
@@ -405,7 +408,8 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
     if (widget.controller.isError) {
       return DashboardErrorView(
         message:
-            widget.controller.errorMessage ?? 'Failed to load seed purchases',
+            widget.controller.errorMessage ??
+            context.l10n.failedToLoadSeedPurchases,
         onRetry: widget.controller.loadPurchases,
       );
     }
@@ -426,12 +430,12 @@ class _SeedPurchaseScreenState extends State<SeedPurchaseScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'No seed purchases found',
+                context.l10n.noSeedPurchasesFound,
                 style: AppTypography.titleSmall(color: AppColors.text),
               ),
               const SizedBox(height: 4),
               Text(
-                'No requests match the selected filter.',
+                context.l10n.noRequestsMatchFilter,
                 style: AppTypography.bodySmall(color: AppColors.textMuted),
                 textAlign: TextAlign.center,
               ),

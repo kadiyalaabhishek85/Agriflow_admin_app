@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import '../localization/locale_controller.dart';
 import '../models/user_role.dart';
 import 'squircle_icon_button.dart';
 
@@ -25,6 +26,7 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.paddingOf(context).top + 8,
@@ -53,7 +55,7 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
               size: 20,
               color: AppColors.forest,
             ),
-            tooltip: 'Open menu',
+            tooltip: l10n.openMenu,
           ),
           const SizedBox(width: 12),
           GestureDetector(
@@ -98,7 +100,7 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Sri Siva Sai Seeds',
+                    l10n.appTitle,
                     style: GoogleFonts.manrope(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
@@ -110,7 +112,10 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    role.consoleTitle.toUpperCase(),
+                    (role.isAdmin ? l10n.adminConsole : l10n.managerConsole)
+                        .toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.manrope(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -122,6 +127,9 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
+          const SizedBox(width: 4),
+          const _LanguageGlobeButton(),
+          const SizedBox(width: 2),
           SquircleIconButton(
             onTap: onOpenNotifications,
             hasBadge: hasUnreadNotifications,
@@ -130,9 +138,92 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
               size: 20,
               color: AppColors.forest,
             ),
-            tooltip: 'Notifications',
+            tooltip: l10n.notificationsTitle,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LanguageGlobeButton extends StatelessWidget {
+  const _LanguageGlobeButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeController = LocaleScope.maybeOf(context);
+    final currentLang = localeController?.currentLanguage ?? AppLanguage.en;
+
+    return SizedBox(
+      width: kMinTouchTargetSize,
+      height: kMinTouchTargetSize,
+      child: Center(
+        child: PopupMenuButton<AppLanguage>(
+          key: const Key('navbar_language_globe'),
+          tooltip: l10n.switchLanguage,
+          initialValue: currentLang,
+          position: PopupMenuPosition.under,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AppColors.line),
+          ),
+          color: AppColors.surface,
+          onSelected: (lang) {
+            localeController?.setLocale(lang);
+          },
+          itemBuilder: (ctx) {
+            return AppLanguage.values.map((lang) {
+              final selected = lang == currentLang;
+              return PopupMenuItem<AppLanguage>(
+                value: lang,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      child: selected
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 18,
+                              color: AppColors.adminNavy,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      lang.nativeLabel,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                        color: selected ? AppColors.adminNavy : AppColors.text,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList();
+          },
+          child: Semantics(
+            button: true,
+            label: l10n.switchLanguage,
+            child: Container(
+              width: 38.0,
+              height: 38.0,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: AppColors.line, width: 1.0),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.language_rounded,
+                size: 20,
+                color: AppColors.forest,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

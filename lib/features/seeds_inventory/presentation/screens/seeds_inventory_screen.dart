@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../../../core/widgets/state_views.dart';
@@ -320,13 +321,13 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Stock levels',
+                              context.l10n.stockLevels,
                               style: AppTypography.eyebrow(
                                 color: AppColors.textMuted,
                               ),
                             ),
                             Text(
-                              'Seeds Inventory',
+                              context.l10n.navSeedsInventory,
                               style: AppTypography.titleLarge(
                                 color: AppColors.text,
                                 fontWeight: FontWeight.w800,
@@ -339,7 +340,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                         ElevatedButton.icon(
                           onPressed: _openAddSheet,
                           icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Add Seed'),
+                          label: Text(context.l10n.addSeed),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.adminNavy,
                             foregroundColor: Colors.white,
@@ -377,7 +378,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                       onChanged: ctrl.setSearchQuery,
                       style: AppTypography.bodyMedium(color: AppColors.text),
                       decoration: InputDecoration(
-                        hintText: 'Search seeds by name or variety...',
+                        hintText: context.l10n.seedsSearchHint,
                         hintStyle: AppTypography.bodyMedium(
                           color: AppColors.textFaint,
                         ),
@@ -423,21 +424,21 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildFilterChip(
-                            label: 'All (${ctrl.totalSeedsCount})',
+                            label: '${context.l10n.statusAll} (${ctrl.totalSeedsCount})',
                             filterKey: 'all',
                             currentFilter: ctrl.currentFilter,
                             onSelected: () => ctrl.setFilter('all'),
                           ),
                           const SizedBox(width: 6),
                           _buildFilterChip(
-                            label: 'Active (${ctrl.activeSeedsCount})',
+                            label: '${context.l10n.statusActive} (${ctrl.activeSeedsCount})',
                             filterKey: 'active',
                             currentFilter: ctrl.currentFilter,
                             onSelected: () => ctrl.setFilter('active'),
                           ),
                           const SizedBox(width: 6),
                           _buildFilterChip(
-                            label: 'Low Stock (${ctrl.lowStockCount})',
+                            label: '${context.l10n.lowStock} (${ctrl.lowStockCount})',
                             filterKey: 'low_stock',
                             currentFilter: ctrl.currentFilter,
                             onSelected: () => ctrl.setFilter('low_stock'),
@@ -446,7 +447,7 @@ class _SeedsInventoryScreenState extends State<SeedsInventoryScreen> {
                           if (ctrl.inactiveSeedsCount > 0) ...[
                             const SizedBox(width: 6),
                             _buildFilterChip(
-                              label: 'Inactive (${ctrl.inactiveSeedsCount})',
+                              label: '${context.l10n.statusInactive} (${ctrl.inactiveSeedsCount})',
                               filterKey: 'inactive',
                               currentFilter: ctrl.currentFilter,
                               onSelected: () => ctrl.setFilter('inactive'),

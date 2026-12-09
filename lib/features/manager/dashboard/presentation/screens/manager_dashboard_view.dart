@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/core/navigation/nav_destination.dart';
 import 'package:agriflow_admin/features/auth/domain/entities/auth_session.dart';
 import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/dashboard_mandi_strip.dart';
@@ -39,12 +40,13 @@ class ManagerDashboardView extends StatelessWidget {
           return DashboardErrorView(
             message:
                 state.errorMessage ??
-                'Unable to connect to the AgriFlow server.',
+                context.l10n.unableToConnect,
             isNetworkError: state.isNetworkError,
             onRetry: controller.retry,
           );
         }
 
+        final l10n = context.l10n;
         final data = state.data ?? ManagerDashboardData.empty();
 
         return RefreshIndicator(
@@ -58,35 +60,39 @@ class ManagerDashboardView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top Greeting Header matching HTML
-                _buildHeader(),
+                _buildHeader(context),
                 const SizedBox(height: 18),
 
                 // Summary Strip matching HTML
                 DashboardSummaryStrip(
                   primaryAmount: '₹${data.revenueMtd.toStringAsFixed(0)}',
-                  primaryLabel: 'Revenue (month-to-date)',
-                  secondarySubtitle:
-                      '${data.todaySeedOrders} seed orders · ${data.bookingsTotal} bookings · ${data.farmVisitsCount} visits',
+                  primaryLabel: l10n.revenueMtd,
+                  secondarySubtitle: l10n.summaryOrdersBookingsVisits(
+                    data.todaySeedOrders,
+                    data.bookingsTotal,
+                    data.farmVisitsCount,
+                  ),
                   onTap: () => onTabSelected(1),
                 ),
                 const SizedBox(height: 20),
 
                 // Primary Operational KPI Cards (2x2 Grid)
-                _buildOperationalGrid(data),
+                _buildOperationalGrid(context, data),
                 const SizedBox(height: 24),
 
                 // Quick Actions
-                _buildQuickActions(),
+                _buildQuickActions(context),
                 const SizedBox(height: 24),
 
                 // More Tools (Operational portal for Manager - Strictly no admin tools)
-                _buildOperationalTools(),
+                _buildOperationalTools(context),
                 const SizedBox(height: 24),
 
                 // Today's Mandi Prices
                 DashboardMandiStrip(
+                  title: l10n.liveMandiRates,
                   rates: data.mandiRates,
-                  updatedAt: 'Live',
+                  updatedAt: l10n.live,
                   onViewAll: () => onNavigate(NavDestination.marketRates.id),
                 ),
                 const SizedBox(height: 24),
@@ -102,8 +108,15 @@ class ManagerDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
-    final name = session.user.name.isNotEmpty ? session.user.name : 'Manager';
+  Widget _buildHeader(BuildContext context) {
+    final l10n = context.l10n;
+    final name = session.user.name.isNotEmpty ? session.user.name : l10n.roleManager;
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? l10n.goodMorning
+        : hour < 17
+        ? l10n.goodAfternoon
+        : l10n.goodEvening;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -113,7 +126,7 @@ class ManagerDashboardView extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Sri Siva Sai Seeds · Kurnool Zone',
+                l10n.managerEyebrow,
                 style: AppTypography.eyebrow(color: AppColors.adminNavy),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -126,7 +139,7 @@ class ManagerDashboardView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'FIELD MANAGER',
+                l10n.fieldManagerBadge,
                 style: AppTypography.caption(color: AppColors.canopy).copyWith(
                   fontWeight: FontWeight.w800,
                   fontSize: 10,
@@ -138,21 +151,22 @@ class ManagerDashboardView extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Good Morning, $name 👋',
+          '$greeting, $name 👋',
           style: AppTypography.displayMedium(
             color: AppColors.text,
           ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
-          "Here's what's happening across your operations today.",
+          l10n.operationsSubtitle,
           style: AppTypography.bodySmall(color: AppColors.textMuted),
         ),
       ],
     );
   }
 
-  Widget _buildOperationalGrid(ManagerDashboardData data) {
+  Widget _buildOperationalGrid(BuildContext context, ManagerDashboardData data) {
+    final l10n = context.l10n;
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -162,7 +176,7 @@ class ManagerDashboardView extends StatelessWidget {
       childAspectRatio: 1.05,
       children: [
         DashboardMetricCard(
-          label: 'Pending seed orders',
+          label: l10n.pendingSeedOrders,
           value: '${data.pendingSeedOrders}',
           icon: Icons.shopping_cart_outlined,
           iconColor: const Color(0xFF0369A1),
@@ -170,7 +184,7 @@ class ManagerDashboardView extends StatelessWidget {
           onTap: () => onTabSelected(0),
         ),
         DashboardMetricCard(
-          label: 'Bookings',
+          label: l10n.bookings,
           value: '${data.bookingsTotal}',
           icon: Icons.calendar_today_outlined,
           iconColor: AppColors.canopyDeep,
@@ -178,17 +192,17 @@ class ManagerDashboardView extends StatelessWidget {
           onTap: () => onTabSelected(1),
         ),
         DashboardMetricCard(
-          label: 'Farm visits',
+          label: l10n.farmVisits,
           value: '${data.farmVisitsCount}',
           icon: Icons.location_on_outlined,
           iconColor: AppColors.amber,
           iconBgColor: const Color(0xFFFDF5EC),
-          deltaText: '${data.farmVisitsScheduled} scheduled',
+          deltaText: l10n.scheduledCount(data.farmVisitsScheduled),
           deltaColor: AppColors.textMuted,
           onTap: () => onTabSelected(2),
         ),
         DashboardMetricCard(
-          label: 'Grain sales',
+          label: l10n.grainSales,
           value: '${data.grainSalesTotal}',
           icon: Icons.storefront_outlined,
           iconColor: const Color(0xFF6B4C9A),
@@ -199,12 +213,13 @@ class ManagerDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickActions() {
+  Widget _buildQuickActions(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Quick Actions',
+          l10n.quickActions,
           style: AppTypography.titleSmall().copyWith(
             fontWeight: FontWeight.w800,
           ),
@@ -214,7 +229,7 @@ class ManagerDashboardView extends StatelessWidget {
           children: [
             Expanded(
               child: _buildActionTile(
-                title: 'Seed Requests',
+                title: l10n.seedRequests,
                 icon: Icons.shopping_cart_outlined,
                 iconColor: const Color(0xFF0369A1),
                 bgColor: const Color(0xFFECF5FD),
@@ -224,7 +239,7 @@ class ManagerDashboardView extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _buildActionTile(
-                title: 'Farm Visits',
+                title: l10n.navFarmVisits,
                 icon: Icons.location_on_outlined,
                 iconColor: AppColors.amber,
                 bgColor: const Color(0xFFFDF5EC),
@@ -234,7 +249,7 @@ class ManagerDashboardView extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _buildActionTile(
-                title: 'Grain Sales',
+                title: l10n.navGrainSales,
                 icon: Icons.storefront_outlined,
                 iconColor: const Color(0xFF6B4C9A),
                 bgColor: const Color(0xFFF4F2F7),
@@ -247,25 +262,26 @@ class ManagerDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildOperationalTools() {
+  Widget _buildOperationalTools(BuildContext context) {
+    final l10n = context.l10n;
     // Only operational tools allowed for Manager
     final tools = [
       (
-        'Inventory',
+        l10n.inventoryShort,
         Icons.inventory_2_outlined,
         const Color(0xFF0369A1),
         const Color(0xFFECF5FD),
         NavDestination.seedsInventory.id,
       ),
       (
-        'Warehouse',
+        l10n.navWarehouse,
         Icons.warehouse_outlined,
         const Color(0xFF6B4C9A),
         const Color(0xFFF4F2F7),
         NavDestination.warehouse.id,
       ),
       (
-        'Market Rates',
+        l10n.navMarketRates,
         Icons.trending_up_rounded,
         AppColors.amber,
         const Color(0xFFFDF5EC),
@@ -277,7 +293,7 @@ class ManagerDashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'More Tools',
+          l10n.moreTools,
           style: AppTypography.titleSmall().copyWith(
             fontWeight: FontWeight.w800,
           ),

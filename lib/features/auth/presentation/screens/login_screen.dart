@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../controllers/auth_controller.dart';
 import 'forgot_password_screen.dart';
 
@@ -31,22 +32,24 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String? _validatePhone(String? value) {
+    final l10n = context.l10n;
     if (value == null || value.trim().isEmpty) {
-      return 'Mobile number is required.';
+      return l10n.mobileRequired;
     }
     final cleaned = value.trim().replaceAll(RegExp(r'[\s\-()]'), '');
     if (!RegExp(r'^\d{10}$').hasMatch(cleaned)) {
-      return 'Enter a valid 10-digit mobile number.';
+      return l10n.enterValidMobile;
     }
     return null;
   }
 
   String? _validatePassword(String? value) {
+    final l10n = context.l10n;
     if (value == null || value.isEmpty) {
-      return 'Password is required.';
+      return l10n.passwordRequired;
     }
     if (value.length < 6) {
-      return 'Password must be at least 6 characters.';
+      return l10n.passwordMinLength;
     }
     return null;
   }
@@ -144,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           // Title matching HTML
                           Text(
-                            'Sri Siva Sai Seeds Admin Console',
+                            context.l10n.adminConsoleLoginTitle,
                             style: AppTypography.titleMedium(
                               color: AppColors.adminNavyDeep,
                             ),
@@ -155,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           // Subtitle
                           Text(
-                            'Sign in to manage operations for Sri Siva Sai Seeds',
+                            context.l10n.loginSubtitle,
                             style: AppTypography.bodySmall(
                               color: AppColors.textMuted,
                             ),
