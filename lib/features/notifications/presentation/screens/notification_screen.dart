@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/navigation/nav_destination.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -216,7 +217,11 @@ class _NotificationTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.title,
+                      LocalizedDisplay.freeText(
+                        context,
+                        item.title,
+                        recordKey: 'notif_title_${item.id}',
+                      ),
                       style: AppTypography.titleSmall(
                         color: item.isRead
                             ? AppColors.textMuted
@@ -227,7 +232,11 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      item.message,
+                      LocalizedDisplay.freeText(
+                        context,
+                        item.message,
+                        recordKey: 'notif_msg_${item.id}',
+                      ),
                       style: AppTypography.bodySmall(
                         color: AppColors.textMuted,
                       ),
@@ -236,7 +245,10 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      item.timeAgo,
+                      LocalizedDisplay.transliterateText(
+                        item.timeAgo,
+                        Localizations.localeOf(context).languageCode,
+                      ),
                       style: GoogleFonts.manrope(
                         fontSize: 10,
                         fontWeight: FontWeight.w500,

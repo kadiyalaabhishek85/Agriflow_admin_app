@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../data/services/seed_image_memory_cache.dart';
@@ -75,7 +77,11 @@ class SeedInventoryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      seed.name,
+                      LocalizedDisplay.freeText(
+                        context,
+                        seed.name,
+                        recordKey: 'seed-name-${seed.id}',
+                      ),
                       style: AppTypography.titleSmall(
                         color: AppColors.text,
                         fontWeight: FontWeight.w800,
@@ -85,7 +91,7 @@ class SeedInventoryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _buildSubtitle(),
+                      _buildSubtitle(context),
                       style: AppTypography.bodySmall(
                         color: AppColors.textMuted,
                       ),
@@ -96,9 +102,8 @@ class SeedInventoryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              StatusPill(
-                label: seed.isActive ? 'Active' : 'Inactive',
-                type: seed.isActive ? PillType.good : PillType.neutral,
+              StatusPill.fromStatus(
+                seed.isActive ? 'active' : 'inactive',
               ),
             ],
           ),
@@ -150,7 +155,9 @@ class SeedInventoryCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Max: ${seed.displayMaxOrderQuantity} kg',
+                    context.l10n.maxQtyLabel(
+                      seed.displayMaxOrderQuantity ?? '',
+                    ),
                     style: AppTypography.caption(
                       color: AppColors.adminNavyLight,
                       fontWeight: FontWeight.w700,
@@ -178,7 +185,7 @@ class SeedInventoryCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    'Grade Prices: ',
+                    '${context.l10n.gradePricesLabel}: ',
                     style: AppTypography.caption(
                       color: AppColors.textFaint,
                       fontWeight: FontWeight.w600,
@@ -235,7 +242,13 @@ class SeedInventoryCard extends StatelessWidget {
                           ...seed.warehouses
                               .take(2)
                               .map(
-                                (warehouse) => _warehouseChip(warehouse.name),
+                                (warehouse) => _warehouseChip(
+                                  LocalizedDisplay.freeText(
+                                    context,
+                                    warehouse.name,
+                                    recordKey: 'wh-${warehouse.id}',
+                                  ),
+                                ),
                               ),
                           if (seed.warehouses.length > 2)
                             InkWell(
@@ -253,7 +266,9 @@ class SeedInventoryCard extends StatelessWidget {
                                   border: Border.all(color: AppColors.line),
                                 ),
                                 child: Text(
-                                  '+${seed.warehouses.length - 2} more',
+                                  context.l10n.moreCount(
+                                    seed.warehouses.length - 2,
+                                  ),
                                   style: AppTypography.caption(
                                     color: AppColors.adminNavyDeep,
                                     fontWeight: FontWeight.w700,
@@ -264,7 +279,7 @@ class SeedInventoryCard extends StatelessWidget {
                         ],
                       )
                     : Text(
-                        'Unassigned to any warehouse',
+                        context.l10n.unassigned,
                         style: AppTypography.caption(
                           color: AppColors.textFaint,
                         ).copyWith(fontStyle: FontStyle.italic),
@@ -278,7 +293,11 @@ class SeedInventoryCard extends StatelessWidget {
               seed.description!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              seed.description!,
+              LocalizedDisplay.freeText(
+                context,
+                seed.description!,
+                recordKey: 'seed-desc-${seed.id}',
+              ),
               style: AppTypography.caption(color: AppColors.textFaint),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -295,7 +314,7 @@ class SeedInventoryCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Edit'),
+                    label: Text(context.l10n.editLabel),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.text,
                       side: const BorderSide(color: AppColors.line),
@@ -316,7 +335,7 @@ class SeedInventoryCard extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: onDelete,
                       icon: const Icon(Icons.delete_outline, size: 16),
-                      label: const Text('Delete'),
+                      label: Text(context.l10n.deleteLabel),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.bad,
                         side: const BorderSide(color: AppColors.bad),
@@ -412,13 +431,19 @@ class SeedInventoryCard extends StatelessWidget {
     );
   }
 
-  String _buildSubtitle() {
+  String _buildSubtitle(BuildContext context) {
     final parts = <String>[];
     if (seed.cropType != null && seed.cropType!.trim().isNotEmpty) {
-      parts.add(seed.cropType!.trim());
+      parts.add(LocalizedDisplay.cropName(context, seed.cropType!.trim()));
     }
     if (seed.variety != null && seed.variety!.trim().isNotEmpty) {
-      parts.add(seed.variety!.trim());
+      parts.add(
+        LocalizedDisplay.freeText(
+          context,
+          seed.variety!.trim(),
+          recordKey: 'seed-var-${seed.id}',
+        ),
+      );
     }
     return parts.isNotEmpty ? parts.join(' • ') : '—';
   }

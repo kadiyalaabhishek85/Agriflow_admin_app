@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/detail_row.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/grain_sale_item.dart';
@@ -246,7 +248,10 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.displayFarmerName,
+                          LocalizedDisplay.personOrStaffName(
+                            context,
+                            item.displayFarmerName,
+                          ),
                           style: AppTypography.titleSmall(
                             color: AppColors.text,
                           ),
@@ -257,8 +262,11 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                         Text(
                           item.enrichedFarmerPhone != null &&
                                   item.enrichedFarmerPhone!.isNotEmpty
-                              ? '${item.enrichedFarmerPhone} · ${item.displayVillage}'
-                              : item.displayVillage,
+                              ? '${item.enrichedFarmerPhone} · ${LocalizedDisplay.location(context, item.displayVillage)}'
+                              : LocalizedDisplay.location(
+                                  context,
+                                  item.displayVillage,
+                                ),
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ),
@@ -284,33 +292,45 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
               ),
               child: Column(
                 children: [
-                  DetailRow('Crop Type', item.grainType),
-                  DetailRow('Assigned Grade', 'Grade ${item.grade}'),
+                  DetailRow(
+                    context.l10n.cropTypeLabel,
+                    LocalizedDisplay.cropName(context, item.grainType),
+                  ),
+                  DetailRow(
+                    context.l10n.assignedGradeLabel,
+                    LocalizedDisplay.grade(context, item.grade),
+                  ),
                   const Divider(color: AppColors.line, height: 16),
                   DetailRow(
-                    'Raw Intake',
+                    context.l10n.rawIntakeLabel,
                     '${item.rawMaterialKg} kg (${item.rawMaterialQuintals} qtl)',
                   ),
                   DetailRow(
-                    'Good Material',
+                    context.l10n.goodMaterialLabel,
                     '${item.goodMaterialKg} kg (${item.goodMaterialQuintals} qtl)',
                     valueColor: AppColors.good,
                   ),
                   DetailRow(
-                    'Wastage / Moisture',
+                    context.l10n.wastageMoistureLabel,
                     '${item.wastageKg} kg (${item.wastageQuintals} qtl)',
                     valueColor: AppColors.alert,
                   ),
                   const Divider(color: AppColors.line, height: 16),
-                  DetailRow('Procurement Rate', item.displayRate),
                   DetailRow(
-                    'Created',
-                    '${MaterialLocalizations.of(context).formatFullDate(item.createdAt.toLocal())} '
-                        '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(item.createdAt.toLocal()))}',
+                    context.l10n.procurementRateLabel,
+                    item.displayRate,
                   ),
-                  DetailRow('Farmer ID', item.farmerId),
+                  DetailRow(
+                    context.l10n.createdLabel,
+                    LocalizedDisplay.formatDateTime(
+                      context,
+                      item.createdAt,
+                      pattern: 'dd MMM yyyy, HH:mm',
+                    ),
+                  ),
+                  DetailRow(context.l10n.farmerIdLabel, item.farmerId),
                   if (item.cropId != null) DetailRow('Crop ID', item.cropId!),
-                  DetailRow('Sale ID', item.id),
+                  DetailRow(context.l10n.saleIdLabel, item.id),
                 ],
               ),
             ),
@@ -328,7 +348,7 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Total Payout Amount',
+                    context.l10n.totalPayoutAmountLabel,
                     style: AppTypography.bodySmall(
                       color: AppColors.textMuted,
                     ).copyWith(fontWeight: FontWeight.w700),
@@ -487,9 +507,9 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Reject',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        child: Text(
+                          context.l10n.rejectLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -529,7 +549,7 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    'Review & Approve',
+                                    context.l10n.reviewAndApproveLabel,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.titleSmall(
@@ -562,14 +582,14 @@ class _GrainSaleDetailSheetState extends State<GrainSaleDetailSheet> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.scale_rounded, size: 18),
-                    SizedBox(width: 8),
+                    const Icon(Icons.scale_rounded, size: 18),
+                    const SizedBox(width: 8),
                     Text(
-                      'Update Yield',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      context.l10n.updateYieldLabel,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

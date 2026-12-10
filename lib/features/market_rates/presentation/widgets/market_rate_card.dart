@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../domain/entities/market_rate_group.dart';
 import '../../domain/entities/market_rate_item.dart';
 
@@ -52,7 +54,7 @@ class MarketRateCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  group.cropType,
+                  LocalizedDisplay.cropName(context, group.cropType),
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -89,7 +91,7 @@ class MarketRateCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Rates per quintal',
+            context.l10n.ratesPerQuintalLabel,
             style: GoogleFonts.manrope(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
@@ -122,7 +124,7 @@ class _GradeCell extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'GRADE ${rate.grade}',
+            context.l10n.gradeShortLabel(rate.grade),
             style: GoogleFonts.manrope(
               fontSize: 9.5,
               fontWeight: FontWeight.w800,

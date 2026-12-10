@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../domain/entities/billing_metrics.dart';
 
 /// Grid of metric cards summarizing the Billing & Invoices ledger.
@@ -30,9 +31,9 @@ class BillingMetricsGrid extends StatelessWidget {
             SizedBox(
               width: cardWidth,
               child: _MetricCard(
-                title: 'Total Invoices',
+                title: context.l10n.totalInvoicesLabel,
                 value: isLoading ? '...' : metrics.displayTotalInvoices,
-                subtitle: 'All records',
+                subtitle: context.l10n.allRecordsLabel,
                 icon: Icons.receipt_long_rounded,
                 iconColor: AppColors.adminNavyDeep,
                 iconBgColor: AppColors.infoBg,
@@ -41,9 +42,9 @@ class BillingMetricsGrid extends StatelessWidget {
             SizedBox(
               width: cardWidth,
               child: _MetricCard(
-                title: 'Collected',
+                title: context.l10n.collectedLabel,
                 value: isLoading ? '...' : metrics.displayTotalCollected,
-                subtitle: 'Inflow / Credits',
+                subtitle: context.l10n.inflowCreditsLabel,
                 icon: Icons.arrow_downward_rounded,
                 iconColor: AppColors.good,
                 iconBgColor: AppColors.goodBg,
@@ -52,9 +53,9 @@ class BillingMetricsGrid extends StatelessWidget {
             SizedBox(
               width: cardWidth,
               child: _MetricCard(
-                title: 'Payouts',
+                title: context.l10n.payoutsLabel,
                 value: isLoading ? '...' : metrics.displayTotalPayouts,
-                subtitle: 'Outflow / Debits',
+                subtitle: context.l10n.outflowDebitsLabel,
                 icon: Icons.arrow_upward_rounded,
                 iconColor: AppColors.bad,
                 iconBgColor: AppColors.badBg,
@@ -63,9 +64,9 @@ class BillingMetricsGrid extends StatelessWidget {
             SizedBox(
               width: cardWidth,
               child: _MetricCard(
-                title: 'Pending',
+                title: context.l10n.pendingLabel,
                 value: isLoading ? '...' : metrics.displayPendingAmount,
-                subtitle: '${metrics.pendingCount} unpaid bills',
+                subtitle: context.l10n.unpaidBillsCount(metrics.pendingCount),
                 icon: Icons.hourglass_top_rounded,
                 iconColor: AppColors.warn,
                 iconBgColor: AppColors.warnBg,

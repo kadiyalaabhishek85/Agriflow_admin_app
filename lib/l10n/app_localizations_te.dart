@@ -802,4 +802,280 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get bookingSlotsTitle => 'బుకింగ్ స్లాట్‌లు';
+
+  @override
+  String get dateTbd => 'తేదీ నిర్ణయించలేదు';
+
+  @override
+  String get notSet => 'సెట్ చేయబడలేదు';
+
+  @override
+  String get cropLabel => 'పంట';
+
+  @override
+  String get cropNotSpecified => 'పంట పేర్కొనబడలేదు';
+
+  @override
+  String get unassigned => 'కేటాయించలేదు';
+
+  @override
+  String get officerAssigned => 'అధికారి కేటాయించబడ్డారు';
+
+  @override
+  String get mainVillage => 'ప్రధాన గ్రామం';
+
+  @override
+  String monthNumber(int month) {
+    return 'నెల $month';
+  }
+
+  @override
+  String get fieldPhoto => 'పొలం ఫోటో';
+
+  @override
+  String get fieldPhotoLinkExpired => 'పొలం ఫోటో లింక్ గడువు ముగిసింది';
+
+  @override
+  String get fieldPhotoUnavailable => 'పొలం ఫోటో అందుబాటులో లేదు';
+
+  @override
+  String get loadingFieldPhoto => 'పొలం ఫోటో లోడ్ అవుతోంది...';
+
+  @override
+  String get visitLocation => 'సందర్శన ప్రదేశం';
+
+  @override
+  String get visitReport => 'సందర్శన నివేదిక';
+
+  @override
+  String get scheduledDateLabel => 'షెడ్యూల్ తేదీ';
+
+  @override
+  String get rescheduledDateLabel => 'రీషెడ్యూల్ తేదీ';
+
+  @override
+  String rescheduledWithDate(String date) {
+    return 'రీషెడ్యూల్: $date';
+  }
+
+  @override
+  String get fieldOfficerLabel => 'ఫీల్డ్ ఆఫీసర్';
+
+  @override
+  String get actualDateLabel => 'వాస్తవ తేదీ';
+
+  @override
+  String get acresLabel => 'ఎకరాలు';
+
+  @override
+  String acresValue(String acres) {
+    return '$acres ఎకరాలు';
+  }
+
+  @override
+  String get rescheduleAction => 'రీషెడ్యూల్';
+
+  @override
+  String get completeAction => 'పూర్తి చేయండి';
+
+  @override
+  String get visitMarkedComplete => 'ఈ సందర్శన పూర్తయినట్లు గుర్తించబడింది.';
+
+  @override
+  String visitStatusNote(String status) {
+    return 'ఈ సందర్శన స్థితి: $status.';
+  }
+
+  @override
+  String get showOriginal => 'మూలం చూపించు';
+
+  @override
+  String get showTranslated => 'అనువాదం చూపించు';
+
+  @override
+  String get editLabel => 'సవరించు';
+
+  @override
+  String get deleteLabel => 'తొలగించు';
+
+  @override
+  String get gradePricesLabel => 'గ్రేడ్ ధరలు';
+
+  @override
+  String maxQtyLabel(String qty) {
+    return 'గరిష్టం: $qty కిలోలు';
+  }
+
+  @override
+  String moreCount(int count) {
+    return '+$count మరిన్ని';
+  }
+
+  @override
+  String qtlCapacityUsed(String used, String total) {
+    return '$used / $total క్విం. సామర్థ్యం ఉపయోగించబడింది';
+  }
+
+  @override
+  String get overfillLabel => 'అధిక నిల్వ';
+
+  @override
+  String get showAllLabel => 'అన్నీ చూపు';
+
+  @override
+  String get customPickLabel => 'తేదీ ఎంచుకోండి';
+
+  @override
+  String get todayLabel => 'ఈరోజు';
+
+  @override
+  String get bookingDetailsTitle => 'బుకింగ్ వివరాలు';
+
+  @override
+  String get grainTypeLabel => 'ధాన్యం రకం';
+
+  @override
+  String get quantityLabel => 'పరిమాణం';
+
+  @override
+  String get bookingDateLabel => 'బుకింగ్ తేదీ';
+
+  @override
+  String get warehouseHubLabel => 'గిడ్డంగి కేంద్రం';
+
+  @override
+  String get locationLabel => 'ప్రదేశం';
+
+  @override
+  String get moreDetailsLabel => 'మరిన్ని వివరాలు';
+
+  @override
+  String get rejectRequestLabel => 'అభ్యర్థన తిరస్కరించు';
+
+  @override
+  String get approveAndConfirmLabel => 'ఆమోదించి నిర్ధారించు';
+
+  @override
+  String get callLabel => 'కాల్';
+
+  @override
+  String get rejectLabel => 'తిరస్కరించు';
+
+  @override
+  String get approveLabel => 'ఆమోదించు';
+
+  @override
+  String get typeLabel => 'రకం';
+
+  @override
+  String get flowLabel => 'ప్రవాహం';
+
+  @override
+  String get datesLabel => 'తేదీలు';
+
+  @override
+  String get debitLabel => 'డెబిట్';
+
+  @override
+  String get creditLabel => 'క్రెడిట్';
+
+  @override
+  String get seedPurchaseLabel => 'విత్తన కొనుగోలు';
+
+  @override
+  String get grainSalePayoutLabel => 'ధాన్యం అమ్మకం చెల్లింపు';
+
+  @override
+  String get cropTypeLabel => 'పంట రకం';
+
+  @override
+  String get assignedGradeLabel => 'కేటాయించిన గ్రేడ్';
+
+  @override
+  String get rawIntakeLabel => 'ముడి స్వీకరణ';
+
+  @override
+  String get goodMaterialLabel => 'మంచి ధాన్యం';
+
+  @override
+  String get wastageMoistureLabel => 'వృథా / తేమ';
+
+  @override
+  String get procurementRateLabel => 'సేకరణ ధర';
+
+  @override
+  String get createdLabel => 'సృష్టించబడింది';
+
+  @override
+  String get farmerIdLabel => 'రైతు ID';
+
+  @override
+  String get saleIdLabel => 'విక్రయ ID';
+
+  @override
+  String get totalPayoutAmountLabel => 'మొత్తం చెల్లింపు';
+
+  @override
+  String get reviewAndApproveLabel => 'సమీక్షించి ఆమోదించు';
+
+  @override
+  String get updateYieldLabel => 'దిగుబడి నవీకరించు';
+
+  @override
+  String get ratesPerQuintalLabel => 'క్వింటాల్ ధరలు';
+
+  @override
+  String gradeShortLabel(String grade) {
+    return 'గ్రేడ్ $grade';
+  }
+
+  @override
+  String get seedPurchasesUpper => 'విత్తన కొనుగోళ్లు';
+
+  @override
+  String get grainSalesUpper => 'ధాన్యం విక్రయాలు';
+
+  @override
+  String get bookingsUpper => 'బుకింగ్‌లు';
+
+  @override
+  String get creditsTitle => 'క్రెడిట్లు';
+
+  @override
+  String get creditLedgerEntries => 'క్రెడిట్ లెడ్జర్ నమోదులు';
+
+  @override
+  String get addCreditLabel => 'క్రెడిట్ జోడించు';
+
+  @override
+  String get totalInvoicesLabel => 'మొత్తం ఇన్‌వాయిస్‌లు';
+
+  @override
+  String get allRecordsLabel => 'అన్ని నమోదులు';
+
+  @override
+  String get collectedLabel => 'వసూలు చేసినవి';
+
+  @override
+  String get inflowCreditsLabel => 'ఆదాయం / క్రెడిట్లు';
+
+  @override
+  String get payoutsLabel => 'చెల్లింపులు';
+
+  @override
+  String get outflowDebitsLabel => 'వ్యయం / డెబిట్లు';
+
+  @override
+  String get pendingLabel => 'పెండింగ్';
+
+  @override
+  String unpaidBillsCount(int count) {
+    return '$count చెల్లించని బిల్లులు';
+  }
+
+  @override
+  String get moreFilterLabel => 'మరిన్ని';
+
+  @override
+  String get translationUnavailable => 'అనువాదం అందుబాటులో లేదు';
 }

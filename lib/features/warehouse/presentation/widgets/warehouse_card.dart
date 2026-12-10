@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/warehouse_item.dart';
@@ -77,7 +79,11 @@ class WarehouseCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        warehouse.name,
+                        LocalizedDisplay.freeText(
+                          context,
+                          warehouse.name,
+                          recordKey: 'wh-name-${warehouse.id}',
+                        ),
                         style: AppTypography.titleSmall(
                           color: AppColors.text,
                         ).copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
@@ -87,8 +93,8 @@ class WarehouseCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         warehouse.location?.isNotEmpty == true
-                            ? '${warehouse.location} • ${warehouse.address}'
-                            : warehouse.address,
+                            ? '${LocalizedDisplay.location(context, warehouse.location!)} • ${LocalizedDisplay.location(context, warehouse.address)}'
+                            : LocalizedDisplay.location(context, warehouse.address),
                         style: AppTypography.caption(
                           color: AppColors.textMuted,
                         ).copyWith(fontSize: 11.5),
@@ -127,33 +133,33 @@ class WarehouseCard extends StatelessWidget {
                       }
                     },
                     itemBuilder: (context) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'edit',
                         child: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.edit_outlined,
                               size: 16,
                               color: AppColors.text,
                             ),
-                            SizedBox(width: 8),
-                            Text('Edit Warehouse'),
+                            const SizedBox(width: 8),
+                            Text(context.l10n.editLabel),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.delete_outline,
                               size: 16,
                               color: AppColors.alert,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'Delete',
-                              style: TextStyle(color: AppColors.alert),
+                              context.l10n.deleteLabel,
+                              style: const TextStyle(color: AppColors.alert),
                             ),
                           ],
                         ),
@@ -194,7 +200,10 @@ class WarehouseCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${warehouse.currentLoadQtl.toStringAsFixed(1)} / ${warehouse.totalCapacityQtl.toStringAsFixed(1)} qtl capacity used',
+                    context.l10n.qtlCapacityUsed(
+                      warehouse.currentLoadQtl.toStringAsFixed(1),
+                      warehouse.totalCapacityQtl.toStringAsFixed(1),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.caption(
@@ -216,9 +225,9 @@ class WarehouseCard extends StatelessWidget {
                           color: AppColors.badBg,
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
-                          'OVERFILL',
-                          style: TextStyle(
+                        child: Text(
+                          context.l10n.overfillLabel,
+                          style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             color: AppColors.bad,

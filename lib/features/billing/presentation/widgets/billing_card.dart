@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/billing_transaction_item.dart';
 
@@ -75,7 +77,7 @@ class BillingCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        item.displayReferenceType,
+                        _localizedRefType(context, item.referenceType),
                         style: GoogleFonts.manrope(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -120,7 +122,10 @@ class BillingCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.displayFarmerName,
+                            LocalizedDisplay.personOrStaffName(
+                              context,
+                              item.displayFarmerName,
+                            ),
                             style: GoogleFonts.manrope(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -148,8 +153,8 @@ class BillingCard extends StatelessWidget {
                                     children: [
                                       TextSpan(
                                         text: isCredit
-                                            ? 'Credit • '
-                                            : 'Debit • ',
+                                            ? '${context.l10n.creditLabel} • '
+                                            : '${context.l10n.debitLabel} • ',
                                         style: GoogleFonts.manrope(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
@@ -159,7 +164,11 @@ class BillingCard extends StatelessWidget {
                                         ),
                                       ),
                                       TextSpan(
-                                        text: item.shortDate,
+                                        text: LocalizedDisplay.formatDateTime(
+                                          context,
+                                          item.createdAt,
+                                          pattern: 'dd MMM yyyy',
+                                        ),
                                         style: GoogleFonts.manrope(
                                           fontSize: 11.5,
                                           color: AppColors.textFaint,
@@ -208,7 +217,11 @@ class BillingCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      item.description!,
+                      LocalizedDisplay.freeText(
+                        context,
+                        item.description!,
+                        recordKey: 'billing-desc-${item.id}',
+                      ),
                       style: GoogleFonts.manrope(
                         fontSize: 11,
                         color: AppColors.textMuted,
@@ -257,5 +270,12 @@ class BillingCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _localizedRefType(BuildContext context, String? refType) {
+    final norm = (refType ?? '').trim().toLowerCase();
+    if (norm == 'seed_purchase') return context.l10n.seedPurchaseLabel;
+    if (norm == 'grain_sale') return context.l10n.grainSalePayoutLabel;
+    return LocalizedDisplay.entityType(context, refType);
   }
 }

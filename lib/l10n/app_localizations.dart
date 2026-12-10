@@ -1581,6 +1581,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Booking Slots'**
   String get bookingSlotsTitle;
+
+  /// No description provided for @dateTbd.
+  ///
+  /// In en, this message translates to:
+  /// **'Date TBD'**
+  String get dateTbd;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @cropLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get cropLabel;
+
+  /// No description provided for @cropNotSpecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop not specified'**
+  String get cropNotSpecified;
+
+  /// No description provided for @unassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get unassigned;
+
+  /// No description provided for @officerAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Officer Assigned'**
+  String get officerAssigned;
+
+  /// No description provided for @mainVillage.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Village'**
+  String get mainVillage;
+
+  /// No description provided for @monthNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Month {month}'**
+  String monthNumber(int month);
+
+  /// No description provided for @fieldPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Photo'**
+  String get fieldPhoto;
+
+  /// No description provided for @fieldPhotoLinkExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Field photo link expired'**
+  String get fieldPhotoLinkExpired;
+
+  /// No description provided for @fieldPhotoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Field photo unavailable'**
+  String get fieldPhotoUnavailable;
+
+  /// No description provided for @loadingFieldPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading field photo...'**
+  String get loadingFieldPhoto;
+
+  /// No description provided for @visitLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit Location'**
+  String get visitLocation;
+
+  /// No description provided for @visitReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit Report'**
+  String get visitReport;
+
+  /// No description provided for @scheduledDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled Date'**
+  String get scheduledDateLabel;
+
+  /// No description provided for @rescheduledDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescheduled Date'**
+  String get rescheduledDateLabel;
+
+  /// No description provided for @rescheduledWithDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescheduled: {date}'**
+  String rescheduledWithDate(String date);
+
+  /// No description provided for @fieldOfficerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Officer'**
+  String get fieldOfficerLabel;
+
+  /// No description provided for @actualDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Date'**
+  String get actualDateLabel;
+
+  /// No description provided for @acresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Acres'**
+  String get acresLabel;
+
+  /// No description provided for @acresValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{acres} acres'**
+  String acresValue(String acres);
+
+  /// No description provided for @rescheduleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get rescheduleAction;
+
+  /// No description provided for @completeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get completeAction;
+
+  /// No description provided for @visitMarkedComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'This visit has been marked as complete.'**
+  String get visitMarkedComplete;
+
+  /// No description provided for @visitStatusNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This visit is {status}.'**
+  String visitStatusNote(String status);
+
+  /// No description provided for @showOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show original'**
+  String get showOriginal;
+
+  /// No description provided for @showTranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'Show translated'**
+  String get showTranslated;
+
+  /// No description provided for @editLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editLabel;
+
+  /// No description provided for @deleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteLabel;
+
+  /// No description provided for @gradePricesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade Prices'**
+  String get gradePricesLabel;
+
+  /// No description provided for @maxQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max: {qty} kg'**
+  String maxQtyLabel(String qty);
+
+  /// No description provided for @moreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String moreCount(int count);
+
+  /// No description provided for @qtlCapacityUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {total} qtl capacity used'**
+  String qtlCapacityUsed(String used, String total);
+
+  /// No description provided for @overfillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'OVERFILL'**
+  String get overfillLabel;
+
+  /// No description provided for @showAllLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show All'**
+  String get showAllLabel;
+
+  /// No description provided for @customPickLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Pick'**
+  String get customPickLabel;
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayLabel;
+
+  /// No description provided for @bookingDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'BOOKING DETAILS'**
+  String get bookingDetailsTitle;
+
+  /// No description provided for @grainTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grain Type'**
+  String get grainTypeLabel;
+
+  /// No description provided for @quantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// No description provided for @bookingDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking Date'**
+  String get bookingDateLabel;
+
+  /// No description provided for @warehouseHubLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse Hub'**
+  String get warehouseHubLabel;
+
+  /// No description provided for @locationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get locationLabel;
+
+  /// No description provided for @moreDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More Details'**
+  String get moreDetailsLabel;
+
+  /// No description provided for @rejectRequestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Request'**
+  String get rejectRequestLabel;
+
+  /// No description provided for @approveAndConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve & Confirm'**
+  String get approveAndConfirmLabel;
+
+  /// No description provided for @callLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callLabel;
+
+  /// No description provided for @rejectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get rejectLabel;
+
+  /// No description provided for @approveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveLabel;
+
+  /// No description provided for @typeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get typeLabel;
+
+  /// No description provided for @flowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow'**
+  String get flowLabel;
+
+  /// No description provided for @datesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get datesLabel;
+
+  /// No description provided for @debitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit'**
+  String get debitLabel;
+
+  /// No description provided for @creditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get creditLabel;
+
+  /// No description provided for @seedPurchaseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed Purchase'**
+  String get seedPurchaseLabel;
+
+  /// No description provided for @grainSalePayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grain Sale Payout'**
+  String get grainSalePayoutLabel;
+
+  /// No description provided for @cropTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Type'**
+  String get cropTypeLabel;
+
+  /// No description provided for @assignedGradeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Grade'**
+  String get assignedGradeLabel;
+
+  /// No description provided for @rawIntakeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw Intake'**
+  String get rawIntakeLabel;
+
+  /// No description provided for @goodMaterialLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Material'**
+  String get goodMaterialLabel;
+
+  /// No description provided for @wastageMoistureLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wastage / Moisture'**
+  String get wastageMoistureLabel;
+
+  /// No description provided for @procurementRateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Procurement Rate'**
+  String get procurementRateLabel;
+
+  /// No description provided for @createdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get createdLabel;
+
+  /// No description provided for @farmerIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmer ID'**
+  String get farmerIdLabel;
+
+  /// No description provided for @saleIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale ID'**
+  String get saleIdLabel;
+
+  /// No description provided for @totalPayoutAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Payout Amount'**
+  String get totalPayoutAmountLabel;
+
+  /// No description provided for @reviewAndApproveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & Approve'**
+  String get reviewAndApproveLabel;
+
+  /// No description provided for @updateYieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Yield'**
+  String get updateYieldLabel;
+
+  /// No description provided for @ratesPerQuintalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates per quintal'**
+  String get ratesPerQuintalLabel;
+
+  /// No description provided for @gradeShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'GRADE {grade}'**
+  String gradeShortLabel(String grade);
+
+  /// No description provided for @seedPurchasesUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'SEED PURCHASES'**
+  String get seedPurchasesUpper;
+
+  /// No description provided for @grainSalesUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'GRAIN SALES'**
+  String get grainSalesUpper;
+
+  /// No description provided for @bookingsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'BOOKINGS'**
+  String get bookingsUpper;
+
+  /// No description provided for @creditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get creditsTitle;
+
+  /// No description provided for @creditLedgerEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit ledger entries'**
+  String get creditLedgerEntries;
+
+  /// No description provided for @addCreditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Credit'**
+  String get addCreditLabel;
+
+  /// No description provided for @totalInvoicesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Invoices'**
+  String get totalInvoicesLabel;
+
+  /// No description provided for @allRecordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All records'**
+  String get allRecordsLabel;
+
+  /// No description provided for @collectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get collectedLabel;
+
+  /// No description provided for @inflowCreditsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Inflow / Credits'**
+  String get inflowCreditsLabel;
+
+  /// No description provided for @payoutsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts'**
+  String get payoutsLabel;
+
+  /// No description provided for @outflowDebitsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Outflow / Debits'**
+  String get outflowDebitsLabel;
+
+  /// No description provided for @pendingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pendingLabel;
+
+  /// No description provided for @unpaidBillsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unpaid bills'**
+  String unpaidBillsCount(int count);
+
+  /// No description provided for @moreFilterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreFilterLabel;
+
+  /// No description provided for @translationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation unavailable'**
+  String get translationUnavailable;
 }
 
 class _AppLocalizationsDelegate

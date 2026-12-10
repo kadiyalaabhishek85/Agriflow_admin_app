@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/localized_display.dart';
 import 'package:agriflow_admin/core/utils/app_dates.dart';
 import 'package:agriflow_admin/core/utils/app_initials.dart';
 import 'package:agriflow_admin/core/widgets/status_pill.dart';
@@ -68,7 +69,10 @@ class SeedPurchaseCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.displayName,
+                      LocalizedDisplay.personOrStaffName(
+                        context,
+                        item.displayName,
+                      ),
                       style: AppTypography.bodyMedium(
                         color: AppColors.text,
                       ).copyWith(fontWeight: FontWeight.w700),
@@ -77,7 +81,7 @@ class SeedPurchaseCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.displaySeed} · ${(item.quantityKg / 100).toStringAsFixed(2)} Qtl',
+                      '${LocalizedDisplay.cropName(context, item.displaySeed)} · ${(item.quantityKg / 100).toStringAsFixed(2)} Qtl',
                       style: AppTypography.bodySmall(
                         color: AppColors.textMuted,
                       ),

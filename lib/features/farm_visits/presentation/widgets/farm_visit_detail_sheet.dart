@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
-import '../../../../core/utils/app_dates.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/farm_visit_item.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
@@ -36,8 +37,13 @@ class FarmVisitDetailSheet extends StatelessWidget {
     );
   }
 
-  String _formatDate(String? dateStr) {
-    return AppDates.dayMonthYear(dateStr, fallback: 'Not set');
+  String _formatDate(BuildContext context, String? dateStr) {
+    return LocalizedDisplay.formatDate(
+      context,
+      dateStr,
+      pattern: 'dd MMMM yyyy',
+      fallback: context.l10n.notSet,
+    );
   }
 
   @override
@@ -85,7 +91,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
-                        'Month ${item.visitMonth}',
+                        context.l10n.monthNumber(item.visitMonth),
                         style: AppTypography.caption(
                           color: AppColors.textMuted,
                         ).copyWith(fontWeight: FontWeight.w700),
@@ -129,7 +135,10 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.displayFarmerName,
+                        LocalizedDisplay.personOrStaffName(
+                          context,
+                          item.displayFarmerName,
+                        ),
                         style: AppTypography.titleLarge(
                           color: AppColors.text,
                         ).copyWith(fontWeight: FontWeight.w800),
@@ -164,7 +173,10 @@ class FarmVisitDetailSheet extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            item.displayVillage,
+                            LocalizedDisplay.location(
+                              context,
+                              item.displayVillage,
+                            ),
                             style: AppTypography.bodySmall(
                               color: AppColors.textMuted,
                             ),
@@ -192,13 +204,17 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Crop',
+                        context.l10n.cropLabel,
                         style: AppTypography.bodySmall(
                           color: AppColors.textMuted,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        item.displayCropName,
+                        LocalizedDisplay.cropName(
+                          context,
+                          item.displayCropName,
+                          cropId: item.cropId,
+                        ),
                         style: AppTypography.bodyMedium(
                           color: AppColors.text,
                         ).copyWith(fontWeight: FontWeight.w800),
@@ -212,13 +228,13 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Acres',
+                          context.l10n.acresLabel,
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          '${item.enrichedCropAcres} acres',
+                          context.l10n.acresValue(item.enrichedCropAcres!),
                           style: AppTypography.bodyMedium(
                             color: AppColors.text,
                           ).copyWith(fontWeight: FontWeight.w800),
@@ -245,13 +261,13 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Scheduled Date',
+                        context.l10n.scheduledDateLabel,
                         style: AppTypography.bodySmall(
                           color: AppColors.textMuted,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        _formatDate(item.scheduledDate),
+                        _formatDate(context, item.scheduledDate),
                         style: AppTypography.bodyMedium(
                           color: AppColors.adminNavy,
                         ).copyWith(fontWeight: FontWeight.w800),
@@ -264,13 +280,13 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Rescheduled Date',
+                          context.l10n.rescheduledDateLabel,
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          _formatDate(item.rescheduledDate),
+                          _formatDate(context, item.rescheduledDate),
                           style: AppTypography.bodyMedium(
                             color: AppColors.amber,
                           ).copyWith(fontWeight: FontWeight.w800),
@@ -283,13 +299,16 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Field Officer',
+                        context.l10n.fieldOfficerLabel,
                         style: AppTypography.bodySmall(
                           color: AppColors.textMuted,
                         ).copyWith(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        item.displayStaffName,
+                        LocalizedDisplay.personOrStaffName(
+                          context,
+                          item.displayStaffName,
+                        ),
                         style: AppTypography.bodyMedium(
                           color: AppColors.text,
                         ).copyWith(fontWeight: FontWeight.w800),
@@ -302,13 +321,13 @@ class FarmVisitDetailSheet extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Actual Date',
+                          context.l10n.actualDateLabel,
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ).copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          _formatDate(item.actualDate),
+                          _formatDate(context, item.actualDate),
                           style: AppTypography.bodyMedium(
                             color: AppColors.good,
                           ).copyWith(fontWeight: FontWeight.w800),
@@ -332,7 +351,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: onReschedule,
                       icon: const Icon(Icons.edit_calendar, size: 16),
-                      label: const Text('Reschedule'),
+                      label: Text(context.l10n.rescheduleAction),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         foregroundColor: AppColors.canopy,
@@ -348,7 +367,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: onComplete,
                       icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const Text('Complete'),
+                      label: Text(context.l10n.completeAction),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         backgroundColor: AppColors.good,
@@ -365,8 +384,10 @@ class FarmVisitDetailSheet extends StatelessWidget {
               Center(
                 child: Text(
                   item.isCompleted
-                      ? 'This visit has been marked as complete.'
-                      : 'This visit is ${item.status}.',
+                      ? context.l10n.visitMarkedComplete
+                      : context.l10n.visitStatusNote(
+                          translateApiStatus(context.l10n, item.status),
+                        ),
                   style: AppTypography.bodySmall(
                     color: AppColors.textMuted,
                   ).copyWith(fontStyle: FontStyle.italic),
@@ -396,31 +417,15 @@ class FarmVisitDetailSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (cleanNotes != null && cleanNotes.isNotEmpty) ...[
-          Text(
-            'Visit Report',
-            style: AppTypography.titleSmall(
-              color: AppColors.text,
-            ).copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Text(
-              cleanNotes,
-              style: AppTypography.bodyMedium(color: AppColors.text),
-            ),
+          _VisitReportNoteBlock(
+            visitId: item.id,
+            rawNotes: cleanNotes,
           ),
           const SizedBox(height: 16),
         ],
         if (photoExpired || (photoUrl != null && photoUrl.isNotEmpty)) ...[
           Text(
-            'Field Photo',
+            context.l10n.fieldPhoto,
             style: AppTypography.titleSmall(
               color: AppColors.text,
             ).copyWith(fontWeight: FontWeight.w800),
@@ -439,9 +444,11 @@ class FarmVisitDetailSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (photoExpired)
-                  const SizedBox(
+                  SizedBox(
                     height: 120,
-                    child: Center(child: Text('Field photo link expired')),
+                    child: Center(
+                      child: Text(context.l10n.fieldPhotoLinkExpired),
+                    ),
                   )
                 else if (photoUrl != null)
                   GestureDetector(
@@ -470,7 +477,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Loading field photo...',
+                                context.l10n.loadingFieldPhoto,
                                 style: AppTypography.caption(
                                   color: AppColors.textMuted,
                                 ),
@@ -495,7 +502,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Field photo unavailable',
+                                context.l10n.fieldPhotoUnavailable,
                                 style: AppTypography.bodySmall(
                                   color: AppColors.textMuted,
                                 ).copyWith(fontWeight: FontWeight.w600),
@@ -513,7 +520,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
         ],
         if (visitLocation != null && visitLocation.isNotEmpty) ...[
           Text(
-            'Visit Location',
+            context.l10n.visitLocation,
             style: AppTypography.titleSmall(
               color: AppColors.text,
             ).copyWith(fontWeight: FontWeight.w800),
@@ -537,7 +544,7 @@ class FarmVisitDetailSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    visitLocation,
+                    LocalizedDisplay.location(context, visitLocation),
                     style: AppTypography.bodySmall(
                       color: AppColors.canopyDeep,
                     ).copyWith(fontWeight: FontWeight.w700),
@@ -570,12 +577,12 @@ class FarmVisitDetailSheet extends StatelessWidget {
                 child: Image.network(
                   url,
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const Center(
+                  errorBuilder: (context, error, stackTrace) => Center(
                     child: Padding(
-                      padding: EdgeInsets.all(32.0),
+                      padding: const EdgeInsets.all(32.0),
                       child: Text(
-                        'Photo unavailable',
-                        style: TextStyle(color: Colors.white70),
+                        context.l10n.fieldPhotoUnavailable,
+                        style: const TextStyle(color: Colors.white70),
                       ),
                     ),
                   ),
@@ -593,6 +600,85 @@ class FarmVisitDetailSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _VisitReportNoteBlock extends StatefulWidget {
+  final String visitId;
+  final String rawNotes;
+
+  const _VisitReportNoteBlock({
+    required this.visitId,
+    required this.rawNotes,
+  });
+
+  @override
+  State<_VisitReportNoteBlock> createState() => _VisitReportNoteBlockState();
+}
+
+class _VisitReportNoteBlockState extends State<_VisitReportNoteBlock> {
+  bool _showOriginal = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
+    final translated = LocalizedDisplay.freeText(
+      context,
+      widget.rawNotes,
+      recordKey: 'visit_${widget.visitId}',
+    );
+    final hasDifference = lang != 'en' && translated != widget.rawNotes;
+    final displayNotes = _showOriginal ? widget.rawNotes : translated;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              l10n.visitReport,
+              style: AppTypography.titleSmall(
+                color: AppColors.text,
+              ).copyWith(fontWeight: FontWeight.w800),
+            ),
+            if (hasDifference)
+              TextButton(
+                onPressed: () => setState(() => _showOriginal = !_showOriginal),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  _showOriginal ? l10n.showTranslated : l10n.showOriginal,
+                  style: AppTypography.caption(
+                    color: AppColors.canopyDeep,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text(
+            displayNotes,
+            style: AppTypography.bodyMedium(color: AppColors.text),
+          ),
+        ),
+      ],
     );
   }
 }

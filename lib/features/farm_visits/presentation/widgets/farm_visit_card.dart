@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
-import '../../../../core/utils/app_dates.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/farm_visit_item.dart';
 
@@ -17,8 +18,13 @@ class FarmVisitCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String _formatDate(String? dateStr) {
-    return AppDates.dayMonthYear(dateStr, fallback: 'Date TBD');
+  String _formatDate(BuildContext context, String? dateStr) {
+    return LocalizedDisplay.formatDate(
+      context,
+      dateStr,
+      pattern: 'dd MMMM yyyy',
+      fallback: context.l10n.dateTbd,
+    );
   }
 
   @override
@@ -72,7 +78,10 @@ class FarmVisitCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.displayFarmerName,
+                          LocalizedDisplay.personOrStaffName(
+                            context,
+                            item.displayFarmerName,
+                          ),
                           style: AppTypography.titleMedium(
                             color: AppColors.text,
                           ).copyWith(fontWeight: FontWeight.w800),
@@ -86,7 +95,11 @@ class FarmVisitCard extends StatelessWidget {
                           runSpacing: 2,
                           children: [
                             Text(
-                              item.displayCropName,
+                              LocalizedDisplay.cropName(
+                                context,
+                                item.displayCropName,
+                                cropId: item.cropId,
+                              ),
                               style: AppTypography.bodySmall(
                                 color: AppColors.textMuted,
                               ).copyWith(fontWeight: FontWeight.w600),
@@ -153,7 +166,7 @@ class FarmVisitCard extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 160),
                         child: Text(
-                          '${item.displayStaffName} · ${item.displayVillage}',
+                          '${LocalizedDisplay.personOrStaffName(context, item.displayStaffName)} · ${LocalizedDisplay.location(context, item.displayVillage)}',
                           style: AppTypography.bodySmall(
                             color: AppColors.textMuted,
                           ).copyWith(fontWeight: FontWeight.w600),
@@ -177,7 +190,7 @@ class FarmVisitCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            _formatDate(item.scheduledDate),
+                            _formatDate(context, item.scheduledDate),
                             style: AppTypography.bodySmall(
                               color: AppColors.canopyDeep,
                             ).copyWith(fontWeight: FontWeight.w800),
@@ -188,7 +201,9 @@ class FarmVisitCard extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            'Rescheduled: ${_formatDate(item.rescheduledDate)}',
+                            context.l10n.rescheduledWithDate(
+                              _formatDate(context, item.rescheduledDate),
+                            ),
                             style: AppTypography.caption(
                               color: AppColors.amber,
                             ).copyWith(fontWeight: FontWeight.w700),
@@ -250,7 +265,7 @@ class FarmVisitCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Field Photo',
+                                    context.l10n.fieldPhoto,
                                     style: AppTypography.caption(
                                       color: const Color(0xFF1D4ED8),
                                     ).copyWith(fontWeight: FontWeight.w700),
@@ -279,7 +294,10 @@ class FarmVisitCard extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
-                                      item.visitLocation!,
+                                      LocalizedDisplay.location(
+                                        context,
+                                        item.visitLocation!,
+                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.caption(

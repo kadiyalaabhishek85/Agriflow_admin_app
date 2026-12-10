@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/farmer_item.dart';
@@ -55,7 +56,7 @@ class FarmerCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  farmer.name,
+                  LocalizedDisplay.personOrStaffName(context, farmer.name),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -66,7 +67,7 @@ class FarmerCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${farmer.phone} · ${farmer.landAcresDisplay}',
+                  '${farmer.phone} · ${LocalizedDisplay.transliterateText(farmer.landAcresDisplay, Localizations.localeOf(context).languageCode)}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,

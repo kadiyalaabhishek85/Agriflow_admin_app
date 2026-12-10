@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
-import 'package:agriflow_admin/core/utils/app_dates.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
+import 'package:agriflow_admin/core/localization/localized_display.dart';
 import 'package:agriflow_admin/core/utils/app_initials.dart';
 import 'package:agriflow_admin/core/widgets/status_pill.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
@@ -63,7 +64,10 @@ class BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.displayName,
+                      LocalizedDisplay.personOrStaffName(
+                        context,
+                        item.displayName,
+                      ),
                       style: AppTypography.bodyMedium(
                         color: AppColors.text,
                       ).copyWith(fontWeight: FontWeight.w700),
@@ -72,7 +76,7 @@ class BookingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.grainType} · ${item.quantityQtl.toStringAsFixed(2)} Qtl (${item.quantityKg.toStringAsFixed(0)} kg)',
+                      '${LocalizedDisplay.cropName(context, item.grainType)} · ${item.quantityQtl.toStringAsFixed(2)} Qtl (${item.quantityKg.toStringAsFixed(0)} kg)',
                       style: AppTypography.bodySmall(
                         color: AppColors.textMuted,
                       ),
@@ -83,8 +87,8 @@ class BookingCard extends StatelessWidget {
                     Text(
                       item.enrichedSlotTime != null &&
                               item.enrichedSlotTime!.isNotEmpty
-                          ? '${AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD')} · ${item.enrichedSlotTime} · ${item.displayWarehouse}'
-                          : '${AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD')} · ${item.displayWarehouse}',
+                          ? '${LocalizedDisplay.formatDate(context, item.bookingDate, pattern: 'dd MMMM yyyy', fallback: context.l10n.dateTbd)} · ${item.enrichedSlotTime} · ${LocalizedDisplay.location(context, item.displayWarehouse)}'
+                          : '${LocalizedDisplay.formatDate(context, item.bookingDate, pattern: 'dd MMMM yyyy', fallback: context.l10n.dateTbd)} · ${LocalizedDisplay.location(context, item.displayWarehouse)}',
                       style: AppTypography.caption(color: AppColors.textFaint),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -155,9 +159,9 @@ class BookingCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text(
-                          'Reject',
-                          style: TextStyle(
+                        child: Text(
+                          context.l10n.rejectLabel,
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -180,9 +184,9 @@ class BookingCard extends StatelessWidget {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Approve',
-                          style: TextStyle(
+                        child: Text(
+                          context.l10n.approveLabel,
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),

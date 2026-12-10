@@ -793,4 +793,280 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingSlotsTitle => 'Booking Slots';
+
+  @override
+  String get dateTbd => 'Date TBD';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get cropLabel => 'Crop';
+
+  @override
+  String get cropNotSpecified => 'Crop not specified';
+
+  @override
+  String get unassigned => 'Unassigned';
+
+  @override
+  String get officerAssigned => 'Officer Assigned';
+
+  @override
+  String get mainVillage => 'Main Village';
+
+  @override
+  String monthNumber(int month) {
+    return 'Month $month';
+  }
+
+  @override
+  String get fieldPhoto => 'Field Photo';
+
+  @override
+  String get fieldPhotoLinkExpired => 'Field photo link expired';
+
+  @override
+  String get fieldPhotoUnavailable => 'Field photo unavailable';
+
+  @override
+  String get loadingFieldPhoto => 'Loading field photo...';
+
+  @override
+  String get visitLocation => 'Visit Location';
+
+  @override
+  String get visitReport => 'Visit Report';
+
+  @override
+  String get scheduledDateLabel => 'Scheduled Date';
+
+  @override
+  String get rescheduledDateLabel => 'Rescheduled Date';
+
+  @override
+  String rescheduledWithDate(String date) {
+    return 'Rescheduled: $date';
+  }
+
+  @override
+  String get fieldOfficerLabel => 'Field Officer';
+
+  @override
+  String get actualDateLabel => 'Actual Date';
+
+  @override
+  String get acresLabel => 'Acres';
+
+  @override
+  String acresValue(String acres) {
+    return '$acres acres';
+  }
+
+  @override
+  String get rescheduleAction => 'Reschedule';
+
+  @override
+  String get completeAction => 'Complete';
+
+  @override
+  String get visitMarkedComplete => 'This visit has been marked as complete.';
+
+  @override
+  String visitStatusNote(String status) {
+    return 'This visit is $status.';
+  }
+
+  @override
+  String get showOriginal => 'Show original';
+
+  @override
+  String get showTranslated => 'Show translated';
+
+  @override
+  String get editLabel => 'Edit';
+
+  @override
+  String get deleteLabel => 'Delete';
+
+  @override
+  String get gradePricesLabel => 'Grade Prices';
+
+  @override
+  String maxQtyLabel(String qty) {
+    return 'Max: $qty kg';
+  }
+
+  @override
+  String moreCount(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String qtlCapacityUsed(String used, String total) {
+    return '$used / $total qtl capacity used';
+  }
+
+  @override
+  String get overfillLabel => 'OVERFILL';
+
+  @override
+  String get showAllLabel => 'Show All';
+
+  @override
+  String get customPickLabel => 'Custom Pick';
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get bookingDetailsTitle => 'BOOKING DETAILS';
+
+  @override
+  String get grainTypeLabel => 'Grain Type';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get bookingDateLabel => 'Booking Date';
+
+  @override
+  String get warehouseHubLabel => 'Warehouse Hub';
+
+  @override
+  String get locationLabel => 'Location';
+
+  @override
+  String get moreDetailsLabel => 'More Details';
+
+  @override
+  String get rejectRequestLabel => 'Reject Request';
+
+  @override
+  String get approveAndConfirmLabel => 'Approve & Confirm';
+
+  @override
+  String get callLabel => 'Call';
+
+  @override
+  String get rejectLabel => 'Reject';
+
+  @override
+  String get approveLabel => 'Approve';
+
+  @override
+  String get typeLabel => 'Type';
+
+  @override
+  String get flowLabel => 'Flow';
+
+  @override
+  String get datesLabel => 'Dates';
+
+  @override
+  String get debitLabel => 'Debit';
+
+  @override
+  String get creditLabel => 'Credit';
+
+  @override
+  String get seedPurchaseLabel => 'Seed Purchase';
+
+  @override
+  String get grainSalePayoutLabel => 'Grain Sale Payout';
+
+  @override
+  String get cropTypeLabel => 'Crop Type';
+
+  @override
+  String get assignedGradeLabel => 'Assigned Grade';
+
+  @override
+  String get rawIntakeLabel => 'Raw Intake';
+
+  @override
+  String get goodMaterialLabel => 'Good Material';
+
+  @override
+  String get wastageMoistureLabel => 'Wastage / Moisture';
+
+  @override
+  String get procurementRateLabel => 'Procurement Rate';
+
+  @override
+  String get createdLabel => 'Created';
+
+  @override
+  String get farmerIdLabel => 'Farmer ID';
+
+  @override
+  String get saleIdLabel => 'Sale ID';
+
+  @override
+  String get totalPayoutAmountLabel => 'Total Payout Amount';
+
+  @override
+  String get reviewAndApproveLabel => 'Review & Approve';
+
+  @override
+  String get updateYieldLabel => 'Update Yield';
+
+  @override
+  String get ratesPerQuintalLabel => 'Rates per quintal';
+
+  @override
+  String gradeShortLabel(String grade) {
+    return 'GRADE $grade';
+  }
+
+  @override
+  String get seedPurchasesUpper => 'SEED PURCHASES';
+
+  @override
+  String get grainSalesUpper => 'GRAIN SALES';
+
+  @override
+  String get bookingsUpper => 'BOOKINGS';
+
+  @override
+  String get creditsTitle => 'Credits';
+
+  @override
+  String get creditLedgerEntries => 'Credit ledger entries';
+
+  @override
+  String get addCreditLabel => 'Add Credit';
+
+  @override
+  String get totalInvoicesLabel => 'Total Invoices';
+
+  @override
+  String get allRecordsLabel => 'All records';
+
+  @override
+  String get collectedLabel => 'Collected';
+
+  @override
+  String get inflowCreditsLabel => 'Inflow / Credits';
+
+  @override
+  String get payoutsLabel => 'Payouts';
+
+  @override
+  String get outflowDebitsLabel => 'Outflow / Debits';
+
+  @override
+  String get pendingLabel => 'Pending';
+
+  @override
+  String unpaidBillsCount(int count) {
+    return '$count unpaid bills';
+  }
+
+  @override
+  String get moreFilterLabel => 'More';
+
+  @override
+  String get translationUnavailable => 'Translation unavailable';
 }

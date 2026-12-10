@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/grain_sale_item.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -62,14 +63,17 @@ class GrainSaleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.displayFarmerName,
+                      LocalizedDisplay.personOrStaffName(
+                        context,
+                        item.displayFarmerName,
+                      ),
                       style: AppTypography.titleSmall(color: AppColors.text),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.grainType} (Grade ${item.grade}) · '
+                      '${LocalizedDisplay.cropName(context, item.grainType)} (${LocalizedDisplay.transliterateText('Grade', Localizations.localeOf(context).languageCode)} ${item.grade}) · '
                       '${item.goodMaterialKg} kg (${item.goodMaterialQuintals} qtl)',
                       style: AppTypography.bodySmall(
                         color: AppColors.textMuted,

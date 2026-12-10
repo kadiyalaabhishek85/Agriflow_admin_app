@@ -18,6 +18,7 @@ class FarmVisitItem {
   final String? verifiedAcres;
   final String? report;
   final String? imageUrl;
+  final String? visitLocationField;
 
   // -------------------------------------------------------------
   // Enriched Display Fields (resolved via relationship lookups)
@@ -42,6 +43,7 @@ class FarmVisitItem {
     this.verifiedAcres,
     this.report,
     this.imageUrl,
+    this.visitLocationField,
     this.enrichedFarmerName,
     this.enrichedFarmerPhone,
     this.enrichedFarmerVillage,
@@ -65,7 +67,10 @@ class FarmVisitItem {
       status: (json['status'] ?? 'scheduled').toString().toLowerCase(),
       verifiedAcres: json['verified_acres']?.toString(),
       report: json['report']?.toString(),
-      imageUrl: json['image_url']?.toString(),
+      imageUrl: (json['image_url'] ?? json['photo_url'] ?? json['image_path'])
+          ?.toString(),
+      visitLocationField:
+          (json['visit_location'] ?? json['location'])?.toString(),
     );
   }
 
@@ -92,6 +97,7 @@ class FarmVisitItem {
       verifiedAcres: verifiedAcres,
       report: report,
       imageUrl: imageUrl,
+      visitLocationField: visitLocationField,
       enrichedFarmerName: farmerName ?? enrichedFarmerName,
       enrichedFarmerPhone: farmerPhone ?? enrichedFarmerPhone,
       enrichedFarmerVillage: farmerVillage ?? enrichedFarmerVillage,
@@ -204,16 +210,26 @@ class FarmVisitItem {
     );
   }
 
-  /// Extracts the captured GPS visit location from report string if present
+  /// Extracts the captured GPS visit location from report string or API field
   String? get visitLocation {
-    if (report == null || report!.trim().isEmpty) return null;
-    final locationRegex = RegExp(
-      r'\[Visit Location\]:\s*([^\r\n]+)',
-      caseSensitive: false,
-    );
-    final match = locationRegex.firstMatch(report!);
-    final value = match?.group(1)?.trim();
-    return (value != null && value.isNotEmpty) ? value : null;
+    if (report != null && report!.trim().isNotEmpty) {
+      final locationRegex = RegExp(
+        r'\[Visit Location\]:\s*([^\r\n]+)',
+        caseSensitive: false,
+      );
+      final match = locationRegex.firstMatch(report!);
+      final value = match?.group(1)?.trim();
+      if (value != null && value.isNotEmpty) return value;
+    }
+    if (visitLocationField != null && visitLocationField!.trim().isNotEmpty) {
+      return visitLocationField!.trim();
+    }
+    if (isCompleted &&
+        enrichedFarmerVillage != null &&
+        enrichedFarmerVillage!.trim().isNotEmpty) {
+      return enrichedFarmerVillage!.trim();
+    }
+    return null;
   }
 
   /// Cleaned report text excluding internal [Field Photo] and [Visit Location] markers

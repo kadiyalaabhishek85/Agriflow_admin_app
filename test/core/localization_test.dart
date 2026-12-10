@@ -1,7 +1,10 @@
 import 'package:agriflow_admin/core/localization/locale_controller.dart';
+import 'package:agriflow_admin/core/localization/localized_display.dart';
 import 'package:agriflow_admin/core/models/user_role.dart';
 import 'package:agriflow_admin/core/widgets/app_navbar.dart';
 import 'package:agriflow_admin/core/widgets/app_scaffold.dart';
+import 'package:agriflow_admin/features/farm_visits/domain/entities/farm_visit_item.dart';
+import 'package:agriflow_admin/features/farm_visits/presentation/widgets/farm_visit_card.dart';
 import 'package:agriflow_admin/features/admin/dashboard/domain/entities/admin_dashboard_data.dart';
 import 'package:agriflow_admin/features/admin/dashboard/domain/repositories/admin_dashboard_repository.dart';
 import 'package:agriflow_admin/features/admin/dashboard/presentation/controllers/admin_dashboard_controller.dart';
@@ -314,6 +317,60 @@ void main() {
       await tester.tap(find.text('हिन्दी'));
       await tester.pumpAndSettle();
       expect(find.text(AppLocalizationsHi().managerConsole), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'FarmVisitCard renders all fields in Telugu and Hindi without English leakage (except IDs)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final localeCtrl = LocaleController();
+      await localeCtrl.load();
+
+      const item = FarmVisitItem(
+        id: 'v1',
+        cropId: '270a292a-1234',
+        farmerId: 'f1',
+        visitMonth: 1,
+        scheduledDate: '2026-09-28',
+        status: 'completed',
+        report: '[Field Photo]: https://example.com/photo.jpg',
+        enrichedFarmerName: 'Shichan',
+        enrichedFarmerVillage: 'Kalluru village',
+      );
+
+      await tester.pumpWidget(
+        _buildLocalizedHarness(
+          localeController: localeCtrl,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: FarmVisitCard(
+                item: item,
+                isActionInFlight: false,
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await localeCtrl.setLocale(AppLanguage.te);
+      await tester.pumpAndSettle();
+      expect(find.text('షిచాన్'), findsOneWidget);
+      expect(find.text('పంట #270a292a'), findsOneWidget);
+      expect(find.text('కేటాయించలేదు · కల్లూరు గ్రామం'), findsOneWidget);
+      expect(find.text('పొలం ఫోటో'), findsOneWidget);
+      expect(find.text('పూర్తయింది'), findsOneWidget);
+      expect(LocalizedDisplay.transliterateText('Dev Manager', 'te'), 'దేవ్ మేనేజర్');
+
+      await localeCtrl.setLocale(AppLanguage.hi);
+      await tester.pumpAndSettle();
+      expect(find.text('शिचान'), findsOneWidget);
+      expect(find.text('फसल #270a292a'), findsOneWidget);
+      expect(find.text('असाइन नहीं · कल्लूरु गाँव'), findsOneWidget);
+      expect(find.text('खेत की फ़ोटो'), findsOneWidget);
+      expect(find.text('पूर्ण'), findsOneWidget);
     },
   );
 }

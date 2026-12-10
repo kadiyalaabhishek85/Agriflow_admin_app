@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
 import 'package:agriflow_admin/core/widgets/app_date_picker.dart';
 
 class DateSelectorStrip extends StatelessWidget {
@@ -12,16 +13,6 @@ class DateSelectorStrip extends StatelessWidget {
     required this.selectedDate,
     required this.onDateSelected,
   });
-
-  static const List<String> _weekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
 
   bool _isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
@@ -48,8 +39,8 @@ class DateSelectorStrip extends StatelessWidget {
             child: _buildChip(
               isSelected: selectedDate == null,
               onTap: () => onDateSelected(null),
-              topLabel: 'Show',
-              mainLabel: 'All',
+              topLabel: context.l10n.showAllLabel,
+              mainLabel: context.l10n.statusAll,
             ),
           ),
           Padding(
@@ -75,21 +66,27 @@ class DateSelectorStrip extends StatelessWidget {
                   initialDate: initialDate,
                   firstDate: firstDate,
                   lastDate: lastDate,
-                  helpText: 'Select booking date',
+                  helpText: context.l10n.bookingDateLabel,
                 );
                 if (pickedDate != null) onDateSelected(pickedDate);
               },
-              topLabel: 'Custom',
+              topLabel: context.l10n.customPickLabel,
               mainLabel: isCustomDate
                   ? '${selectedDate!.month}/${selectedDate!.day}'
-                  : 'Pick',
+                  : '—',
             ),
           ),
           ...days.map((date) {
             final isToday = _isSameDay(date, today);
             final isSelected =
                 selectedDate != null && _isSameDay(date, selectedDate!);
-            final weekdayName = isToday ? 'Today' : _weekdays[date.weekday - 1];
+            final weekdayName = isToday
+                ? context.l10n.todayLabel
+                : formatLocalizedDate(
+                    date,
+                    Localizations.localeOf(context),
+                    pattern: 'EEE',
+                  );
             final dayNumber = date.day.toString();
 
             return Padding(

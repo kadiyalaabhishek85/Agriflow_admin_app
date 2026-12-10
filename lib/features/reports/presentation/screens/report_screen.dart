@@ -388,7 +388,7 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 12),
           _buildStatCard(
             keyName: 'report_seed_purchases',
-            label: 'SEED PURCHASES',
+            label: context.l10n.seedPurchasesUpper,
             value: MonthlyReport.formatAmount(report.totalSeedPurchasesAmount),
             color: AppColors.adminNavy,
             bgColor: const Color(0xFFEAF1FB),
@@ -397,7 +397,7 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 12),
           _buildStatCard(
             keyName: 'report_grain_sales',
-            label: 'GRAIN SALES',
+            label: context.l10n.grainSalesUpper,
             value: MonthlyReport.formatAmount(report.totalGrainSalesAmount),
             color: AppColors.good,
             bgColor: const Color(0xFFE5F6EA),
@@ -406,7 +406,7 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 12),
           _buildStatCard(
             keyName: 'report_bookings',
-            label: 'BOOKINGS',
+            label: context.l10n.bookingsUpper,
             value: MonthlyReport.formatCount(report.totalBookings),
             color: AppColors.warn,
             bgColor: AppColors.warnBg.withValues(alpha: 0.5),

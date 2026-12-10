@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:agriflow_admin/core/constants/app_colors.dart';
 import 'package:agriflow_admin/core/constants/app_typography.dart';
-import 'package:agriflow_admin/core/utils/app_dates.dart';
+import 'package:agriflow_admin/core/localization/locale_controller.dart';
+import 'package:agriflow_admin/core/localization/localized_display.dart';
 import 'package:agriflow_admin/core/widgets/detail_row.dart';
 import 'package:agriflow_admin/core/widgets/status_pill.dart';
 import 'package:agriflow_admin/features/booking_slot/domain/entities/booking_item.dart';
@@ -86,7 +87,7 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'BOOKING DETAILS',
+                    context.l10n.bookingDetailsTitle,
                     style: AppTypography.eyebrow(color: AppColors.adminNavy),
                   ),
                   const SizedBox(height: 2),
@@ -147,7 +148,10 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.displayName,
+                            LocalizedDisplay.personOrStaffName(
+                              context,
+                              item.displayName,
+                            ),
                             style: AppTypography.bodyMedium(
                               color: AppColors.text,
                             ).copyWith(fontWeight: FontWeight.w700),
@@ -162,7 +166,10 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                           if (item.enrichedFarmerVillage != null &&
                               item.enrichedFarmerVillage!.trim().isNotEmpty)
                             Text(
-                              item.enrichedFarmerVillage!.trim(),
+                              LocalizedDisplay.location(
+                                context,
+                                item.enrichedFarmerVillage!.trim(),
+                              ),
                               style: AppTypography.caption(
                                 color: AppColors.textMuted,
                               ),
@@ -207,7 +214,7 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Call',
+                                    context.l10n.callLabel,
                                     style: AppTypography.caption(
                                       color: AppColors.canopyDeep,
                                       fontWeight: FontWeight.w700,
@@ -226,24 +233,48 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
           const SizedBox(height: 16),
 
           // Breakdown Details
-          DetailRow('Grain Type', item.grainType),
           DetailRow(
-            'Quantity',
+            context.l10n.grainTypeLabel,
+            LocalizedDisplay.cropName(context, item.grainType),
+          ),
+          DetailRow(
+            context.l10n.quantityLabel,
             '${item.quantityQtl.toStringAsFixed(2)} Qtl (${item.quantityKg.toStringAsFixed(1)} kg)',
             emphasis: true,
           ),
           DetailRow(
-            'Booking Date',
-            AppDates.dayMonthYear(item.bookingDate, fallback: 'Date TBD'),
+            context.l10n.bookingDateLabel,
+            LocalizedDisplay.formatDate(
+              context,
+              item.bookingDate,
+              pattern: 'dd MMM yyyy',
+            ),
           ),
           if (item.enrichedSlotTime != null &&
               item.enrichedSlotTime!.isNotEmpty)
             DetailRow('Slot Time', item.enrichedSlotTime!),
-          DetailRow('Warehouse Hub', item.displayWarehouse),
+          DetailRow(
+            context.l10n.warehouseHubLabel,
+            LocalizedDisplay.freeText(
+              context,
+              item.displayWarehouse,
+              recordKey: 'bk-wh-${item.id}',
+            ),
+          ),
           if (item.displayAddress.isNotEmpty)
-            DetailRow('Location', item.displayAddress),
+            DetailRow(
+              context.l10n.locationLabel,
+              LocalizedDisplay.location(context, item.displayAddress),
+            ),
           if (item.notes != null && item.notes!.isNotEmpty)
-            DetailRow('Notes', item.notes!),
+            DetailRow(
+              'Notes',
+              LocalizedDisplay.freeText(
+                context,
+                item.notes!,
+                recordKey: 'bk-notes-${item.id}',
+              ),
+            ),
 
           const SizedBox(height: 8),
           InkWell(
@@ -261,7 +292,9 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _showMoreDetails ? 'Hide More Details' : 'More Details',
+                    _showMoreDetails
+                        ? context.l10n.moreDetailsLabel
+                        : context.l10n.moreDetailsLabel,
                     style: AppTypography.bodySmall(
                       color: AppColors.adminNavy,
                       fontWeight: FontWeight.w700,
@@ -345,9 +378,9 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Reject Request',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        context.l10n.rejectRequestLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -364,9 +397,9 @@ class _BookingDetailSheetState extends State<BookingDetailSheet> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'Approve & Confirm',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        context.l10n.approveAndConfirmLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),

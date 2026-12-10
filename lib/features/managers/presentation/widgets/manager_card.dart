@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/manager_item.dart';
@@ -23,11 +25,14 @@ class ManagerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitleParts = <String>[
       manager.phone,
-      if (manager.role == 'super_admin') 'Super Admin',
+      if (manager.role == 'super_admin') context.l10n.roleSuperAdmin,
       if (manager.assignedRegion != null && manager.assignedRegion!.isNotEmpty)
-        manager.assignedRegion!,
+        LocalizedDisplay.location(context, manager.assignedRegion!),
       if (manager.department != null && manager.department!.isNotEmpty)
-        manager.department!,
+        LocalizedDisplay.transliterateText(
+          manager.department!,
+          Localizations.localeOf(context).languageCode,
+        ),
     ];
 
     return AppCard(
@@ -69,7 +74,7 @@ class ManagerCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  manager.name,
+                  LocalizedDisplay.personOrStaffName(context, manager.name),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

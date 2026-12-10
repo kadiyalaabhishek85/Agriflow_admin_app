@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../domain/entities/audit_log_item.dart';
 import '../controllers/event_log_controller.dart';
@@ -414,7 +415,7 @@ class _EventLogTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      log.action,
+                      LocalizedDisplay.auditAction(context, log.action),
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
@@ -425,7 +426,12 @@ class _EventLogTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      log.createdLabel,
+                      LocalizedDisplay.formatDate(
+                        context,
+                        log.createdAt,
+                        pattern: 'dd MMM yyyy, HH:mm',
+                        fallback: log.createdLabel,
+                      ),
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -443,13 +449,19 @@ class _EventLogTile extends StatelessWidget {
             runSpacing: 6,
             children: [
               if (log.actorRole != null && log.actorRole!.isNotEmpty)
-                _roleChip(log.actorRole!),
+                _roleChip(context, log.actorRole!),
               if (log.entityType != null && log.entityType!.isNotEmpty)
-                _metaChip(Icons.category_outlined, log.entityType!),
+                _metaChip(
+                  Icons.category_outlined,
+                  LocalizedDisplay.entityType(context, log.entityType!),
+                ),
               if (log.entityId != null && log.entityId!.isNotEmpty)
                 _metaChip(Icons.tag, _shortId(log.entityId!)),
               if (log.actorName != null && log.actorName!.isNotEmpty)
-                _metaChip(Icons.person_outline_rounded, log.actorName!)
+                _metaChip(
+                  Icons.person_outline_rounded,
+                  LocalizedDisplay.personOrStaffName(context, log.actorName!),
+                )
               else if (log.userId != null && log.userId!.isNotEmpty)
                 _metaChip(Icons.person_outline_rounded, _shortId(log.userId!)),
             ],
@@ -495,13 +507,29 @@ class _EventLogTile extends StatelessWidget {
     );
   }
 
-  static Widget _roleChip(String role) {
+  static Widget _roleChip(BuildContext context, String role) {
     final lower = role.toLowerCase();
     final (String label, Color bg, Color fg) = switch (lower) {
-      'farmer' => ('Farmer', AppColors.goodBg, AppColors.good),
-      'manager' => ('Manager', AppColors.infoBg, AppColors.adminNavy),
-      'super_admin' => ('Super Admin', AppColors.surfaceAlt, AppColors.forest),
-      _ => (role, AppColors.surfaceAlt, AppColors.textMuted),
+      'farmer' => (
+        LocalizedDisplay.roleLabel(context, role),
+        AppColors.goodBg,
+        AppColors.good,
+      ),
+      'manager' => (
+        LocalizedDisplay.roleLabel(context, role),
+        AppColors.infoBg,
+        AppColors.adminNavy,
+      ),
+      'super_admin' || 'admin' => (
+        LocalizedDisplay.roleLabel(context, role),
+        AppColors.surfaceAlt,
+        AppColors.forest,
+      ),
+      _ => (
+        LocalizedDisplay.roleLabel(context, role),
+        AppColors.surfaceAlt,
+        AppColors.textMuted,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

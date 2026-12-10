@@ -325,8 +325,8 @@ class _BillingScreenState extends State<BillingScreen> {
                               children: [
                                 Text(
                                   widget.isCreditLedger
-                                      ? 'Credits'
-                                      : 'Payments Desk',
+                                      ? context.l10n.creditsTitle
+                                      : context.l10n.navBillingInvoices,
                                   style: GoogleFonts.manrope(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
@@ -337,8 +337,8 @@ class _BillingScreenState extends State<BillingScreen> {
                                 ),
                                 Text(
                                   widget.isCreditLedger
-                                      ? 'Credit ledger entries'
-                                      : 'Billing, Invoices & Settlements',
+                                      ? context.l10n.creditLedgerEntries
+                                      : context.l10n.navBillingInvoices,
                                   style: GoogleFonts.manrope(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
@@ -355,7 +355,9 @@ class _BillingScreenState extends State<BillingScreen> {
                             onPressed: _showAddBillSheet,
                             icon: const Icon(Icons.add_rounded, size: 16),
                             label: Text(
-                              widget.isCreditLedger ? 'Add Credit' : 'Add Bill',
+                              widget.isCreditLedger
+                                  ? context.l10n.addCreditLabel
+                                  : context.l10n.addCreditLabel,
                               style: GoogleFonts.manrope(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
@@ -488,7 +490,7 @@ class _BillingScreenState extends State<BillingScreen> {
                             flex: 8,
                             child: _FilterChip(
                               key: const ValueKey('billing-filter-pending'),
-                              label: 'Pending',
+                              label: context.l10n.pendingLabel,
                               isSelected: controller.statusFilter == 'pending',
                               onTap: () => controller.setStatusFilter('pending'),
                             ),
@@ -499,8 +501,8 @@ class _BillingScreenState extends State<BillingScreen> {
                             child: _FilterChip(
                               key: const ValueKey('billing-filter-more'),
                               label: controller.statusFilter == 'failed'
-                                  ? 'Failed'
-                                  : 'More',
+                                  ? context.l10n.statusFailed
+                                  : context.l10n.moreFilterLabel,
                               isSelected: controller.statusFilter == 'failed',
                               trailingIcon: Icons.keyboard_arrow_down_rounded,
                               onTap: () =>
@@ -535,32 +537,32 @@ class _BillingScreenState extends State<BillingScreen> {
                                     color: AppColors.text,
                                   ),
                                   hint: Text(
-                                    'Type: All',
+                                    '${context.l10n.typeLabel}: ${context.l10n.statusAll}',
                                     style: GoogleFonts.manrope(
                                       fontSize: 11.5,
                                       color: AppColors.textMuted,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  items: const [
+                                  items: [
                                     DropdownMenuItem(
                                       value: null,
                                       child: Text(
-                                        'Type: All',
+                                        '${context.l10n.typeLabel}: ${context.l10n.statusAll}',
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     DropdownMenuItem(
                                       value: 'seed_purchase',
                                       child: Text(
-                                        'Seed Sale',
+                                        context.l10n.seedPurchaseLabel,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                     DropdownMenuItem(
                                       value: 'grain_sale',
                                       child: Text(
-                                        'Grain Payout',
+                                        context.l10n.grainSalePayoutLabel,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -609,32 +611,32 @@ class _BillingScreenState extends State<BillingScreen> {
                                       color: AppColors.text,
                                     ),
                                     hint: Text(
-                                      'Flow: All',
+                                      '${context.l10n.flowLabel}: ${context.l10n.statusAll}',
                                       style: GoogleFonts.manrope(
                                         fontSize: 11.5,
                                         color: AppColors.textMuted,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    items: const [
+                                    items: [
                                       DropdownMenuItem(
                                         value: null,
                                         child: Text(
-                                          'Flow: All',
+                                          '${context.l10n.flowLabel}: ${context.l10n.statusAll}',
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                       DropdownMenuItem(
                                         value: 'credit',
                                         child: Text(
-                                          'Credits (In)',
+                                          context.l10n.creditLabel,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                       DropdownMenuItem(
                                         value: 'debit',
                                         child: Text(
-                                          'Debits (Out)',
+                                          context.l10n.debitLabel,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -686,7 +688,7 @@ class _BillingScreenState extends State<BillingScreen> {
                                         (controller.fromDate != null &&
                                                 controller.toDate != null)
                                             ? '${DateFormat('dd/MM').format(controller.fromDate!)}-${DateFormat('dd/MM').format(controller.toDate!)}'
-                                            : 'Dates',
+                                            : context.l10n.datesLabel,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.manrope(
