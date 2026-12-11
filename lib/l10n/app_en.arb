@@ -364,5 +364,16 @@
   "unpaidBillsCount": "{count} unpaid bills",
   "@unpaidBillsCount": { "placeholders": { "count": { "type": "int" } } },
   "moreFilterLabel": "More",
-  "translationUnavailable": "Translation unavailable"
+  "translationUnavailable": "Translation unavailable",
+  "newRegistrationLabel": "New registration",
+  "profileUpdateLabel": "Profile update",
+  "requestedChangesTitle": "Requested Changes",
+  "currentValueLabel": "Current value",
+  "requestedValueLabel": "Requested value",
+  "addedLabel": "Added",
+  "clearedLabel": "Cleared",
+  "rejectReasonTitle": "Reject Profile Update",
+  "rejectReasonHint": "Enter reason for rejection...",
+  "approveUpdateAction": "Approve Update",
+  "rejectUpdateAction": "Reject Update"
 }

@@ -293,6 +293,20 @@ class _BillingReceiptSheetState extends State<BillingReceiptSheet> {
                 ],
               ),
             ),
+            if (widget.item.paymentProofUrl != null &&
+                widget.item.paymentProofUrl!.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  widget.item.paymentProofUrl!.trim(),
+                  width: double.infinity,
+                  height: 170,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
 
             // Actions — Preview and Download are both available at all times;

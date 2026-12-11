@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/widgets/sheet_drag_handle.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
@@ -19,6 +20,8 @@ class FarmerDetailSheet extends StatefulWidget {
   final FarmerDetailExtrasState detailExtras;
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
+  final VoidCallback? onApproveProfileChange;
+  final Future<void> Function(String? reason)? onRejectProfileChange;
   final VoidCallback? onSuspend;
   final VoidCallback? onActivate;
   final VoidCallback? onEdit;
@@ -44,6 +47,8 @@ class FarmerDetailSheet extends StatefulWidget {
     this.detailExtras = const FarmerDetailExtrasState(),
     this.onApprove,
     this.onReject,
+    this.onApproveProfileChange,
+    this.onRejectProfileChange,
     this.onSuspend,
     this.onActivate,
     this.onEdit,
@@ -534,7 +539,62 @@ class _FarmerDetailSheetState extends State<FarmerDetailSheet> {
             ),
           ),
         ],
-        if (farmer.isPending &&
+        if (farmer.pendingProfileRequest != null) ...[
+          const SizedBox(height: 16),
+          _buildRequestedChangesSection(context, farmer.pendingProfileRequest!),
+        ],
+        if (widget.isAdmin &&
+            farmer.pendingProfileRequest != null &&
+            widget.onApproveProfileChange != null &&
+            widget.onRejectProfileChange != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: widget.isSubmitting
+                      ? null
+                      : () => _showRejectProfileChangeDialog(context),
+                  icon: const Icon(Icons.close, size: 18, color: AppColors.bad),
+                  label: Text(
+                    context.l10n.rejectUpdateAction,
+                    style: const TextStyle(color: AppColors.bad),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: AppColors.bad.withValues(alpha: 0.3),
+                    ),
+                    backgroundColor: AppColors.bad.withValues(alpha: 0.06),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: widget.isSubmitting
+                      ? null
+                      : widget.onApproveProfileChange,
+                  icon: const Icon(Icons.check, size: 18),
+                  label: Text(context.l10n.approveUpdateAction),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.good,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ] else if (widget.isAdmin &&
+            farmer.isPending &&
             widget.onApprove != null &&
             widget.onReject != null) ...[
           const SizedBox(height: 10),
@@ -1413,5 +1473,207 @@ class _FarmerDetailSheetState extends State<FarmerDetailSheet> {
     }
 
     return cardContent;
+  }
+
+  Widget _buildRequestedChangesSection(
+    BuildContext context,
+    PendingProfileChangeRequest request,
+  ) {
+    final l10n = context.l10n;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.warn.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.pending_actions_rounded,
+                size: 16,
+                color: AppColors.warn,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.requestedChangesTitle,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
+                ),
+              ),
+              StatusPill(
+                type: PillType.warn,
+                label: l10n.profileUpdateLabel,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...request.diffs.map((diff) {
+            final isAdded = diff.changeType == 'added';
+            final isCleared = diff.changeType == 'cleared';
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          diff.label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      if (isAdded || isCleared)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (isAdded ? AppColors.good : AppColors.bad)
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            isAdded ? l10n.addedLabel : l10n.clearedLabel,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: isAdded ? AppColors.good : AppColors.bad,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.currentValueLabel,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              diff.currentValue ?? '—',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 14,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.requestedValueLabel,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.canopyDeep,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              diff.requestedValue ?? l10n.clearedLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.canopyDeep,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRejectProfileChangeDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.rejectReasonTitle),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: l10n.rejectReasonHint,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.bad,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(l10n.rejectUpdateAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      final reason = controller.text.trim();
+      await widget.onRejectProfileChange?.call(reason.isEmpty ? null : reason);
+    }
+    controller.dispose();
   }
 }

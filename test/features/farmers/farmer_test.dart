@@ -60,6 +60,14 @@ class _MockFarmerRemoteDataSource implements FarmerRemoteDataSource {
   List<FarmerItem> page2Items = [];
 
   @override
+  Future<void> reviewProfileChangeRequest({
+    required String accessToken,
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  }) async {}
+
+  @override
   Future<({List<FarmerItem> items, FarmerPagination pagination})> getFarmers({
     required String accessToken,
     int page = 1,

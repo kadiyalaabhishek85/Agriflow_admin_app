@@ -114,6 +114,21 @@ class FarmerRepositoryImpl implements FarmerRepository {
   }
 
   @override
+  Future<void> reviewProfileChangeRequest({
+    required String accessToken,
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  }) async {
+    return await remoteDataSource.reviewProfileChangeRequest(
+      accessToken: accessToken,
+      requestId: requestId,
+      approve: approve,
+      adminNotes: adminNotes,
+    );
+  }
+
+  @override
   Future<FarmerItem> createFarmer({
     required String accessToken,
     required String name,

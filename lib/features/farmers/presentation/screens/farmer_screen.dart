@@ -20,6 +20,9 @@ class FarmerScreen extends StatefulWidget {
   final void Function(String phone)? onCallFarmer;
   final String? initialBankChangeRequestId;
   final int bankChangeRequestNonce;
+  final String? initialFarmerId;
+  final String? initialSearchQuery;
+  final int notificationTargetNonce;
 
   const FarmerScreen({
     super.key,
@@ -29,6 +32,9 @@ class FarmerScreen extends StatefulWidget {
     this.onCallFarmer,
     this.initialBankChangeRequestId,
     this.bankChangeRequestNonce = 0,
+    this.initialFarmerId,
+    this.initialSearchQuery,
+    this.notificationTargetNonce = 0,
   });
 
   @override
@@ -41,6 +47,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
   Timer? _searchDebounce;
   bool _bankSheetOpen = false;
   int _handledBankRequestNonce = -1;
+  int _handledNotificationNonce = 0;
 
   @override
   void initState() {
@@ -62,6 +69,10 @@ class _FarmerScreenState extends State<FarmerScreen> {
           widget.controller.loadBankChangeRequests();
         }
       }
+      if (widget.notificationTargetNonce > 0 &&
+          widget.notificationTargetNonce != _handledNotificationNonce) {
+        _handleNotificationTarget(widget.notificationTargetNonce);
+      }
     });
   }
 
@@ -79,6 +90,57 @@ class _FarmerScreenState extends State<FarmerScreen> {
           _openBankRequestsSheetForTarget(targetId, nonce);
         }
       });
+    }
+    if (widget.notificationTargetNonce > 0 &&
+        widget.notificationTargetNonce != _handledNotificationNonce) {
+      final nonce = widget.notificationTargetNonce;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleNotificationTarget(nonce);
+      });
+    }
+  }
+
+  Future<void> _handleNotificationTarget(int nonce) async {
+    _handledNotificationNonce = nonce;
+    final targetId = widget.initialFarmerId?.trim();
+    final query = widget.initialSearchQuery?.trim();
+    if (targetId != null && targetId.isNotEmpty) {
+      if (widget.controller.farmers.isEmpty) {
+        await widget.controller.loadFarmers();
+      }
+      if (!mounted) return;
+      final match = widget.controller.farmers
+          .where((f) => f.id == targetId)
+          .firstOrNull;
+      if (match != null) {
+        _openDetailSheet(match);
+        return;
+      }
+      await widget.controller.loadFarmerDetail(targetId);
+      if (!mounted) return;
+      final selected = widget.controller.selectedFarmer;
+      if (selected != null && selected.id == targetId) {
+        _openDetailSheet(selected);
+        return;
+      }
+    }
+    if (query != null && query.isNotEmpty) {
+      _searchController.text = query;
+      widget.controller.previewSearch(query);
+      widget.controller.setSearchQuery(query);
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      final exact = widget.controller.farmers
+          .where((f) => f.name.toLowerCase() == query.toLowerCase())
+          .firstOrNull;
+      final candidate =
+          exact ??
+          (widget.controller.farmers.length == 1
+              ? widget.controller.farmers.first
+              : null);
+      if (candidate != null) {
+        _openDetailSheet(candidate);
+      }
     }
   }
 
@@ -162,52 +224,125 @@ class _FarmerScreenState extends State<FarmerScreen> {
                       contentType: contentType,
                     )
                   : null,
-              onApprove: () async {
-                final nav = Navigator.of(sheetContext);
-                final messenger = ScaffoldMessenger.of(context);
-                final ok = await widget.controller.approveFarmer(current.id);
-                if (!mounted) return;
-                if (ok) {
-                  nav.pop();
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Farmer ${current.name} approved successfully.',
-                      ),
-                      backgroundColor: AppColors.good,
-                    ),
-                  );
-                } else if (widget.controller.errorMessage != null) {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(widget.controller.errorMessage!),
-                      backgroundColor: AppColors.bad,
-                    ),
-                  );
-                }
-              },
-              onReject: () async {
-                final nav = Navigator.of(sheetContext);
-                final messenger = ScaffoldMessenger.of(context);
-                final ok = await widget.controller.rejectFarmer(current.id);
-                if (!mounted) return;
-                if (ok) {
-                  nav.pop();
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text('Farmer ${current.name} rejected.'),
-                      backgroundColor: AppColors.bad,
-                    ),
-                  );
-                } else if (widget.controller.errorMessage != null) {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(widget.controller.errorMessage!),
-                      backgroundColor: AppColors.bad,
-                    ),
-                  );
-                }
-              },
+              onApprove: !widget.isManagerRole
+                  ? () async {
+                      final nav = Navigator.of(sheetContext);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.controller.approveFarmer(
+                        current.id,
+                      );
+                      if (!mounted) return;
+                      if (ok) {
+                        nav.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Farmer ${current.name} approved successfully.',
+                            ),
+                            backgroundColor: AppColors.good,
+                          ),
+                        );
+                      } else if (widget.controller.errorMessage != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(widget.controller.errorMessage!),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              onApproveProfileChange:
+                  !widget.isManagerRole &&
+                      current.pendingProfileRequest != null
+                  ? () async {
+                      final nav = Navigator.of(sheetContext);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.controller
+                          .reviewProfileChangeRequest(
+                            requestId: current.pendingProfileRequest!.id,
+                            approve: true,
+                          );
+                      if (!mounted) return;
+                      if (ok) {
+                        nav.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Profile update for ${current.name} approved.',
+                            ),
+                            backgroundColor: AppColors.good,
+                          ),
+                        );
+                      } else if (widget.controller.errorMessage != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(widget.controller.errorMessage!),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              onRejectProfileChange:
+                  !widget.isManagerRole &&
+                      current.pendingProfileRequest != null
+                  ? (reason) async {
+                      final nav = Navigator.of(sheetContext);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.controller
+                          .reviewProfileChangeRequest(
+                            requestId: current.pendingProfileRequest!.id,
+                            approve: false,
+                            adminNotes: reason,
+                          );
+                      if (!mounted) return;
+                      if (ok) {
+                        nav.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Profile update for ${current.name} rejected.',
+                            ),
+                            backgroundColor: AppColors.text,
+                          ),
+                        );
+                      } else if (widget.controller.errorMessage != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(widget.controller.errorMessage!),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              onReject: !widget.isManagerRole
+                  ? () async {
+                      final nav = Navigator.of(sheetContext);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.controller.rejectFarmer(
+                        current.id,
+                      );
+                      if (!mounted) return;
+                      if (ok) {
+                        nav.pop();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Farmer ${current.name} rejected.'),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      } else if (widget.controller.errorMessage != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(widget.controller.errorMessage!),
+                            backgroundColor: AppColors.bad,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
               onSuspend: !widget.isManagerRole
                   ? () async {
                       final nav = Navigator.of(sheetContext);
@@ -575,13 +710,22 @@ class _FarmerScreenState extends State<FarmerScreen> {
               bgColor: const Color(0xFFE5F6EA),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
             child: _buildCounterCard(
               label: context.l10n.statusPending.toUpperCase(),
               count: ctrl.pendingCount,
               color: AppColors.warn,
               bgColor: AppColors.warnBg.withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildCounterCard(
+              label: context.l10n.statusInactive.toUpperCase(),
+              count: ctrl.inactiveCount,
+              color: AppColors.bad,
+              bgColor: AppColors.badBg.withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -703,7 +847,7 @@ class _FarmerScreenState extends State<FarmerScreen> {
       'active',
       'pending',
       'rejected',
-      if (!widget.isManagerRole) 'suspended',
+      'suspended',
     ];
 
     return Padding(

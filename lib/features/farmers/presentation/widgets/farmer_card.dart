@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/localization/localized_display.dart';
 import '../../../../core/widgets/squircle_icon_button.dart';
 import '../../../../core/widgets/status_pill.dart';
@@ -76,6 +77,33 @@ class FarmerCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (farmer.isPending || farmer.pendingProfileRequest != null) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: farmer.pendingProfileRequest != null
+                          ? AppColors.infoBg
+                          : AppColors.warnBg,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      farmer.pendingProfileRequest != null
+                          ? context.l10n.profileUpdateLabel
+                          : context.l10n.newRegistrationLabel,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: farmer.pendingProfileRequest != null
+                            ? AppColors.adminNavy
+                            : AppColors.warn,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

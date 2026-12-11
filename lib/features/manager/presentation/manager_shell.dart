@@ -153,6 +153,28 @@ class _ManagerShellState extends State<ManagerShell>
   Timer? _sessionKeepAliveTimer;
   String? _pendingSeedPurchaseId;
   int _pendingSeedPurchaseNonce = 0;
+  String? _pendingFarmerId;
+  String? _pendingFarmerQuery;
+  int _pendingFarmerNonce = 0;
+  String? _pendingVisitId;
+  String? _pendingVisitQuery;
+  int _pendingVisitNonce = 0;
+  String? _pendingBookingId;
+  String? _pendingBookingQuery;
+  int _pendingBookingNonce = 0;
+
+  String? _extractActorQuery(String? message) {
+    if (message == null || message.trim().isEmpty) return null;
+    final match = RegExp(
+      r'^([A-Za-z][A-Za-z0-9\s]{0,30}?)\s+(?:registered|submitted|uploaded|booked|completed|requested|paid)\b',
+      caseSensitive: false,
+    ).firstMatch(message.trim());
+    final name = match?.group(1)?.trim();
+    if (name == null || name.isEmpty || name.toLowerCase() == 'a farmer') {
+      return null;
+    }
+    return name;
+  }
 
   @override
   void initState() {
@@ -438,13 +460,42 @@ class _ManagerShellState extends State<ManagerShell>
         return;
       }
 
-      final route = item == null
+      var route = item == null
           ? NavDestination.notifications.id
           : NotificationDestinationResolver.resolveRoute(
               item,
               isAdmin: widget.session.role.isAdmin,
             );
-      if (mounted) _onNavigate(route);
+      final refType = (item?.referenceType ?? target?.referenceType ?? '').toLowerCase();
+      final refId = item?.referenceId ?? target?.referenceId;
+      final actorQuery = _extractActorQuery(item?.message);
+      if (refType == 'crop' && (item?.message.toLowerCase().contains('registered') ?? false)) {
+        route = NavDestination.allFarmers.id;
+      }
+      if (mounted) {
+        setState(() {
+          if (route == NavDestination.allFarmers.id) {
+            _pendingFarmerId =
+                (refType == 'farmer' || refType == 'farmer_profile' || refType == 'user')
+                ? refId
+                : null;
+            _pendingFarmerQuery = actorQuery;
+            _pendingFarmerNonce++;
+          } else if (route == NavDestination.farmVisits.id) {
+            _pendingVisitId = refType == 'farm_visit' ? refId : null;
+            _pendingVisitQuery = actorQuery;
+            _pendingVisitNonce++;
+          } else if (route == NavDestination.bookingSlot.id) {
+            _pendingBookingId =
+                (refType == 'booking' || refType == 'booking_slot' || refType == 'warehouse_booking')
+                ? refId
+                : null;
+            _pendingBookingQuery = actorQuery;
+            _pendingBookingNonce++;
+          }
+        });
+        _onNavigate(route);
+      }
       NotificationTapBridge.clear();
     } finally {
       _resolvingNotificationTap = false;
@@ -689,6 +740,9 @@ class _ManagerShellState extends State<ManagerShell>
       return BookingSlotScreen(
         controller: _bookingController,
         onBack: _goBack,
+        initialBookingId: _pendingBookingId,
+        initialSearchQuery: _pendingBookingQuery,
+        notificationTargetNonce: _pendingBookingNonce,
       );
     }
 
@@ -696,6 +750,9 @@ class _ManagerShellState extends State<ManagerShell>
       return FarmVisitScreen(
         controller: _farmVisitsController,
         onBack: _goBack,
+        initialVisitId: _pendingVisitId,
+        initialSearchQuery: _pendingVisitQuery,
+        notificationTargetNonce: _pendingVisitNonce,
       );
     }
 
@@ -712,6 +769,9 @@ class _ManagerShellState extends State<ManagerShell>
         controller: _farmerController,
         onBack: _goBack,
         isManagerRole: true,
+        initialFarmerId: _pendingFarmerId,
+        initialSearchQuery: _pendingFarmerQuery,
+        notificationTargetNonce: _pendingFarmerNonce,
       );
     }
 

@@ -14,11 +14,17 @@ import 'package:agriflow_admin/features/dashboard/shared/presentation/widgets/da
 class BookingSlotScreen extends StatefulWidget {
   final BookingController controller;
   final VoidCallback onBack;
+  final String? initialBookingId;
+  final String? initialSearchQuery;
+  final int notificationTargetNonce;
 
   const BookingSlotScreen({
     super.key,
     required this.controller,
     required this.onBack,
+    this.initialBookingId,
+    this.initialSearchQuery,
+    this.notificationTargetNonce = 0,
   });
 
   @override
@@ -29,6 +35,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
+  int _handledNotificationNonce = 0;
 
   @override
   void initState() {
@@ -38,7 +45,47 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
       if (widget.controller.status == BookingViewStatus.initial) {
         widget.controller.loadBookings();
       }
+      if (widget.notificationTargetNonce > 0 &&
+          widget.notificationTargetNonce != _handledNotificationNonce) {
+        _handleNotificationTarget(widget.notificationTargetNonce);
+      }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant BookingSlotScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notificationTargetNonce > 0 &&
+        widget.notificationTargetNonce != _handledNotificationNonce) {
+      final nonce = widget.notificationTargetNonce;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleNotificationTarget(nonce);
+      });
+    }
+  }
+
+  Future<void> _handleNotificationTarget(int nonce) async {
+    _handledNotificationNonce = nonce;
+    final targetId = widget.initialBookingId?.trim();
+    final query = widget.initialSearchQuery?.trim();
+    if (widget.controller.status == BookingViewStatus.initial) {
+      await widget.controller.loadBookings();
+    }
+    if (!mounted) return;
+    if (targetId != null && targetId.isNotEmpty) {
+      final match = widget.controller.bookings
+          .where((b) => b.id == targetId)
+          .firstOrNull;
+      if (match != null) {
+        _openDetail(match);
+        return;
+      }
+    }
+    if (query != null && query.isNotEmpty) {
+      _searchController.text = query;
+      widget.controller.previewSearch(query);
+      widget.controller.setSearch(query);
+    }
   }
 
   @override

@@ -942,23 +942,17 @@ class _SettlePaymentDialogState extends State<_SettlePaymentDialog> {
         imageQuality: 85,
       );
       if (file == null) return;
-      final extension = file.name.split('.').last.toLowerCase();
-      final contentType = switch (extension) {
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => null,
-      };
-      if (contentType == null) {
+      final bytes = await file.readAsBytes();
+      final detected = _detectImageFormat(bytes, file.name);
+      if (detected == null) {
         setState(() => _error = 'Choose a JPG, PNG, or WebP image.');
         return;
       }
-      final bytes = await file.readAsBytes();
       if (!mounted) return;
       setState(() {
         _proofBytes = bytes;
-        _proofFileName = file.name;
-        _proofContentType = contentType;
+        _proofFileName = detected.$2;
+        _proofContentType = detected.$1;
       });
     } catch (_) {
       if (mounted) {
@@ -967,6 +961,43 @@ class _SettlePaymentDialogState extends State<_SettlePaymentDialog> {
     } finally {
       if (mounted) setState(() => _isPicking = false);
     }
+  }
+
+  (String, String)? _detectImageFormat(Uint8List bytes, String originalName) {
+    final baseName = originalName.contains('.')
+        ? originalName.substring(0, originalName.lastIndexOf('.'))
+        : originalName;
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return ('image/jpeg', '$baseName.jpg');
+    }
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return ('image/png', '$baseName.png');
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return ('image/webp', '$baseName.webp');
+    }
+    final extension = originalName.split('.').last.toLowerCase();
+    return switch (extension) {
+      'jpg' || 'jpeg' => ('image/jpeg', originalName),
+      'png' => ('image/png', originalName),
+      'webp' => ('image/webp', originalName),
+      _ => null,
+    };
   }
 
   Future<void> _submit() async {

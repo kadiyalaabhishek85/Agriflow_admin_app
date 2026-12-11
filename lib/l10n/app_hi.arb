@@ -334,5 +334,16 @@
   "pendingLabel": "लंबित",
   "unpaidBillsCount": "{count} अवैतनिक बिल",
   "moreFilterLabel": "अधिक",
-  "translationUnavailable": "अनुवाद उपलब्ध नहीं है"
+  "translationUnavailable": "अनुवाद उपलब्ध नहीं है",
+  "newRegistrationLabel": "नया पंजीकरण",
+  "profileUpdateLabel": "प्रोफ़ाइल अपडेट",
+  "requestedChangesTitle": "अनुरोधित परिवर्तन",
+  "currentValueLabel": "वर्तमान मान",
+  "requestedValueLabel": "अनुरोधित मान",
+  "addedLabel": "जोड़ा गया",
+  "clearedLabel": "हटाया गया",
+  "rejectReasonTitle": "प्रोफ़ाइल अपडेट अस्वीकार करें",
+  "rejectReasonHint": "अस्वीकृति का कारण दर्ज करें...",
+  "approveUpdateAction": "अपडेट स्वीकृत करें",
+  "rejectUpdateAction": "अपडेट अस्वीकार करें"
 }

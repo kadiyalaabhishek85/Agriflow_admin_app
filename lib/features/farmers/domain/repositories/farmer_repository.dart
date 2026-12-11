@@ -63,6 +63,13 @@ abstract class FarmerRepository {
     String order = 'desc',
   });
 
+  Future<void> reviewProfileChangeRequest({
+    required String accessToken,
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  });
+
   Future<BankChangeRequestItem> getBankChangeRequestById({
     required String accessToken,
     required String requestId,

@@ -2097,6 +2097,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Translation unavailable'**
   String get translationUnavailable;
+
+  /// No description provided for @newRegistrationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New registration'**
+  String get newRegistrationLabel;
+
+  /// No description provided for @profileUpdateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile update'**
+  String get profileUpdateLabel;
+
+  /// No description provided for @requestedChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested Changes'**
+  String get requestedChangesTitle;
+
+  /// No description provided for @currentValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current value'**
+  String get currentValueLabel;
+
+  /// No description provided for @requestedValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested value'**
+  String get requestedValueLabel;
+
+  /// No description provided for @addedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get addedLabel;
+
+  /// No description provided for @clearedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared'**
+  String get clearedLabel;
+
+  /// No description provided for @rejectReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Profile Update'**
+  String get rejectReasonTitle;
+
+  /// No description provided for @rejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter reason for rejection...'**
+  String get rejectReasonHint;
+
+  /// No description provided for @approveUpdateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve Update'**
+  String get approveUpdateAction;
+
+  /// No description provided for @rejectUpdateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Update'**
+  String get rejectUpdateAction;
 }
 
 class _AppLocalizationsDelegate

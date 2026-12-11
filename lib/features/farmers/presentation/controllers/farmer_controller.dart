@@ -139,7 +139,11 @@ class FarmerController extends ChangeNotifier {
   bool get isLoadingMoreBankRequests => _isLoadingMoreBankRequests;
 
   int get activeCount => _farmers.where((f) => f.isActive).length;
-  int get pendingCount => _farmers.where((f) => f.isPending).length;
+  int get pendingCount => _farmers
+      .where((f) => f.isPending || f.pendingProfileRequest != null)
+      .length;
+  int get inactiveCount =>
+      _farmers.where((f) => f.isSuspended || f.isRejected).length;
   int get totalRecords => _pagination.totalRecords;
   int get pendingBankRequestsCount =>
       _bankRequests.where((r) => r.isPending).length;
@@ -604,6 +608,44 @@ class FarmerController extends ChangeNotifier {
   /// Suspends farmer status to 'suspended' (Admin only)
   Future<bool> suspendFarmer(String farmerId) async {
     return _updateApprovalStatus(farmerId, 'suspended');
+  }
+
+  /// Approves or rejects a farmer's pending profile change request (Admin only).
+  Future<bool> reviewProfileChangeRequest({
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await repository.reviewProfileChangeRequest(
+        accessToken: accessToken,
+        requestId: requestId,
+        approve: approve,
+        adminNotes: adminNotes,
+      );
+      await loadFarmers(refresh: true);
+      if (_selectedFarmer != null) {
+        await loadFarmerDetail(_selectedFarmer!.id);
+      }
+      return true;
+    } on FarmerException catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (e) {
+      _errorMessage = ErrorSanitizer.sanitize(
+        e,
+        defaultAction: approve
+            ? 'Approving profile update'
+            : 'Rejecting profile update',
+      );
+      return false;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> _updateApprovalStatus(String farmerId, String status) async {

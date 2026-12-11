@@ -1078,4 +1078,37 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get translationUnavailable => 'అనువాదం అందుబాటులో లేదు';
+
+  @override
+  String get newRegistrationLabel => 'కొత్త నమోదు';
+
+  @override
+  String get profileUpdateLabel => 'ప్రొఫైల్ నవీకరణ';
+
+  @override
+  String get requestedChangesTitle => 'అభ్యర్థించిన మార్పులు';
+
+  @override
+  String get currentValueLabel => 'ప్రస్తుత విలువ';
+
+  @override
+  String get requestedValueLabel => 'అభ్యర్థించిన విలువ';
+
+  @override
+  String get addedLabel => 'జోడించబడింది';
+
+  @override
+  String get clearedLabel => 'తొలగించబడింది';
+
+  @override
+  String get rejectReasonTitle => 'ప్రొఫైల్ నవీకరణను తిరస్కరించండి';
+
+  @override
+  String get rejectReasonHint => 'తిరస్కరణ కారణాన్ని నమోదు చేయండి...';
+
+  @override
+  String get approveUpdateAction => 'నవీకరణను ఆమోదించు';
+
+  @override
+  String get rejectUpdateAction => 'నవీకరణను తిరస్కరించు';
 }

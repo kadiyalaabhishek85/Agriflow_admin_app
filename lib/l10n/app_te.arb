@@ -334,5 +334,16 @@
   "pendingLabel": "పెండింగ్",
   "unpaidBillsCount": "{count} చెల్లించని బిల్లులు",
   "moreFilterLabel": "మరిన్ని",
-  "translationUnavailable": "అనువాదం అందుబాటులో లేదు"
+  "translationUnavailable": "అనువాదం అందుబాటులో లేదు",
+  "newRegistrationLabel": "కొత్త నమోదు",
+  "profileUpdateLabel": "ప్రొఫైల్ నవీకరణ",
+  "requestedChangesTitle": "అభ్యర్థించిన మార్పులు",
+  "currentValueLabel": "ప్రస్తుత విలువ",
+  "requestedValueLabel": "అభ్యర్థించిన విలువ",
+  "addedLabel": "జోడించబడింది",
+  "clearedLabel": "తొలగించబడింది",
+  "rejectReasonTitle": "ప్రొఫైల్ నవీకరణను తిరస్కరించండి",
+  "rejectReasonHint": "తిరస్కరణ కారణాన్ని నమోదు చేయండి...",
+  "approveUpdateAction": "నవీకరణను ఆమోదించు",
+  "rejectUpdateAction": "నవీకరణను తిరస్కరించు"
 }

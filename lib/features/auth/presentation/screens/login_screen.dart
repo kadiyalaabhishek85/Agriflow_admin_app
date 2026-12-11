@@ -72,6 +72,9 @@ class _LoginScreenState extends State<LoginScreen> {
       password: password,
       rememberMe: _rememberMe,
     );
+    if (widget.authController.state.errorMessage == null) {
+      TextInput.finishAutofillContext();
+    }
   }
 
   void _openForgotPassword() {
@@ -204,18 +207,26 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
 
                           // Phone Field
-                          Text(
-                            'Mobile number',
-                            style: AppTypography.titleSmall(
-                              color: AppColors.text,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          TextFormField(
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            textInputAction: TextInputAction.next,
-                            enabled: !isLoading,
+                          AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Mobile number',
+                                  style: AppTypography.titleSmall(
+                                    color: AppColors.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                TextFormField(
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [
+                                    AutofillHints.telephoneNumber,
+                                    AutofillHints.username,
+                                  ],
+                                  enabled: !isLoading,
                             validator: _validatePhone,
                             style: AppTypography.bodyMedium(
                               color: AppColors.text,
@@ -286,6 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _passwordController,
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
                             enabled: !isLoading,
                             validator: _validatePassword,
                             onFieldSubmitted: (_) => _handleLogin(),
@@ -355,6 +367,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: AppColors.alert,
                                 ),
                               ),
+                            ),
+                          ),
+                              ],
                             ),
                           ),
 

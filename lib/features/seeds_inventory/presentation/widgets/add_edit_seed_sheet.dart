@@ -147,6 +147,8 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
   bool _isSubmitting = false;
   bool _isUploading = false;
   late final SeedImagePicker _imagePicker;
+  final _warehouseSearchController = TextEditingController();
+  bool _showAllWarehouses = false;
 
   bool get isEditing => widget.seed != null;
 
@@ -367,6 +369,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     _maxOrderController.dispose();
     _stockQtlController.dispose();
     _descController.dispose();
+    _warehouseSearchController.dispose();
     super.dispose();
   }
 
@@ -1264,53 +1267,147 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
               ).copyWith(fontStyle: FontStyle.italic),
             ),
           ] else ...[
-            Column(
-              children: warehouses.map((w) {
-                final isChecked = _selectedWarehouseIds.contains(w.id);
-                return InkWell(
-                  onTap: _isSubmitting
-                      ? null
-                      : () => _toggleWarehouse(w, isChecked),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: isChecked,
-                          activeColor: AppColors.canopy,
-                          onChanged: _isSubmitting
-                              ? null
-                              : (_) => _toggleWarehouse(w, isChecked),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+            TextField(
+              controller: _warehouseSearchController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search warehouses...',
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                suffixIcon: _warehouseSearchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          _warehouseSearchController.clear();
+                          setState(() {});
+                        },
+                      )
+                    : null,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                filled: true,
+                fillColor: AppColors.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Builder(
+              builder: (context) {
+                final query = _warehouseSearchController.text.trim().toLowerCase();
+                final filtered = query.isEmpty
+                    ? warehouses
+                    : warehouses.where((w) {
+                        final name = w.name.toLowerCase();
+                        final loc = (w.location ?? '').toLowerCase();
+                        return name.contains(query) || loc.contains(query);
+                      }).toList();
+
+                if (filtered.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No warehouses match "${_warehouseSearchController.text.trim()}".',
+                      style: AppTypography.caption(color: AppColors.textFaint),
+                    ),
+                  );
+                }
+
+                const initialLimit = 5;
+                final isSearching = query.isNotEmpty;
+                final visible = (isSearching || _showAllWarehouses)
+                    ? filtered
+                    : filtered.take(initialLimit).toList();
+                final hasMore = !isSearching && filtered.length > initialLimit;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ...visible.map((w) {
+                      final isChecked = _selectedWarehouseIds.contains(w.id);
+                      return InkWell(
+                        onTap: _isSubmitting
+                            ? null
+                            : () => _toggleWarehouse(w, isChecked),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
                             children: [
-                              Text(
-                                w.name,
-                                style: AppTypography.bodySmall(
-                                  color: AppColors.text,
-                                  fontWeight: isChecked
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+                              Checkbox(
+                                value: isChecked,
+                                activeColor: AppColors.canopy,
+                                onChanged: _isSubmitting
+                                    ? null
+                                    : (_) => _toggleWarehouse(w, isChecked),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      w.name,
+                                      style: AppTypography.bodySmall(
+                                        color: AppColors.text,
+                                        fontWeight: isChecked
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                    if (w.location != null &&
+                                        w.location!.isNotEmpty)
+                                      Text(
+                                        w.location!,
+                                        style: AppTypography.caption(
+                                          color: AppColors.textFaint,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              if (w.location != null && w.location!.isNotEmpty)
-                                Text(
-                                  w.location!,
-                                  style: AppTypography.caption(
-                                    color: AppColors.textFaint,
-                                  ),
-                                ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      );
+                    }),
+                    if (hasMore)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => setState(
+                            () => _showAllWarehouses = !_showAllWarehouses,
+                          ),
+                          icon: Icon(
+                            _showAllWarehouses
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _showAllWarehouses
+                                ? 'Show less'
+                                : 'Show more (${filtered.length - initialLimit} more)',
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.canopyDeep,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 );
-              }).toList(),
+              },
             ),
           ],
         ],

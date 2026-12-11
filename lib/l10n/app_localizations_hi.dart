@@ -1070,4 +1070,37 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get translationUnavailable => 'अनुवाद उपलब्ध नहीं है';
+
+  @override
+  String get newRegistrationLabel => 'नया पंजीकरण';
+
+  @override
+  String get profileUpdateLabel => 'प्रोफ़ाइल अपडेट';
+
+  @override
+  String get requestedChangesTitle => 'अनुरोधित परिवर्तन';
+
+  @override
+  String get currentValueLabel => 'वर्तमान मान';
+
+  @override
+  String get requestedValueLabel => 'अनुरोधित मान';
+
+  @override
+  String get addedLabel => 'जोड़ा गया';
+
+  @override
+  String get clearedLabel => 'हटाया गया';
+
+  @override
+  String get rejectReasonTitle => 'प्रोफ़ाइल अपडेट अस्वीकार करें';
+
+  @override
+  String get rejectReasonHint => 'अस्वीकृति का कारण दर्ज करें...';
+
+  @override
+  String get approveUpdateAction => 'अपडेट स्वीकृत करें';
+
+  @override
+  String get rejectUpdateAction => 'अपडेट अस्वीकार करें';
 }

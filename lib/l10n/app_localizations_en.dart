@@ -1069,4 +1069,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translationUnavailable => 'Translation unavailable';
+
+  @override
+  String get newRegistrationLabel => 'New registration';
+
+  @override
+  String get profileUpdateLabel => 'Profile update';
+
+  @override
+  String get requestedChangesTitle => 'Requested Changes';
+
+  @override
+  String get currentValueLabel => 'Current value';
+
+  @override
+  String get requestedValueLabel => 'Requested value';
+
+  @override
+  String get addedLabel => 'Added';
+
+  @override
+  String get clearedLabel => 'Cleared';
+
+  @override
+  String get rejectReasonTitle => 'Reject Profile Update';
+
+  @override
+  String get rejectReasonHint => 'Enter reason for rejection...';
+
+  @override
+  String get approveUpdateAction => 'Approve Update';
+
+  @override
+  String get rejectUpdateAction => 'Reject Update';
 }

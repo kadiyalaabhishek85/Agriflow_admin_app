@@ -78,6 +78,13 @@ abstract class FarmerRemoteDataSource {
     String? adminNotes,
   });
 
+  Future<void> reviewProfileChangeRequest({
+    required String accessToken,
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  });
+
   Future<List<FarmerCropRecord>> getFarmerCrops({
     required String accessToken,
     required String farmerId,
@@ -634,6 +641,46 @@ class FastApiFarmerRemoteDataSource implements FarmerRemoteDataSource {
       rethrow;
     } catch (e) {
       throw FarmerException(message: 'Unexpected error: $e');
+    }
+  }
+
+  @override
+  Future<void> reviewProfileChangeRequest({
+    required String accessToken,
+    required String requestId,
+    required bool approve,
+    String? adminNotes,
+  }) async {
+    try {
+      final uri = _uri('/farmers/profile-change-requests/$requestId');
+      final payload = <String, dynamic>{
+        'approve': approve,
+        'admin_notes': adminNotes,
+      };
+      final response = await _send(
+        'PATCH',
+        uri,
+        accessToken: accessToken,
+        body: jsonEncode(payload),
+      );
+      if (response.statusCode == 200) {
+        return;
+      } else {
+        _handleErrorResponse(response);
+      }
+    } on SocketException {
+      throw const FarmerException(
+        message: 'No internet connection. Please verify your network.',
+        isNetworkError: true,
+      );
+    } on TimeoutException {
+      throw const FarmerException(
+        message: 'Request timed out. Please try again.',
+        isNetworkError: true,
+      );
+    } catch (e) {
+      if (e is FarmerException) rethrow;
+      throw FarmerException(message: e.toString());
     }
   }
 

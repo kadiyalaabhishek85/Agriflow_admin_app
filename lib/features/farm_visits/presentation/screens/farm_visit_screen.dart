@@ -15,11 +15,17 @@ import '../../../dashboard/shared/presentation/widgets/dashboard_state_views.dar
 class FarmVisitScreen extends StatefulWidget {
   final FarmVisitController controller;
   final VoidCallback onBack;
+  final String? initialVisitId;
+  final String? initialSearchQuery;
+  final int notificationTargetNonce;
 
   const FarmVisitScreen({
     super.key,
     required this.controller,
     required this.onBack,
+    this.initialVisitId,
+    this.initialSearchQuery,
+    this.notificationTargetNonce = 0,
   });
 
   @override
@@ -30,6 +36,7 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
+  int _handledNotificationNonce = 0;
 
   static const List<({String label, String value})> _filters = [
     (label: 'All', value: 'all'),
@@ -47,7 +54,47 @@ class _FarmVisitScreenState extends State<FarmVisitScreen> {
       if (widget.controller.status == FarmVisitViewStatus.initial) {
         widget.controller.loadVisits();
       }
+      if (widget.notificationTargetNonce > 0 &&
+          widget.notificationTargetNonce != _handledNotificationNonce) {
+        _handleNotificationTarget(widget.notificationTargetNonce);
+      }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant FarmVisitScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notificationTargetNonce > 0 &&
+        widget.notificationTargetNonce != _handledNotificationNonce) {
+      final nonce = widget.notificationTargetNonce;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleNotificationTarget(nonce);
+      });
+    }
+  }
+
+  Future<void> _handleNotificationTarget(int nonce) async {
+    _handledNotificationNonce = nonce;
+    final targetId = widget.initialVisitId?.trim();
+    final query = widget.initialSearchQuery?.trim();
+    if (widget.controller.status == FarmVisitViewStatus.initial) {
+      await widget.controller.loadVisits();
+    }
+    if (!mounted) return;
+    if (targetId != null && targetId.isNotEmpty) {
+      final match = widget.controller.visits
+          .where((v) => v.id == targetId)
+          .firstOrNull;
+      if (match != null) {
+        _openDetailSheet(match);
+        return;
+      }
+    }
+    if (query != null && query.isNotEmpty) {
+      _searchController.text = query;
+      widget.controller.previewSearch(query);
+      widget.controller.setSearchQuery(query);
+    }
   }
 
   @override

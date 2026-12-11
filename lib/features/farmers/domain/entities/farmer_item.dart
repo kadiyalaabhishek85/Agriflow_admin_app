@@ -3,6 +3,69 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'farmer_profile_item.dart';
 
+@immutable
+class ProfileChangeFieldDiff {
+  final String field;
+  final String label;
+  final String? currentValue;
+  final String? requestedValue;
+  final String? changeType;
+  final bool sensitive;
+
+  const ProfileChangeFieldDiff({
+    required this.field,
+    required this.label,
+    this.currentValue,
+    this.requestedValue,
+    this.changeType,
+    this.sensitive = false,
+  });
+
+  factory ProfileChangeFieldDiff.fromJson(Map<String, dynamic> json) {
+    return ProfileChangeFieldDiff(
+      field: json['field'] as String? ?? '',
+      label: json['label'] as String? ?? '',
+      currentValue: (json['current'] ?? json['current_value'])?.toString(),
+      requestedValue: (json['requested'] ?? json['requested_value'])?.toString(),
+      changeType: json['change_type'] as String?,
+      sensitive: json['sensitive'] == true,
+    );
+  }
+}
+
+@immutable
+class PendingProfileChangeRequest {
+  final String id;
+  final String farmerId;
+  final List<ProfileChangeFieldDiff> diffs;
+  final String status;
+  final DateTime requestedAt;
+
+  const PendingProfileChangeRequest({
+    required this.id,
+    required this.farmerId,
+    required this.diffs,
+    required this.status,
+    required this.requestedAt,
+  });
+
+  factory PendingProfileChangeRequest.fromJson(Map<String, dynamic> json) {
+    final rawDiffs = json['diffs'] as List<dynamic>? ?? const [];
+    return PendingProfileChangeRequest(
+      id: json['id'] as String? ?? '',
+      farmerId: json['farmer_id'] as String? ?? '',
+      diffs: rawDiffs
+          .whereType<Map<String, dynamic>>()
+          .map(ProfileChangeFieldDiff.fromJson)
+          .toList(),
+      status: (json['status'] as String? ?? 'pending').toLowerCase(),
+      requestedAt: json['requested_at'] != null
+          ? DateTime.tryParse(json['requested_at'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+}
+
 /// Domain entity representing a Farmer from FastAPI backend.
 /// Strictly models `FarmerAdminView` from `/api/v1/farmers`.
 @immutable
@@ -14,6 +77,7 @@ class FarmerItem {
   final String status; // 'pending', 'active', 'rejected', 'suspended'
   final DateTime createdAt;
   final FarmerProfileItem? profile;
+  final PendingProfileChangeRequest? pendingProfileRequest;
 
   const FarmerItem({
     required this.id,
@@ -23,6 +87,7 @@ class FarmerItem {
     required this.status,
     required this.createdAt,
     this.profile,
+    this.pendingProfileRequest,
   });
 
   factory FarmerItem.fromJson(Map<String, dynamic> json) {
@@ -31,6 +96,14 @@ class FarmerItem {
         json['farmer_profile'] is Map<String, dynamic>) {
       profile = FarmerProfileItem.fromJson(
         json['farmer_profile'] as Map<String, dynamic>,
+      );
+    }
+
+    PendingProfileChangeRequest? pendingProfileRequest;
+    if (json['pending_profile_request'] != null &&
+        json['pending_profile_request'] is Map<String, dynamic>) {
+      pendingProfileRequest = PendingProfileChangeRequest.fromJson(
+        json['pending_profile_request'] as Map<String, dynamic>,
       );
     }
 
@@ -44,6 +117,7 @@ class FarmerItem {
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
       profile: profile,
+      pendingProfileRequest: pendingProfileRequest,
     );
   }
 
@@ -67,6 +141,7 @@ class FarmerItem {
     String? status,
     DateTime? createdAt,
     FarmerProfileItem? profile,
+    PendingProfileChangeRequest? pendingProfileRequest,
   }) {
     return FarmerItem(
       id: id ?? this.id,
@@ -76,6 +151,8 @@ class FarmerItem {
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       profile: profile ?? this.profile,
+      pendingProfileRequest:
+          pendingProfileRequest ?? this.pendingProfileRequest,
     );
   }
 

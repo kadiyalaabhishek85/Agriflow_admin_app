@@ -232,6 +232,20 @@ class BillingCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (item.paymentProofUrl != null &&
+                    item.paymentProofUrl!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      item.paymentProofUrl!.trim(),
+                      width: double.infinity,
+                      height: 110,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
 
                 // Action Row (if pending and onPay callback available)
                 if (item.isPending && onPay != null) ...[
