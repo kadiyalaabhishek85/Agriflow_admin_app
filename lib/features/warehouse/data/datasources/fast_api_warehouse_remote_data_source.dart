@@ -44,6 +44,7 @@ abstract class WarehouseRemoteDataSource {
   Future<void> deleteWarehouse({
     required String accessToken,
     required String warehouseId,
+    required String reason,
   });
 
   Future<List<WarehouseInventoryItem>> getWarehouseInventory({
@@ -349,11 +350,19 @@ class FastApiWarehouseRemoteDataSource implements WarehouseRemoteDataSource {
   Future<void> deleteWarehouse({
     required String accessToken,
     required String warehouseId,
+    required String reason,
   }) async {
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) {
+      throw const WarehouseValidationException(
+        message: 'A deletion reason is required.',
+      );
+    }
     final response = await _send(
       'DELETE',
       '/warehouses/$warehouseId',
       accessToken: accessToken,
+      body: jsonEncode({'reason': trimmedReason}),
       timeoutMessage: 'Request timed out while deleting warehouse.',
     );
 

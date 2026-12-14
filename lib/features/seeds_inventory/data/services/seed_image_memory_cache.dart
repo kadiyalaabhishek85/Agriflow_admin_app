@@ -87,15 +87,11 @@ class SeedImageMemoryCache {
 
   static void clearFailed() => _failedUrls.clear();
 
-  /// Skips remote fetches for known-failed URLs, expired presigned S3 URLs,
-  /// and local device paths that cannot exist after app reinstallation.
+  /// Skips remote fetches only for expired presigned S3 URLs and local
+  /// device paths that cannot exist after app reinstallation.
   static bool shouldAttemptNetwork(String? url) {
     final normalized = normalizeUrl(url);
     if (normalized == null) return false;
-    if (_failedUrls.contains(normalized) ||
-        _failedUrls.contains(_normalizeKey(normalized))) {
-      return false;
-    }
     if (isPresignedUrlExpired(normalized)) return false;
     return true;
   }

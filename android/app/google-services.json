@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "475151770533",
-    "project_id": "agriflow-b4341",
-    "storage_bucket": "agriflow-b4341.firebasestorage.app"
+    "project_number": "500464726829",
+    "project_id": "agriflow-db670",
+    "storage_bucket": "agriflow-db670.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:475151770533:android:cc42206f14b6f447813e4c",
+        "mobilesdk_app_id": "1:500464726829:android:83bbf48976736c844b99a4",
         "android_client_info": {
-          "package_name": "com.example.agriflow_admin"
+          "package_name": "com.srisivasai.seeds"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDwkh8rUNoiyDyj6SCWBcHzp06RWYA5tJg"
+          "current_key": "AIzaSyCGjy3Iv-7LQEGnZj1FNRCJPohrs9iUhvs"
         }
       ],
       "services": {

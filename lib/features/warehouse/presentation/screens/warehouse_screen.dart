@@ -137,13 +137,44 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
   }
 
   Future<void> _confirmDeleteWarehouse(WarehouseItem warehouse) async {
+    final reasonController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete Warehouse?'),
-        content: Text(
-          'Are you sure you want to permanently delete "${warehouse.name}"? This will remove all associated slots and inventory mappings.',
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Are you sure you want to delete "${warehouse.name}"? This will remove all associated slots and inventory mappings.',
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('warehouse_delete_reason_field'),
+                controller: reasonController,
+                maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Reason for deletion *',
+                  hintText: 'e.g., Facility closed, merged into another hub',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'A deletion reason is required';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -155,15 +186,24 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               backgroundColor: AppColors.alert,
               foregroundColor: Colors.white,
             ),
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(ctx).pop(true);
+              }
+            },
             child: const Text('Delete'),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
-      final ok = await widget.controller.deleteWarehouse(warehouse.id);
+    final reason = reasonController.text.trim();
+    reasonController.dispose();
+    if (confirmed == true && reason.isNotEmpty) {
+      final ok = await widget.controller.deleteWarehouse(
+        warehouse.id,
+        reason: reason,
+      );
       if (ok && mounted) {
         AppToast.show(
           context,

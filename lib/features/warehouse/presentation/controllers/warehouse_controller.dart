@@ -335,7 +335,16 @@ class WarehouseController extends ChangeNotifier {
   }
 
   /// Delete warehouse (Admin only)
-  Future<bool> deleteWarehouse(String warehouseId) async {
+  Future<bool> deleteWarehouse(
+    String warehouseId, {
+    required String reason,
+  }) async {
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) {
+      _errorMessage = 'A deletion reason is required.';
+      notifyListeners();
+      return false;
+    }
     _isSubmitting = true;
     _errorMessage = null;
     _successMessage = null;
@@ -345,6 +354,7 @@ class WarehouseController extends ChangeNotifier {
       await repository.deleteWarehouse(
         accessToken: accessToken,
         warehouseId: warehouseId,
+        reason: trimmedReason,
       );
 
       _warehouses.removeWhere((w) => w.id == warehouseId);

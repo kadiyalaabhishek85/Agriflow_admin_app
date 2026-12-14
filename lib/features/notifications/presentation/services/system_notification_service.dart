@@ -341,7 +341,18 @@ class LocalSystemNotificationService implements SystemNotificationService {
           alertsChannelId,
           alertsChannelName,
           description: alertsChannelDescription,
-          importance: Importance.high,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'high_importance_channel',
+          'High Importance Alerts',
+          description: alertsChannelDescription,
+          importance: Importance.max,
           playSound: true,
           enableVibration: true,
           showBadge: true,
@@ -352,7 +363,7 @@ class LocalSystemNotificationService implements SystemNotificationService {
           channelId,
           channelName,
           description: channelDescription,
-          importance: Importance.high,
+          importance: Importance.max,
           playSound: true,
           enableVibration: true,
           showBadge: true,
@@ -413,9 +424,12 @@ class LocalSystemNotificationService implements SystemNotificationService {
                 ? data['body'].toString().trim()
                 : (data['message']?.toString() ?? ''));
 
+      final incomingChannel = data['channel_id']?.toString().trim() ?? '';
       final useAlertsChannel =
           isBankRequest ||
-          data['channel_id']?.toString().trim() == alertsChannelId;
+          incomingChannel.isEmpty ||
+          incomingChannel == alertsChannelId ||
+          incomingChannel == 'high_importance_channel';
       final activeChannelId = useAlertsChannel ? alertsChannelId : channelId;
       final activeChannelName = useAlertsChannel
           ? alertsChannelName
@@ -429,11 +443,11 @@ class LocalSystemNotificationService implements SystemNotificationService {
           activeChannelId,
           activeChannelName,
           channelDescription: activeChannelDescription,
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.max,
+          priority: Priority.max,
           playSound: true,
           enableVibration: true,
-          onlyAlertOnce: true,
+          onlyAlertOnce: false,
           autoCancel: true,
           showWhen: true,
           icon: _leafIcon,

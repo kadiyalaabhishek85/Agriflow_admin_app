@@ -122,6 +122,7 @@ class MockWarehouseRepository implements WarehouseRepository {
   Future<void> deleteWarehouse({
     required String accessToken,
     required String warehouseId,
+    required String reason,
   }) async {
     if (shouldThrow) {
       throw exceptionToThrow ?? const WarehouseServerException();
@@ -672,7 +673,11 @@ void main() {
       );
       final repo = WarehouseRepositoryImpl(remoteDataSource: dataSource);
 
-      await repo.deleteWarehouse(accessToken: 'token', warehouseId: 'wh-1');
+      await repo.deleteWarehouse(
+        accessToken: 'token',
+        warehouseId: 'wh-1',
+        reason: 'Facility closed',
+      );
       expect(deleted, isTrue);
     });
 
@@ -1012,7 +1017,10 @@ void main() {
       await controller.loadWarehouses();
       expect(controller.warehouses.length, 3);
 
-      final success = await controller.deleteWarehouse('wh-3');
+      final success = await controller.deleteWarehouse(
+        'wh-3',
+        reason: 'Facility closed',
+      );
       expect(success, isTrue);
       expect(controller.warehouses.length, 2);
       expect(controller.warehouses.any((w) => w.id == 'wh-3'), isFalse);
@@ -1110,7 +1118,10 @@ void main() {
         message: 'You do not have permission to delete this warehouse.',
       );
 
-      final success = await controller.deleteWarehouse('wh-1');
+      final success = await controller.deleteWarehouse(
+        'wh-1',
+        reason: 'Facility closed',
+      );
 
       expect(success, isFalse);
       expect(

@@ -76,10 +76,12 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   Future<void> deleteWarehouse({
     required String accessToken,
     required String warehouseId,
+    required String reason,
   }) {
     return remoteDataSource.deleteWarehouse(
       accessToken: accessToken,
       warehouseId: warehouseId,
+      reason: reason,
     );
   }
 

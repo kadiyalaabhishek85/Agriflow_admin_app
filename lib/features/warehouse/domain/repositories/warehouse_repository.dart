@@ -41,6 +41,7 @@ abstract class WarehouseRepository {
   Future<void> deleteWarehouse({
     required String accessToken,
     required String warehouseId,
+    required String reason,
   });
 
   /// Get inventory grain breakdown for a warehouse.
