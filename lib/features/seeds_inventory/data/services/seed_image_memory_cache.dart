@@ -63,18 +63,40 @@ class SeedImageMemoryCache {
     return signedAt.add(Duration(seconds: amzExpires)).isBefore(DateTime.now().toUtc());
   }
 
-  /// Skips remote fetches for known-failed URLs, expired presigned S3 URLs,
-  /// and unconfigured public `uploads` bucket paths so Web/mobile don't log 400s.
-  static bool shouldAttemptNetwork(String? url) {
-    if (url == null) return false;
+  static bool isLocalDevicePath(String url) {
+    final lower = url.trim().toLowerCase();
+    if (lower.startsWith('file://') ||
+        lower.startsWith('content://') ||
+        lower.startsWith('/data/') ||
+        lower.startsWith('/storage/emulated/') ||
+        lower.startsWith('/var/mobile/')) {
+      return true;
+    }
+    if (lower.length >= 3 && (lower[1] == ':' && (lower[2] == '\\' || lower[2] == '/'))) {
+      return true;
+    }
+    return false;
+  }
+
+  static String? normalizeUrl(String? url) {
+    if (url == null) return null;
     final trimmed = url.trim();
-    if (trimmed.isEmpty) return false;
-    if (_failedUrls.contains(trimmed) ||
-        _failedUrls.contains(_normalizeKey(trimmed))) {
+    if (trimmed.isEmpty || isLocalDevicePath(trimmed)) return null;
+    return trimmed;
+  }
+
+  static void clearFailed() => _failedUrls.clear();
+
+  /// Skips remote fetches for known-failed URLs, expired presigned S3 URLs,
+  /// and local device paths that cannot exist after app reinstallation.
+  static bool shouldAttemptNetwork(String? url) {
+    final normalized = normalizeUrl(url);
+    if (normalized == null) return false;
+    if (_failedUrls.contains(normalized) ||
+        _failedUrls.contains(_normalizeKey(normalized))) {
       return false;
     }
-    if (isPresignedUrlExpired(trimmed)) return false;
-    if (trimmed.contains('/storage/v1/object/public/uploads/')) return false;
+    if (isPresignedUrlExpired(normalized)) return false;
     return true;
   }
 

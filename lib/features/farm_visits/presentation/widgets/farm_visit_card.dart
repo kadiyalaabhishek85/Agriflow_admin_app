@@ -226,6 +226,23 @@ class FarmVisitCard extends StatelessWidget {
                           width: 44,
                           height: 44,
                           fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              width: 44,
+                              height: 44,
+                              color: AppColors.surfaceAlt,
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.canopy,
+                                ),
+                              ),
+                            );
+                          },
                           errorBuilder: (_, _, _) => Container(
                             width: 44,
                             height: 44,

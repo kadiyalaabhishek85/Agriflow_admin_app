@@ -303,7 +303,34 @@ class _BillingReceiptSheetState extends State<BillingReceiptSheet> {
                   width: double.infinity,
                   height: 170,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return Container(
+                      width: double.infinity,
+                      height: 170,
+                      color: AppColors.surfaceAlt,
+                      alignment: Alignment.center,
+                      child: const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.canopy,
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (_, _, _) => Container(
+                    width: double.infinity,
+                    height: 100,
+                    color: AppColors.surfaceAlt,
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.receipt_long_outlined,
+                      size: 26,
+                      color: AppColors.textFaint,
+                    ),
+                  ),
                 ),
               ),
             ],

@@ -242,7 +242,34 @@ class BillingCard extends StatelessWidget {
                       width: double.infinity,
                       height: 110,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return Container(
+                          width: double.infinity,
+                          height: 110,
+                          color: AppColors.surfaceAlt,
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.canopy,
+                            ),
+                          ),
+                        );
+                      },
+                      errorBuilder: (_, _, _) => Container(
+                        width: double.infinity,
+                        height: 80,
+                        color: AppColors.surfaceAlt,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.receipt_long_outlined,
+                          size: 22,
+                          color: AppColors.textFaint,
+                        ),
+                      ),
                     ),
                   ),
                 ],

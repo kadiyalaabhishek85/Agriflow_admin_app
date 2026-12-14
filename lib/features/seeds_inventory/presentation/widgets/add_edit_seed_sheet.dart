@@ -524,7 +524,7 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
         stockKg: stockKg,
         warehouseIds: _selectedWarehouseIds,
         description: desc,
-        imageUrl: _imageUrl,
+        imageUrl: _imageUrl ?? (widget.seed?.imageUrl != null ? '' : null),
         isActive: _isActive,
       );
     } else {
@@ -592,10 +592,17 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
     await _handleImageUpload(source);
   }
 
+  static const int _maxImageBytes = 5 * 1024 * 1024;
+  static const Set<String> _allowedImageMimeTypes = {
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+  };
+
   Future<void> _handleImageUpload(ImageSource source) async {
-    if (widget.onUploadImage == null) return;
+    if (widget.onUploadImage == null || _isUploading || _isSubmitting) return;
     setState(() {
-      _isUploading = true;
       _uploadError = null;
     });
 
@@ -603,9 +610,29 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
       final picked = await _imagePicker.pickImageFrom(source);
       if (picked == null) return;
 
+      final mime = picked.mimeType.trim().toLowerCase();
+      if (!_allowedImageMimeTypes.contains(mime)) {
+        if (mounted) {
+          setState(
+            () => _uploadError =
+                'Unsupported image format. Please choose JPG, PNG, or WebP.',
+          );
+        }
+        return;
+      }
+      if (picked.bytes.isEmpty || picked.bytes.length > _maxImageBytes) {
+        if (mounted) {
+          setState(
+            () => _uploadError = 'Image size must be between 1 byte and 5 MB.',
+          );
+        }
+        return;
+      }
+
       final localBytes = Uint8List.fromList(picked.bytes);
       if (mounted) {
         setState(() {
+          _isUploading = true;
           _localPreviewBytes = localBytes;
         });
       }
@@ -1104,6 +1131,19 @@ class _AddEditSeedSheetState extends State<AddEditSeedSheet> {
                     return Image.network(
                       imageUrl!,
                       fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return const Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.canopy,
+                            ),
+                          ),
+                        );
+                      },
                       errorBuilder: (context, error, stackTrace) {
                         SeedImageMemoryCache.markFailed(imageUrl);
                         return buildUnavailable();

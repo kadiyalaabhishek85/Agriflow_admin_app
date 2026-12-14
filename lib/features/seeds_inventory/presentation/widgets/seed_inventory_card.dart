@@ -44,7 +44,10 @@ class SeedInventoryCard extends StatelessWidget {
                   color: AppColors.surfaceAlt,
                   child: Builder(
                     builder: (_) {
-                      final cached = SeedImageMemoryCache.get(seed.imageUrl);
+                      final normalizedUrl = SeedImageMemoryCache.normalizeUrl(
+                        seed.imageUrl,
+                      );
+                      final cached = SeedImageMemoryCache.get(normalizedUrl);
                       if (cached != null) {
                         return Image.memory(
                           cached,
@@ -53,13 +56,26 @@ class SeedInventoryCard extends StatelessWidget {
                         );
                       }
                       if (SeedImageMemoryCache.shouldAttemptNetwork(
-                        seed.imageUrl,
+                        normalizedUrl,
                       )) {
                         return Image.network(
-                          seed.imageUrl!,
+                          normalizedUrl!,
                           fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.canopy,
+                                ),
+                              ),
+                            );
+                          },
                           errorBuilder: (context, error, stackTrace) {
-                            SeedImageMemoryCache.markFailed(seed.imageUrl);
+                            SeedImageMemoryCache.markFailed(normalizedUrl);
                             return _buildFallbackThumbnail();
                           },
                         );
