@@ -166,6 +166,53 @@ class AppLoadingView extends StatelessWidget {
   }
 }
 
+/// Spinner Delay wrapper: suppresses loading indicators for fast operations
+/// (default 250ms) to avoid distracting visual flashes, fading in smoothly
+/// if the operation takes longer.
+class DelayedLoadingView extends StatefulWidget {
+  final String? message;
+  final Duration delay;
+
+  const DelayedLoadingView({
+    super.key,
+    this.message,
+    this.delay = const Duration(milliseconds: 250),
+  });
+
+  @override
+  State<DelayedLoadingView> createState() => _DelayedLoadingViewState();
+}
+
+class _DelayedLoadingViewState extends State<DelayedLoadingView> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delay <= Duration.zero) {
+      _visible = true;
+    } else {
+      Future.delayed(widget.delay, () {
+        if (mounted) {
+          setState(() => _visible = true);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible) return const SizedBox.shrink();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
+      child: AppLoadingView(message: widget.message),
+    );
+  }
+}
+
 /// Standardized error view with safe user-facing message and retry callback
 class AppErrorView extends StatelessWidget {
   final String message;
