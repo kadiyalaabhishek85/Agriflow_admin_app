@@ -82,6 +82,7 @@ class _AgriFlowAppState extends State<AgriFlowApp> {
             title: 'Sri Siva Sai Seeds — Admin & Manager',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
+            scrollBehavior: const AppScrollBehavior(),
             locale: _localeController.locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:500464726829:android:bc23881cfc5f8a8c4b99a4",
+        "android_client_info": {
+          "package_name": "com.srisivasai.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGjy3Iv-7LQEGnZj1FNRCJPohrs9iUhvs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:500464726829:android:83bbf48976736c844b99a4",
         "android_client_info": {
           "package_name": "com.srisivasai.seeds"

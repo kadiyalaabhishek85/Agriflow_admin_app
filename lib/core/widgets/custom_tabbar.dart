@@ -124,16 +124,30 @@ class CustomTabbar extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      tab.icon,
-                      size: 22,
-                      color: isActive
-                          ? AppColors.adminNavy
-                          : AppColors.textFaint,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.92, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Icon(
+                        tab.icon,
+                        key: ValueKey('${tab.id}_$isActive'),
+                        size: 22,
+                        color: isActive
+                            ? AppColors.adminNavy
+                            : AppColors.textFaint,
+                      ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      _localizedTabLabel(context, tab),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
                       style: GoogleFonts.manrope(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -143,6 +157,7 @@ class CustomTabbar extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      child: Text(_localizedTabLabel(context, tab)),
                     ),
                     const SizedBox(height: 3),
                     AnimatedContainer(
