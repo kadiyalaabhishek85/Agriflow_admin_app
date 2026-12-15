@@ -77,14 +77,25 @@ class AppNavbar extends StatelessWidget implements PreferredSizeWidget {
               ),
               child: ClipOval(
                 child: Container(
-                  color: AppColors.surfaceAlt,
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(2),
                   alignment: Alignment.center,
-                  child: Text(
-                    'S',
-                    style: GoogleFonts.fraunces(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.adminNavyDeep,
+                  child: Image.asset(
+                    'assets/images/sri_siva_sai_seeds_logo.png',
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                    semanticLabel: 'Sri Siva Sai Seeds Logo',
+                    errorBuilder: (_, _, _) => Container(
+                      color: AppColors.surfaceAlt,
+                      alignment: Alignment.center,
+                      child: Text(
+                        'S',
+                        style: GoogleFonts.fraunces(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.adminNavyDeep,
+                        ),
+                      ),
                     ),
                   ),
                 ),

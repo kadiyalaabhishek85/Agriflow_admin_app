@@ -15,6 +15,11 @@ class MarketRatesRepositoryImpl implements MarketRatesRepository {
   }
 
   @override
+  Future<List<String>> getCropTypes({required String accessToken}) {
+    return remoteDataSource.getCropTypes(accessToken: accessToken);
+  }
+
+  @override
   Future<void> setRate({
     required String accessToken,
     required String cropType,

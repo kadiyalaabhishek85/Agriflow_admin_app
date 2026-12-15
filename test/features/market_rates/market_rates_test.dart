@@ -46,6 +46,10 @@ class _MockMarketRatesRemoteDataSource implements MarketRatesRemoteDataSource {
   final List<Map<String, dynamic>> setRatePayloads = [];
 
   @override
+  Future<List<String>> getCropTypes({required String accessToken}) async =>
+      const [];
+
+  @override
   Future<List<MarketRateItem>> getRates({required String accessToken}) async {
     getRatesCallCount++;
     if (getErrorToThrow != null) throw getErrorToThrow!;

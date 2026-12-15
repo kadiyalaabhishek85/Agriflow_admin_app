@@ -194,6 +194,38 @@ class FastApiMarketRatesRemoteDataSource
       );
     }
   }
+
+  @override
+  Future<List<String>> getCropTypes({required String accessToken}) async {
+    try {
+      final uri = _uri('/market-rates/crop-types');
+      final http.Response response;
+      final authClient = apiClient;
+      if (accessToken.isNotEmpty && authClient != null) {
+        response = await authClient.get(
+          uri,
+          timeout: const Duration(seconds: 20),
+        );
+      } else {
+        response = await client
+            .get(uri, headers: _headers(token: accessToken))
+            .timeout(const Duration(seconds: 20));
+      }
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final list = decoded is Map<String, dynamic>
+            ? (decoded['data'] as List<dynamic>? ?? const [])
+            : (decoded is List ? decoded : const []);
+        return list
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+      return const [];
+    } catch (_) {
+      return const [];
+    }
+  }
 }
 
 typedef MarketRatesRemoteDataSourceImpl = FastApiMarketRatesRemoteDataSource;

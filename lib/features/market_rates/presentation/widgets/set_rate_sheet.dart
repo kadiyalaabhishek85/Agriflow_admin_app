@@ -31,7 +31,11 @@ class SetRateSheet extends StatefulWidget {
     'Cotton',
     'Groundnut',
     'Sugarcane',
+    'Turmeric',
+    'Chili',
   ];
+
+  static const String customCropOption = '__other_custom__';
 
   static Future<SetRatesResult?> show(
     BuildContext context, {
@@ -57,6 +61,7 @@ class SetRateSheet extends StatefulWidget {
 
 class _SetRateSheetState extends State<SetRateSheet> {
   String? _crop;
+  final TextEditingController _customCropController = TextEditingController();
   final Map<String, TextEditingController> _priceControllers = {
     'A': TextEditingController(),
     'B': TextEditingController(),
@@ -68,12 +73,28 @@ class _SetRateSheetState extends State<SetRateSheet> {
   bool get _isEditing => widget.initialCropType != null;
 
   List<String> get _cropOptions {
-    final options = [...SetRateSheet.cropTypes];
-    final initialCrop = widget.initialCropType;
-    if (initialCrop != null && !options.contains(initialCrop)) {
-      options.add(initialCrop);
+    final seen = <String, String>{};
+    void addCrop(String? raw) {
+      if (raw == null) return;
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return;
+      final key = trimmed.toLowerCase();
+      seen.putIfAbsent(key, () => trimmed);
     }
-    return options;
+
+    for (final c in SetRateSheet.cropTypes) {
+      addCrop(c);
+    }
+    for (final c in widget.controller.cropTypes) {
+      addCrop(c);
+    }
+    for (final r in widget.controller.rates) {
+      addCrop(r.cropType);
+    }
+    addCrop(widget.initialCropType);
+    final list = seen.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return list;
   }
 
   static const Map<String, Color> _gradeChipColors = {
@@ -96,6 +117,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
 
   @override
   void dispose() {
+    _customCropController.dispose();
     for (final controller in _priceControllers.values) {
       controller.dispose();
     }
@@ -104,8 +126,13 @@ class _SetRateSheetState extends State<SetRateSheet> {
 
   void _validateAndSubmit() async {
     String? error;
-    if (_crop == null || _crop!.trim().isEmpty) {
-      error = 'Select a crop type.';
+    final effectiveCrop = _crop == SetRateSheet.customCropOption
+        ? _customCropController.text.trim()
+        : (_crop?.trim() ?? '');
+    if (effectiveCrop.isEmpty) {
+      error = _crop == SetRateSheet.customCropOption
+          ? 'Enter a crop name.'
+          : 'Select a crop type.';
     }
 
     final prices = <String, double>{};
@@ -144,7 +171,7 @@ class _SetRateSheetState extends State<SetRateSheet> {
     });
 
     final result = await widget.controller.setRates(
-      cropType: _crop!,
+      cropType: effectiveCrop,
       prices: prices,
     );
 
@@ -258,27 +285,68 @@ class _SetRateSheetState extends State<SetRateSheet> {
                       color: AppColors.textFaint,
                     ),
                   ),
-                  items: _cropOptions
-                      .map(
-                        (crop) => DropdownMenuItem(
-                          value: crop,
-                          child: Text(
-                            crop,
-                            style: GoogleFonts.manrope(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.text,
-                            ),
+                  items: [
+                    ..._cropOptions.map(
+                      (crop) => DropdownMenuItem(
+                        value: crop,
+                        child: Text(
+                          crop,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.text,
                           ),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: SetRateSheet.customCropOption,
+                      child: Text(
+                        'Other (Enter crop name)',
+                        style: GoogleFonts.manrope(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.canopyDeep,
+                        ),
+                      ),
+                    ),
+                  ],
                   onChanged: _submitting
                       ? null
                       : (val) => setState(() => _crop = val),
                 ),
               ),
             ),
+            if (_crop == SetRateSheet.customCropOption) ...[
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('set-rate-custom-crop-field'),
+                controller: _customCropController,
+                enabled: !_submitting,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  hintText: 'Enter crop name (e.g. Turmeric, Red Gram)',
+                  hintStyle: GoogleFonts.manrope(
+                    fontSize: 13,
+                    color: AppColors.textFaint,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surfaceAlt,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.line),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.line),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             for (final grade in const ['A', 'B', 'C']) ...[
               _buildPriceField(grade),

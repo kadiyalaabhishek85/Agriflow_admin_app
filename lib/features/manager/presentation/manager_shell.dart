@@ -65,6 +65,7 @@ import 'package:agriflow_admin/features/notifications/presentation/controllers/n
 import 'package:agriflow_admin/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/fcm_push_service.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/system_notification_service.dart';
+import 'package:agriflow_admin/features/notifications/presentation/widgets/android_notification_banner.dart';
 
 import 'package:agriflow_admin/features/account/presentation/screens/account_screen.dart';
 import 'package:agriflow_admin/features/auth/presentation/controllers/auth_controller.dart';
@@ -363,17 +364,11 @@ class _ManagerShellState extends State<ManagerShell>
       },
       onForegroundAlert: (target, title, body) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: AppColors.canopyDeep,
-            content: Text(body.isNotEmpty ? '$title: $body' : title),
-            action: SnackBarAction(
-              label: 'View',
-              textColor: Colors.white,
-              onPressed: () => NotificationTapBridge.dispatchTarget(target),
-            ),
-          ),
+        showAndroidNotificationBanner(
+          context: context,
+          title: title,
+          body: body,
+          onTap: () => NotificationTapBridge.dispatchTarget(target),
         );
       },
     );

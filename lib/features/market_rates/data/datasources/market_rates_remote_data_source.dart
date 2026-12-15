@@ -9,6 +9,9 @@ abstract class MarketRatesRemoteDataSource {
   /// `GET /api/v1/public/market-rates` — anonymous read.
   Future<List<MarketRateItem>> getPublicRates();
 
+  /// `GET /api/v1/market-rates/crop-types` — distinct crop types from farmers & rates.
+  Future<List<String>> getCropTypes({required String accessToken});
+
   /// `POST /api/v1/market-rates` — Set Market Rate for one grade.
   Future<void> setRate({
     required String accessToken,

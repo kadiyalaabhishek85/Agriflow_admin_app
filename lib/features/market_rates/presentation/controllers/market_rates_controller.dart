@@ -26,6 +26,7 @@ class MarketRatesController extends ChangeNotifier {
   });
 
   List<MarketRateItem> _rates = [];
+  List<String> _cropTypes = [];
   bool _isLoading = false;
   bool _isRefreshing = false;
   bool _isSubmitting = false;
@@ -38,6 +39,7 @@ class MarketRatesController extends ChangeNotifier {
   int _requestGeneration = 0;
 
   List<MarketRateItem> get rates => List.unmodifiable(_rates);
+  List<String> get cropTypes => List.unmodifiable(_cropTypes);
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
   bool get isSubmitting => _isSubmitting;
@@ -73,11 +75,19 @@ class MarketRatesController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final items = await repository.getRates(accessToken: accessToken);
+      final results = await Future.wait([
+        repository.getRates(accessToken: accessToken),
+        repository.getCropTypes(accessToken: accessToken).catchError((_) => const <String>[]),
+      ]);
+      final items = results[0] as List<MarketRateItem>;
+      final fetchedCropTypes = results[1] as List<String>;
 
       if (generation != _requestGeneration) return;
 
       _rates = items;
+      if (fetchedCropTypes.isNotEmpty) {
+        _cropTypes = fetchedCropTypes;
+      }
       _errorMessage = null;
       _updatedAt = DateTime.now();
     } on MarketRatesException catch (e) {

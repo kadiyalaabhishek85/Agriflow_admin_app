@@ -63,6 +63,7 @@ import 'package:agriflow_admin/features/notifications/data/datasources/notificat
 import 'package:agriflow_admin/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:agriflow_admin/features/notifications/domain/entities/notification_item.dart';
 import 'package:agriflow_admin/features/notifications/presentation/controllers/notification_controller.dart';
+import 'package:agriflow_admin/features/notifications/presentation/widgets/android_notification_banner.dart';
 import 'package:agriflow_admin/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/fcm_push_service.dart';
 import 'package:agriflow_admin/features/notifications/presentation/services/system_notification_service.dart';
@@ -396,17 +397,11 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       },
       onForegroundAlert: (target, title, body) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: AppColors.adminNavyDeep,
-            content: Text(body.isNotEmpty ? '$title: $body' : title),
-            action: SnackBarAction(
-              label: 'View',
-              textColor: Colors.white,
-              onPressed: () => NotificationTapBridge.dispatchTarget(target),
-            ),
-          ),
+        showAndroidNotificationBanner(
+          context: context,
+          title: title,
+          body: body,
+          onTap: () => NotificationTapBridge.dispatchTarget(target),
         );
       },
     );

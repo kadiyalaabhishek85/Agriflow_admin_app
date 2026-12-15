@@ -13,6 +13,9 @@ abstract class MarketRatesRepository {
   /// Fetches the full market rate board.
   Future<List<MarketRateItem>> getRates({required String accessToken});
 
+  /// Fetches available crop types from farmers' crops and market rates.
+  Future<List<String>> getCropTypes({required String accessToken});
+
   /// Sets a single grade rate via `MarketRateCreate`
   /// (`crop_type`, `grade`, `price_per_kg`, `effective_date`).
   Future<void> setRate({
