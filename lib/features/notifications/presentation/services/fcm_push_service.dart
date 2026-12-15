@@ -287,18 +287,34 @@ class FirebasePushMessagingService implements PushMessagingService {
 
     final client = _activeApiClient;
     if (client == null) return;
-    try {
-      await client.post(
-        '/notifications/fcm-token',
-        body: jsonEncode({
-          'fcm_token': token,
-          'device_type': defaultTargetPlatform == TargetPlatform.iOS
-              ? 'ios'
-              : 'android',
-        }),
-      );
-    } catch (e) {
-      debugPrint('Backend FCM token registration error: $e');
+    final payload = jsonEncode({
+      'fcm_token': token,
+      'device_type': defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ios'
+          : 'android',
+    });
+
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final response = await client.post(
+          '/notifications/fcm-token',
+          body: payload,
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return;
+        }
+        debugPrint(
+          'Backend FCM token registration failed (${response.statusCode}): ${response.body}',
+        );
+        if (response.statusCode < 500) {
+          return;
+        }
+      } catch (e) {
+        debugPrint('Backend FCM token registration error: $e');
+      }
+      if (attempt == 0) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
     }
   }
 
