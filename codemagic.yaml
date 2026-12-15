@@ -16,7 +16,7 @@ workflows:
       - name: Get Flutter dependencies
         script: flutter pub get
 
-      - name: Install iOS CocoaPods
+      - name: Install CocoaPods
         script: |
           cd ios
           pod install
@@ -30,9 +30,3 @@ workflows:
       - build/ios/ipa/*.ipa
       - build/ios/iphoneos/*.app
       - /tmp/xcodebuild_logs/*.log
-
-    publishing:
-      email:
-        notify:
-          success: true
-          failure: true
